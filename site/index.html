@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>던전 챔피언 - 테스트 버전 설치</title>
+<meta name="description" content="던전에서 몰려오는 몬스터를 쓸어 버리는 오프라인 액션 게임. 안드로이드 테스트 버전을 받아 보세요.">
+<meta property="og:title" content="던전 챔피언 - 테스트 버전">
+<meta property="og:description" content="수천 마리 몬스터를 쓸어 버리는 오프라인 액션 게임. 안드로이드 테스트 버전.">
+<meta property="og:image" content="img/feature.jpg">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #15110e; --panel: #221a14; --line: #4a3523;
+    --gold: #f2c25a; --gold-d: #b8862b; --text: #efe6d8; --dim: #b3a593;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 18px 60px; }
+  header { text-align: center; padding: 36px 0 8px; }
+  header img.icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 24px #000a; }
+  h1 { margin: 14px 0 4px; font-size: 32px; color: var(--gold); letter-spacing: 1px; }
+  .tag { color: var(--dim); margin: 0; }
+  .feature { width: 100%; border-radius: 12px; margin: 22px 0 6px; border: 1px solid var(--line); display: block; }
+  .dl { text-align: center; margin: 26px 0 8px; }
+  .btn {
+    display: inline-block; padding: 16px 34px; border-radius: 12px;
+    background: linear-gradient(#f6d27a, var(--gold-d)); color: #2a1a06;
+    font-size: 20px; font-weight: 800; text-decoration: none;
+    box-shadow: 0 4px 0 #6b4a14, 0 8px 22px #0008;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #6b4a14; }
+  .meta { color: var(--dim); font-size: 14px; margin-top: 10px; }
+  h2 { color: var(--gold); font-size: 22px; margin: 40px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shots img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  ul.feat { padding-left: 20px; margin: 0; }
+  ul.feat li { margin: 4px 0; }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: s; margin: 0; }
+  ol.steps li {
+    counter-increment: s; position: relative; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 52px; margin: 10px 0;
+  }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 14px; top: 12px;
+    width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #2a1a06;
+    font-weight: 800; text-align: center; line-height: 26px;
+  }
+  .note { background: #2b2216; border-left: 4px solid var(--gold-d); padding: 10px 14px; border-radius: 6px; color: var(--dim); font-size: 15px; }
+  b { color: var(--text); }
+  footer { text-align: center; color: #7d705f; font-size: 13px; margin-top: 50px; }
+  @media (max-width: 520px) { h1 { font-size: 26px; } .shots { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="icon" src="img/icon.png" alt="던전 챔피언 아이콘">
+    <h1>던전 챔피언</h1>
+    <p class="tag">몰려오는 몬스터 수천 마리를 쓸어 버리는 오프라인 액션 게임</p>
+  </header>
+
+  <img class="feature" src="img/feature.jpg" alt="던전 챔피언 대표 이미지">
+
+  <div class="dl">
+    <a class="btn" id="dl" href="#">안드로이드용 받기 (APK)</a>
+    <div class="meta">테스트 버전 0.1 · 약 130MB · 안드로이드 전용 · 인터넷 연결 필요 없음</div>
+  </div>
+
+  <h2>어떤 게임인가요?</h2>
+  <ul class="feat">
+    <li>한 판은 스테이지 하나. 몬스터를 쓰러뜨려 처치 목표를 채우면 보스가 나옵니다.</li>
+    <li>직업 5개: 전사, 마법사, 엘프, 성전사, 네크로맨서. 직업마다 싸우는 방식이 다릅니다.</li>
+    <li>레벨이 오르면 기술 카드를 골라 Q, E, R 기술을 하나씩 엽니다. 기술은 진화도 합니다.</li>
+    <li>던전에서 주운 장비와 무기는 가방에 남고, 대장간에서 합치면 더 좋아집니다.</li>
+    <li>판 중에 가끔 정령을 만나 계약할 수 있습니다.</li>
+  </ul>
+
+  <h2>게임 화면</h2>
+  <div class="shots">
+    <img src="img/play1.jpg" alt="마법사 메테오 기술">
+    <img src="img/play2.jpg" alt="네크로맨서 사령의 군단">
+    <img src="img/card.jpg" alt="새 기술 고르기 카드">
+    <img src="img/chars.jpg" alt="직업 선택 화면">
+  </div>
+
+  <h2>설치 방법</h2>
+  <ol class="steps">
+    <li>위의 <b>안드로이드용 받기</b>를 눌러 파일을 받습니다. "이 파일은 유해할 수 있습니다"라고 나오면 <b>그래도 다운로드</b>를 누릅니다.</li>
+    <li>받은 파일(<b>DungeonChampion.apk</b>)을 엽니다. 알림창이나 <b>내 파일 → 다운로드</b>에 있습니다.</li>
+    <li>"출처를 알 수 없는 앱" 경고가 나오면 <b>설정</b>을 누르고 <b>이 출처 허용</b>을 켠 뒤 뒤로 돌아갑니다.</li>
+    <li><b>설치</b>를 누릅니다. Play 프로텍트가 "확인되지 않은 앱"이라고 하면 <b>세부정보 → 무시하고 설치</b>를 누릅니다.</li>
+    <li>설치가 끝나면 <b>열기</b>를 눌러 바로 시작합니다.</li>
+  </ol>
+  <p class="note">
+    아직 플레이 스토어에 올리기 전인 <b>테스트 버전</b>이라 위와 같은 경고가 나옵니다.
+    게임은 인터넷을 쓰지 않고, 진동 말고는 다른 권한을 묻지 않습니다.
+    새 버전이 나오면 같은 방법으로 받아 설치하면 진행 기록이 그대로 남습니다.
+  </p>
+
+  <h2>해 보고 알려 주세요</h2>
+  <p>너무 쉽거나 어려운 곳, 헷갈리는 화면, 멈추거나 튕기는 상황을 알려 주시면 큰 도움이 됩니다.
+     어느 직업으로 몇 스테이지에서 그랬는지 함께 적어 주세요.</p>
+
+  <footer>던전 챔피언 테스트 버전 · 아이폰은 아직 지원하지 않습니다</footer>
+</div>
+<script>
+  // APK 주소: 올린 곳이 정해지면 여기만 바꾼다.
+  var APK_URL = "https://github.com/chaels7/dungeonChampion/releases/latest/download/DungeonChampion.apk";
+  document.getElementById("dl").href = APK_URL;
+</script>
+</body>
+</html>

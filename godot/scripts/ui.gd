@@ -1,0 +1,3683 @@
+class_name Ui
+extends CanvasLayer
+## HUD, 타이틀, 레벨업 카드, 게임오버, 가상 조이스틱
+
+class JoyDraw:
+	extends Control
+	var active := false
+	var base := Vector2.ZERO
+	var knob := Vector2.ZERO
+	var tex: Texture2D
+	var r_base := Rect2()
+	var r_knob := Rect2()
+	func _draw() -> void:
+		if not active:
+			return
+		if tex == null or r_base.size == Vector2.ZERO:
+			draw_arc(base, 60.0, 0.0, TAU, 40, Color(0.91, 0.88, 0.78, 0.4), 3.0)
+			draw_circle(base + knob, 26.0, Color(0.91, 0.88, 0.78, 0.5))
+			return
+		draw_texture_rect_region(tex, Rect2(base - Vector2(66, 66), Vector2(132, 132)), r_base, Color(1, 1, 1, 0.75))
+		draw_texture_rect_region(tex, Rect2(base + knob - Vector2(30, 30), Vector2(60, 60)), r_knob, Color(1, 1, 1, 0.9))
+
+
+## 기술 버튼의 쿨타임 표시: 쿨타임 중에는 어둡게 덮고 테두리를 시계 방향으로 채운다
+class SkillRing:
+	extends Control
+	var remain := 0.0
+	var col := Color.WHITE
+	var pulse := 0.0
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := size.x / 2.0 - 3.0
+		if remain > 0.0:
+			draw_circle(c, r, Color(0.0, 0.0, 0.0, 0.55))
+			draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - remain), 40, col, 5.0)
+		else:
+			draw_arc(c, r, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.55 + 0.45 * pulse), 4.0)
+
+
+var atlas: AtlasData
+var hud: Control
+var xp_bar: XpFlask
+var lvl_flash: ColorRect
+var lvl_flash_ms := -10000
+var hp_fill: ColorRect
+var hp_label: Label
+var lvl_label: Label
+var time_label: Label
+var kills_label: Label
+var dbg_label: Label
+var overlay: Control
+var fade_rect: ColorRect
+var banner: Label
+var banner_sub: Label
+var cur_bg: Control   # 지금 메뉴 배경(MenuBg)
+var joy := JoyDraw.new()
+var pick_cb: Callable
+var choice_count := 0
+var loadout: RichTextLabel
+var toast_label: Label
+var toast_tween: Tween
+var boss_box: Control
+var boss_fill: ColorRect
+var boss_name: Label
+var loadout_cache := ""
+var eq_slots: Array = []  # {panel, style, icon, label}
+## HUD 일시정지 버튼을 누르면 호출된다
+var on_pause := Callable()
+## 판 중 장비·아이템 보기 버튼 (누르면 일시정지)
+var on_bag := Callable()
+var bag_btn: Button
+var hud_hidden := false
+var pause_btn: Button
+## 궁극기 버튼 (오른쪽 아래). 누르면 on_ult 호출
+var on_ult := Callable()
+var ult_btn: Button
+var ult_fill: ColorRect
+var ult_label: Label
+var ult_style: StyleBoxFlat
+const ULT_SIZE := 112.0
+const HP_W := 210.0
+var cg_box: Control
+var cg_fill: ColorRect
+var cg_label: Label
+var cg_icon: TextureRect
+var cg_tfill: NinePatchRect
+var cg_frame: NinePatchRect
+var ult_icon: TextureRect
+var ult_frame: TextureRect
+var ult_id := ""
+var ult_cnt: Label
+## 기술 자원 바 (투기, 마나, 영혼)
+var rs_box: Control
+var rs_fill: ColorRect
+var rs_label: Label
+## 판 목표 (보스까지 처치 n/N)
+var obj_box: Control
+var obj_fill: ColorRect
+var obj_label: Label
+## 직업 기술 버튼 3개 (궁극기 버튼 왼쪽 위 부채꼴). 누르면 on_skill(k)
+var on_skill := Callable()
+var sk_btns: Array = []  # {btn, icon, ring, cd, col}
+var sk_ids := ""
+const SK_SIZE := 84.0
+## 궁극기 버튼 중심에서 본 기술 버튼 중심
+const SK_OFF: Array[Vector2] = [Vector2(-130, 8), Vector2(-98, -94), Vector2(6, -130)]
+
+
+## 경험치 물약병 (오른쪽 위 레벨 자리). 경험치만큼 물약이 차오르고(물결, 거품), 가득 차면 번쩍이며 레벨 숫자가 커졌다 돌아온다
+class XpFlask extends Control:
+	const SZ := 74.0
+	var font: Font
+	var target := 0.0
+	var shown := 0.0
+	var level := 1
+	var flash := 0.0
+	var pop := 0.0
+	var t := 0.0
+	var bubbles: Array = []   # [x, y, r, speed]
+	var on_level := Callable()   # 레벨이 오를 때(화면 번쩍)
+	var atl: AtlasData        # 정식 그림 xp_flask_0..7, xp_flask_lvup_0..3 (docs/atlas/51)이 있으면 그것을 쓴다
+
+	func set_xp(r: float, lv: int) -> void:
+		if lv != level:
+			if lv > level:
+				flash = 1.0
+				pop = 1.0
+				if on_level.is_valid() and level > 0:
+					on_level.call()
+				shown = 1.0   # 꽉 찬 모습에서 번쩍인 뒤 비운다
+			level = lv
+		target = r
+
+	func _process(delta: float) -> void:
+		t += delta
+		if flash > 0.55:
+			pass   # 번쩍이는 동안은 가득 찬 채로
+		elif target < shown and flash > 0.0:
+			shown = lerpf(shown, 0.0, minf(1.0, delta * 12.0))
+		else:
+			shown = target if target < shown else lerpf(shown, target, minf(1.0, delta * 8.0))
+		flash = maxf(0.0, flash - delta * 1.4)
+		pop = maxf(0.0, pop - delta * 2.2)
+		if randf() < delta * (2.0 + 6.0 * shown) and shown > 0.05:
+			bubbles.append([randf_range(-0.55, 0.55), 1.0, randf_range(1.2, 2.6), randf_range(0.35, 0.7)])
+		for bb in bubbles:
+			bb[1] -= delta * bb[3]
+		bubbles = bubbles.filter(func(bb): return bb[1] > 1.0 - shown + 0.04)
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(SZ * 0.5, SZ * 0.6)    # 둥근 몸통 중심
+		var rad := SZ * 0.36
+		var neck := Rect2(c.x - 8.0, 2.0, 16.0, c.y - rad + 4.0)
+		var sc := 1.0 + 0.18 * sin(pop * PI)
+		draw_set_transform(c, 0.0, Vector2(sc, sc))
+		var o := -c
+		if atl != null and atl.has_frame("xp_flask_0"):
+			var fid := "xp_flask_%d" % clampi(int(round(shown * 7.0)), 0, 7)
+			if flash > 0.0 and atl.has_frame("xp_flask_lvup_0"):
+				var nl := 8 if atl.has_frame("xp_flask_lvup_7") else 4
+				fid = "xp_flask_lvup_%d" % clampi(int((1.0 - flash) * nl), 0, nl - 1)
+			# 배율은 빈 병(0번) 키에 맞춰 고정: 빛줄기가 있는 프레임도 병 크기가 같다
+			var base := atl.region("xp_flask_0")
+			var k := (SZ - 2.0) / maxf(1.0, base.size.y)
+			var rg := atl.region(fid)
+			draw_texture_rect_region(atl.texture, Rect2(Vector2(SZ * 0.5, SZ * 0.5) - c - rg.size * k * 0.5, rg.size * k), rg)
+			_draw_text(rad)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
+		# 빛 (가득 찰수록, 번쩍일 때 크게)
+		var gl := 0.15 + 0.25 * shown + 0.6 * flash
+		draw_circle(Vector2.ZERO, rad + 7.0 + 6.0 * flash, Color(0.4, 1.0, 0.55, gl * 0.35))
+		# 병 뒤판(유리 안쪽)
+		draw_rect(Rect2(neck.position + o, neck.size), Color(0.1, 0.09, 0.14, 0.85))
+		draw_circle(Vector2.ZERO, rad, Color(0.08, 0.07, 0.12, 0.9))
+		# 물약: 원 안에서 수면 아래만 칠한다 (가로줄로 채워 물결 수면)
+		if shown > 0.005:
+			var top := rad - 2.0 * rad * shown
+			var y := -rad
+			var liq := Color(0.2, 0.85, 0.4)
+			var liq2 := Color(0.55, 1.0, 0.6)
+			while y < rad:
+				var hw := sqrt(maxf(0.0, rad * rad - y * y)) - 1.5
+				if hw > 0.0:
+					var x0 := -hw
+					var x1 := hw
+					# 수면 물결: 왼쪽 끝과 오른쪽 끝의 높이가 다르게 흔들린다
+					var wave := 2.0 * sin(t * 3.0 + y * 0.2)
+					if y >= top + wave:
+						var k := clampf((y - top) / maxf(1.0, rad * 2.0 * shown), 0.0, 1.0)
+						draw_line(Vector2(x0, y), Vector2(x1, y), liq2.lerp(liq.darkened(0.35), k), 2.0)
+					elif y >= top - 2.5:
+						# 수면 반짝 띠
+						var s0 := x0 + (x1 - x0) * (0.5 + 0.5 * sin(t * 2.0))
+						draw_line(Vector2(x0, y + 2.0), Vector2(x1, y + 2.0), Color(0.75, 1.0, 0.75, 0.8), 1.5)
+						draw_line(Vector2(s0 - 4.0, y + 2.0), Vector2(s0 + 4.0, y + 2.0), Color(1, 1, 1, 0.9), 1.5)
+				y += 2.0
+			for bb in bubbles:
+				var by: float = -rad + 2.0 * rad * float(bb[1])
+				draw_arc(Vector2(float(bb[0]) * rad, by), float(bb[2]), 0.0, TAU, 10, Color(0.9, 1.0, 0.9, 0.75), 1.0)
+		# 유리 테두리, 목, 코르크
+		draw_arc(Vector2.ZERO, rad, 0.0, TAU, 40, Color(0.82, 0.88, 0.95, 0.9), 2.5)
+		draw_rect(Rect2(neck.position + o, neck.size), Color(0.82, 0.88, 0.95, 0.9), false, 2.0)
+		draw_rect(Rect2(neck.position + o + Vector2(-2.0, -1.0), Vector2(neck.size.x + 4.0, 6.0)), Color(0.55, 0.36, 0.18))
+		# 유리 반사
+		draw_arc(Vector2(-rad * 0.35, -rad * 0.35), rad * 0.45, PI * 1.05, PI * 1.45, 8, Color(1, 1, 1, 0.55), 2.0)
+		# 번쩍
+		if flash > 0.0:
+			draw_circle(Vector2.ZERO, rad + 2.0, Color(1.0, 1.0, 0.8, flash * 0.85))
+			for i in 8:
+				var ang := TAU * i / 8.0 + t * 1.5
+				draw_line(Vector2.from_angle(ang) * (rad + 4.0), Vector2.from_angle(ang) * (rad + 10.0 + 14.0 * flash), Color(1.0, 0.95, 0.5, flash), 2.0)
+		_draw_text(rad)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	func _draw_text(rad: float) -> void:
+		# 레벨 숫자
+		if font == null:
+			font = get_theme_font("font", "Label")
+		if font != null:
+			var txt := str(level)
+			var fsz := 20 if level < 100 else 16
+			var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+			var p := Vector2(-tw * 0.5, 13.0)
+			draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 5, Color(0.04, 0.1, 0.05))
+			draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(1.0, 0.97, 0.8))
+			var lv := "Lv"
+			var lvw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			draw_string_outline(font, Vector2(-lvw * 0.5, -9.0), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.04, 0.1, 0.05))
+			draw_string(font, Vector2(-lvw * 0.5, -9.0), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.85, 1.0, 0.85))
+			if flash > 0.3:
+				var up := "LEVEL UP!"
+				var uw := font.get_string_size(up, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				var up_p := Vector2(-uw * 0.5, rad + 16.0 - 8.0 * (1.0 - flash))
+				draw_string_outline(font, up_p, up, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.2, 0.1, 0.0))
+				draw_string(font, up_p, up, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.9, 0.35, minf(1.0, flash * 1.5)))
+
+
+func setup(a: AtlasData) -> void:
+	atlas = a
+	if a.has_frame("ui_joy_base") and a.has_frame("ui_joy_knob_0"):
+		joy.tex = a.texture
+		joy.r_base = a.region("ui_joy_base")
+		joy.r_knob = a.region("ui_joy_knob_0")
+	hud = Control.new()
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hud)
+
+	var hp_bg := ColorRect.new()
+	hp_bg.color = Color(0.19, 0.06, 0.09)
+	hp_bg.position = Vector2(12, 18)
+	hp_bg.size = Vector2(HP_W, 24)
+	hud.add_child(hp_bg)
+	hp_fill = ColorRect.new()
+	hp_fill.color = Color(0.75, 0.16, 0.16)
+	hp_fill.size = Vector2(HP_W, 24)
+	hp_bg.add_child(hp_fill)
+	hp_label = _label("", 11, hp_bg)
+	hp_label.size = Vector2(HP_W, 24)
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	lvl_label = _label("Lv 1", 15, hud)   # 예전 글자 레벨(숨김, 물약병이 대신한다)
+	lvl_label.visible = false
+	xp_bar = XpFlask.new()
+	xp_bar.atl = a
+	# 레벨 업 때 화면 전체가 금빛-흰빛으로 번쩍인다(HUD 아래, 게임 화면 위)
+	lvl_flash = ColorRect.new()
+	lvl_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lvl_flash.color = Color(1.0, 0.95, 0.7, 0.0)
+	lvl_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(lvl_flash)
+	hud.move_child(lvl_flash, 0)
+	xp_bar.on_level = func():
+		# 연달아 오를 때 너무 자주 번쩍이지 않게 1초에 한 번
+		var now := Time.get_ticks_msec()
+		if now - lvl_flash_ms < 1000:
+			return
+		lvl_flash_ms = now
+		var tw := lvl_flash.create_tween()
+		lvl_flash.color.a = 0.5
+		tw.tween_property(lvl_flash, "color:a", 0.0, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	xp_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	xp_bar.offset_left = -12.0 - XpFlask.SZ
+	xp_bar.offset_right = -12.0
+	xp_bar.offset_top = 6.0
+	xp_bar.offset_bottom = 6.0 + XpFlask.SZ
+	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(xp_bar)
+	kills_label = _label("☠ 0", 15, hud)
+	kills_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	kills_label.offset_left = -330.0
+	kills_label.offset_right = -88.0
+	kills_label.offset_top = 14.0
+	kills_label.offset_bottom = 42.0
+	kills_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	time_label = _label("00:00", 20, hud)
+	time_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	time_label.offset_left = -90.0
+	time_label.offset_right = 90.0
+	time_label.offset_top = 12.0
+	time_label.offset_bottom = 46.0
+	time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	time_label.add_theme_font_size_override("font_size", fs(14))
+	time_label.modulate = Color(1, 1, 1, 0.6)
+	time_label.offset_top = 8.0
+	time_label.offset_bottom = 30.0
+	obj_box = Control.new()
+	obj_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	obj_box.offset_left = -170.0
+	obj_box.offset_right = 170.0
+	obj_box.offset_top = 32.0
+	obj_box.offset_bottom = 56.0
+	obj_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(obj_box)
+	var obg := ColorRect.new()
+	obg.color = Color(0.08, 0.06, 0.12, 0.8)
+	obg.size = Vector2(340, 24)
+	obg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	obj_box.add_child(obg)
+	obj_fill = ColorRect.new()
+	obj_fill.color = Color(0.85, 0.3, 0.25, 0.85)
+	obj_fill.size = Vector2(0, 24)
+	obj_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	obj_box.add_child(obj_fill)
+	obj_label = _label("", 13, obj_box)
+	obj_label.size = Vector2(340, 24)
+	obj_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	obj_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dbg_label = _label("", 11, hud)
+	dbg_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	dbg_label.offset_left = 8.0
+	dbg_label.offset_right = 608.0
+	dbg_label.offset_top = -22.0
+	dbg_label.offset_bottom = -4.0
+	dbg_label.modulate = Color(1, 1, 1, 0.55)
+	loadout = RichTextLabel.new()
+	loadout.bbcode_enabled = true
+	loadout.fit_content = true
+	loadout.scroll_active = false
+	loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loadout.position = Vector2(12, 86)
+	# 판 중 왼쪽 무기·기술 글자 목록은 숨긴다(사용자 요청). 장비·아이템 창에서 본다
+	loadout.visible = false
+	# 직업 고유 게이지 (체력바 아래)
+	cg_box = Control.new()
+	cg_box.position = Vector2(12, 46)
+	cg_box.size = Vector2(HP_W, 18)
+	cg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cg_box.visible = false
+	hud.add_child(cg_box)
+	var cgb := ColorRect.new()
+	cgb.color = Color(0.08, 0.06, 0.12, 0.85)
+	cgb.size = Vector2(HP_W, 18)
+	cgb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cg_box.add_child(cgb)
+	cg_fill = ColorRect.new()
+	cg_fill.size = Vector2(0, 18)
+	cg_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cg_box.add_child(cg_fill)
+	cg_label = _label("", 11, cg_box)
+	cg_label.size = Vector2(HP_W, 18)
+	cg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cg_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# 정식 게이지 그림(ui_gauge_fill_*, ui_gauge_frame)이 있으면 set_class_gauge에서 켠다
+	cg_tfill = NinePatchRect.new()
+	cg_tfill.size = Vector2(0, 18)
+	cg_tfill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cg_tfill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cg_tfill.visible = false
+	cg_box.add_child(cg_tfill)
+	cg_box.move_child(cg_tfill, cg_label.get_index())
+	cg_frame = NinePatchRect.new()
+	cg_frame.position = Vector2(-3, -3)
+	cg_frame.size = Vector2(HP_W + 6.0, 24)
+	cg_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cg_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cg_frame.visible = false
+	if atlas.has_frame("ui_gauge_frame"):
+		cg_frame.texture = _atlas_tex("ui_gauge_frame")
+		cg_frame.patch_margin_left = 6
+		cg_frame.patch_margin_right = 6
+		cg_frame.patch_margin_top = 5
+		cg_frame.patch_margin_bottom = 5
+		cg_frame.draw_center = false
+		cg_frame.visible = true
+	cg_box.add_child(cg_frame)
+	rs_box = Control.new()
+	rs_box.position = Vector2(12, 67)
+	rs_box.size = Vector2(HP_W, 15)
+	rs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rs_box.visible = false
+	hud.add_child(rs_box)
+	var rsb := ColorRect.new()
+	rsb.color = Color(0.06, 0.05, 0.1, 0.85)
+	rsb.size = Vector2(HP_W, 15)
+	rsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rs_box.add_child(rsb)
+	rs_fill = ColorRect.new()
+	rs_fill.size = Vector2(0, 15)
+	rs_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rs_box.add_child(rs_fill)
+	rs_label = _label("", 10, rs_box)
+	rs_label.size = Vector2(HP_W, 15)
+	rs_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rs_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cg_box.move_child(cg_frame, cg_label.get_index())
+	cg_icon = TextureRect.new()
+	cg_icon.position = Vector2(HP_W + 4.0, -3.0)
+	cg_icon.size = Vector2(24, 24)
+	cg_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cg_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cg_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cg_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cg_box.add_child(cg_icon)
+	loadout.size = Vector2(260, 10)
+	loadout.add_theme_font_size_override("normal_font_size", 16)
+	loadout.add_theme_font_size_override("bold_font_size", 16)
+	loadout.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.11))
+	loadout.add_theme_constant_override("outline_size", 4)
+	hud.add_child(loadout)
+
+	pause_btn = Button.new()
+	pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pause_btn.offset_left = -66.0
+	pause_btn.offset_right = -12.0
+	pause_btn.offset_top = 84.0
+	pause_btn.offset_bottom = 138.0
+	pause_btn.focus_mode = Control.FOCUS_NONE
+	pause_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	if atlas.has_frame("ui_btn_pause_0"):
+		pause_btn.icon = _atlas_tex("ui_btn_pause_0")
+		pause_btn.expand_icon = true
+		pause_btn.flat = true
+	else:
+		pause_btn.text = "II"
+	pause_btn.pressed.connect(func():
+		if on_pause.is_valid():
+			on_pause.call())
+	hud.add_child(pause_btn)
+
+	ult_btn = Button.new()
+	ult_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ult_btn.offset_left = -ULT_SIZE - 18.0
+	ult_btn.offset_right = -18.0
+	ult_btn.offset_top = -ULT_SIZE - 18.0
+	ult_btn.offset_bottom = -18.0
+	ult_btn.focus_mode = Control.FOCUS_NONE
+	ult_btn.clip_contents = true
+	ult_style = StyleBoxFlat.new()
+	ult_style.bg_color = Color(0.1, 0.08, 0.16, 0.8)
+	ult_style.set_border_width_all(4)
+	ult_style.border_color = Color(0.35, 0.32, 0.45)
+	ult_style.set_corner_radius_all(int(ULT_SIZE / 2.0))
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		ult_btn.add_theme_stylebox_override(st, ult_style)
+	ult_fill = ColorRect.new()
+	ult_fill.color = Color(1.0, 0.6, 0.2, 0.45)
+	ult_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ult_fill.position = Vector2(0, ULT_SIZE)
+	ult_fill.size = Vector2(ULT_SIZE, 0)
+	ult_btn.add_child(ult_fill)
+	# 정식 UI(ui_ult_*)가 있으면 set_ult에서 아이콘과 테두리 그림을 채운다
+	ult_icon = TextureRect.new()
+	ult_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ult_icon.offset_left = 22.0
+	ult_icon.offset_top = 18.0
+	ult_icon.offset_right = -22.0
+	ult_icon.offset_bottom = -26.0
+	ult_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ult_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ult_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ult_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ult_btn.add_child(ult_icon)
+	ult_frame = TextureRect.new()
+	ult_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ult_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ult_frame.stretch_mode = TextureRect.STRETCH_SCALE
+	ult_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ult_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ult_btn.add_child(ult_frame)
+	ult_label = _label("", 15, ult_btn)
+	ult_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ult_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ult_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ult_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ult_cnt = _label("", 17, ult_btn)
+	ult_cnt.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	ult_cnt.offset_top = 2.0
+	ult_cnt.offset_bottom = 26.0
+	ult_cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ult_cnt.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	ult_cnt.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	ult_cnt.add_theme_constant_override("outline_size", 5)
+	ult_btn.pressed.connect(func():
+		if on_ult.is_valid():
+			on_ult.call())
+	hud.add_child(ult_btn)
+
+	var eq_row := HBoxContainer.new()
+	eq_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	eq_row.offset_left = 12.0
+	eq_row.offset_top = -80.0
+	eq_row.offset_bottom = -32.0
+	eq_row.add_theme_constant_override("separation", 6)
+	eq_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 판 중에는 장비 칸을 늘어놓지 않는다(사용자 요청). 아이콘 갱신용으로만 남기고 숨긴다
+	eq_row.visible = false
+	hud.add_child(eq_row)
+	bag_btn = Button.new()
+	bag_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	bag_btn.offset_left = -66.0
+	bag_btn.offset_right = -12.0
+	bag_btn.offset_top = 144.0
+	bag_btn.offset_bottom = 198.0
+	bag_btn.focus_mode = Control.FOCUS_NONE
+	bag_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	bag_btn.icon = _atlas_tex("icon_chest")
+	bag_btn.expand_icon = true
+	bag_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag_btn.tooltip_text = TranslationServer.translate("장비 · 아이템")
+	bag_btn.pressed.connect(func():
+		if on_bag.is_valid():
+			on_bag.call())
+	hud.add_child(bag_btn)
+	style_btn(bag_btn, "normal")
+	var short := {"helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "offhand": "보조", "ring": "반지", "neck": "목걸이"}
+	for slot in Data.SLOTS:
+		var panel := Panel.new()
+		panel.custom_minimum_size = Vector2(42, 42)
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.08, 0.16, 0.75)
+		sb.set_border_width_all(2)
+		sb.border_color = Color(0.3, 0.28, 0.38)
+		panel.add_theme_stylebox_override("panel", sb)
+		var icon := TextureRect.new()
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 4.0
+		icon.offset_top = 4.0
+		icon.offset_right = -4.0
+		icon.offset_bottom = -4.0
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(icon)
+		var lb := _label(short[Data.SLOT_KIND[slot]], 11, panel)
+		lb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lb.modulate = Color(1, 1, 1, 0.35)
+		lb.clip_text = true
+		eq_row.add_child(panel)
+		eq_slots.append({"panel": panel, "style": sb, "icon": icon, "label": lb})
+
+	toast_label = _label("", 18, hud)
+	toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast_label.offset_left = -300.0
+	toast_label.offset_right = 300.0
+	toast_label.offset_top = 110.0
+	toast_label.offset_bottom = 140.0
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.modulate.a = 0.0
+
+	boss_box = Control.new()
+	boss_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	boss_box.offset_left = -220.0
+	boss_box.offset_right = 220.0
+	boss_box.offset_top = 52.0
+	boss_box.offset_bottom = 90.0
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_box.visible = false
+	hud.add_child(boss_box)
+	var bb := ColorRect.new()
+	bb.color = Color(0.19, 0.04, 0.09)
+	bb.position = Vector2(0, 20)
+	bb.size = Vector2(440, 14)
+	boss_box.add_child(bb)
+	boss_fill = ColorRect.new()
+	boss_fill.color = Color(0.85, 0.15, 0.2)
+	boss_fill.size = Vector2(440, 14)
+	bb.add_child(boss_fill)
+	boss_name = _label("", 14, boss_box)
+	boss_name.size = Vector2(440, 20)
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.visible = false
+
+	joy.set_anchors_preset(Control.PRESET_FULL_RECT)
+	joy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(joy)
+
+	# 죽음 연출용 어둠(게임 화면과 HUD 위, 메뉴 아래)과 클리어 글자
+	fade_rect = ColorRect.new()
+	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_rect.color = Color(0, 0, 0, 0)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_rect.visible = false
+	add_child(fade_rect)
+	banner = _label("", 64, self)
+	banner.set_anchors_preset(Control.PRESET_CENTER)
+	banner.offset_left = -480.0
+	banner.offset_right = 480.0
+	banner.offset_top = -120.0
+	banner.offset_bottom = -20.0
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.add_theme_constant_override("outline_size", 12)
+	banner.pivot_offset = Vector2(480, 50)
+	banner.visible = false
+	banner_sub = _label("", 22, self)
+	banner_sub.set_anchors_preset(Control.PRESET_CENTER)
+	banner_sub.offset_left = -480.0
+	banner_sub.offset_right = 480.0
+	banner_sub.offset_top = -20.0
+	banner_sub.offset_bottom = 20.0
+	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_sub.visible = false
+
+	overlay = Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.visible = false
+	var oth := Theme.new()
+	apply_button_theme(oth)
+	overlay.theme = oth   # 메뉴의 모든 버튼이 던전 풍 판을 쓴다(글꼴은 창 테마에서 이어받는다)
+	add_child(overlay)
+
+
+## 글자 크기 변환. 휴대폰에서 읽기 쉽도록 작은 글자를 키운다(28 이상 제목은 그대로).
+static func fs(size: int) -> int:
+	return size if size >= 28 else roundi(size * 1.22 + 3.5)
+
+
+func _label(text: String, size: int, parent: Node) -> Label:
+	size = fs(size)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(0.91, 0.88, 0.78))
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.11))
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func show_hud(v: bool) -> void:
+	hud.visible = v
+
+
+func update_hud(hp: float, max_hp: float, xp: float, need: float, level: int, t: float, kills: int, gold: int) -> void:
+	max_hp = maxf(max_hp, 1.0)
+	hp_fill.size.x = HP_W * clampf(hp / max_hp, 0.0, 1.0)
+	hp_label.text = "%d/%d" % [ceili(maxf(hp, 0.0)), int(max_hp)]
+	xp_bar.set_xp(clampf(xp / maxf(need, 1.0), 0.0, 1.0), level)
+	lvl_label.text = "Lv %d" % level
+	time_label.text = "%02d:%02d" % [int(t) / 60, int(t) % 60]
+	kills_label.text = TranslationServer.translate("처치 %d   %dG") % [kills, gold]
+
+
+## equip: slot -> tier(1~4). 장비 슬롯 아이콘 갱신
+func set_equipment(equip: Dictionary, equip_u: Dictionary = {}) -> void:
+	for i in Data.SLOTS.size():
+		var slot: String = Data.SLOTS[i]
+		var kind: String = Data.SLOT_KIND[slot]
+		var tier := int(equip.get(slot, 0))
+		var uid := str(equip_u.get(slot, ""))
+		var e: Dictionary = eq_slots[i]
+		var sb: StyleBoxFlat = e["style"]
+		if tier == 0:
+			e["icon"].texture = null
+			e["label"].visible = true
+			sb.border_color = Color(0.3, 0.28, 0.38)
+		else:
+			var at := AtlasTexture.new()
+			at.atlas = atlas.texture
+			at.region = atlas.region(gicon(uid) if uid != "" else item_icon(kind, tier))
+			e["icon"].texture = at
+			e["icon"].modulate = gicon_color(uid) if uid != "" else Color.WHITE
+			e["label"].visible = false
+			sb.border_color = Data.TIER_COLORS[tier - 1]
+
+
+## 직업 기술 버튼 갱신. defs: Data.ACTIVES의 직업 목록, cds: 남은 쿨타임, act: Actives(remain(k))
+func set_skills(defs: Array, cds: PackedFloat32Array, act, time: float) -> void:
+	var ids := ""
+	var evo: Array = []
+	for k in defs.size():
+		var ev: bool = act.evo[k] if k < act.evo.size() else false
+		evo.append(ev)
+		ids += String(defs[k]["id"]) + ("+" if ev else "") + ","
+	if ids != sk_ids:
+		sk_ids = ids
+		_build_skills(defs, evo)
+	var pulse := 0.5 + 0.5 * sin(time * 6.0)
+	for k in sk_btns.size():
+		var e: Dictionary = sk_btns[k]
+		var ring: SkillRing = e["ring"]
+		var rem: float = act.remain(k)
+		if ring.remain != rem or (rem <= 0.0 and absf(ring.pulse - pulse) > 0.05):
+			ring.remain = rem
+			ring.pulse = pulse
+			ring.queue_redraw()
+		var lbl: Label = e["cd"]
+		var lock: int = act.lock_level(k)
+		var txt := ("Lv%d" % lock) if lock > 0 else ("%d" % ceili(cds[k]) if cds[k] > 0.0 else "")
+		if lbl.text != txt:
+			lbl.text = txt
+		var ic: TextureRect = e["icon"]
+		var c: Color = e["col"]
+		var dim := 0.2 if lock > 0 else 0.45
+		var poor: bool = lock == 0 and not act.affordable(k)
+		if poor and rem <= 0.0:
+			dim = 0.35
+			rem = 0.01
+		ic.modulate = c if rem <= 0.0 else Color(c.r * dim, c.g * dim, c.b * dim, 1.0)
+		var cl: Label = e["cost"]
+		var cv: float = act.cost(k)
+		var ctxt := ("%d" % int(cv)) if cv > 0.0 and lock == 0 else ""
+		if cl.text != ctxt:
+			cl.text = ctxt
+		if cv > 0.0:
+			var rc: Color = Data.RESOURCES[act.res_kind]["color"]
+			cl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3) if poor else rc.lightened(0.3))
+
+
+func _build_skills(defs: Array, evo: Array = []) -> void:
+	for e in sk_btns:
+		(e["btn"] as Node).queue_free()
+	sk_btns.clear()
+	var ucx := -18.0 - ULT_SIZE / 2.0
+	var show_keys := not OS.has_feature("mobile")
+	for k in defs.size():
+		var d: Dictionary = defs[k]
+		var b := Button.new()
+		b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		var c: Vector2 = Vector2(ucx, ucx) + SK_OFF[k]
+		b.offset_left = c.x - SK_SIZE / 2.0
+		b.offset_right = c.x + SK_SIZE / 2.0
+		b.offset_top = c.y - SK_SIZE / 2.0
+		b.offset_bottom = c.y + SK_SIZE / 2.0
+		b.focus_mode = Control.FOCUS_NONE
+		var col: Color = d.get("color", Color.WHITE)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.1, 0.08, 0.16, 0.8)
+		st.set_border_width_all(3)
+		st.border_color = Color(col.r * 0.6, col.g * 0.6, col.b * 0.6)
+		# 진화한 기술: 금색 두꺼운 테두리
+		if k < evo.size() and evo[k]:
+			st.set_border_width_all(5)
+			st.border_color = Color(1.0, 0.82, 0.3)
+		st.set_corner_radius_all(int(SK_SIZE / 2.0))
+		for s in ["normal", "hover", "pressed", "disabled"]:
+			b.add_theme_stylebox_override(s, st)
+		# 정식 아이콘(skill_icon_<id>)이 있으면 그대로, 없으면 임시 아이콘에 색을 입힌다
+		var formal := "skill_icon_" + String(d["id"])
+		var ic := TextureRect.new()
+		var tmp: String = d.get("tmp", "fx_puff")
+		var name := formal if atlas.has_frame(formal) else (tmp if atlas.has_frame(tmp) else tmp + "_0")
+		ic.texture = _atlas_tex(name)
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.offset_left = 16.0
+		ic.offset_top = 16.0
+		ic.offset_right = -16.0
+		ic.offset_bottom = -16.0
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		var icol := Color.WHITE if name == formal else col
+		var ring := SkillRing.new()
+		ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.col = col
+		b.add_child(ring)
+		var costl := _label("", 12, b)
+		costl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		costl.offset_top = 1.0
+		costl.offset_bottom = 18.0
+		costl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		costl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		costl.add_theme_constant_override("outline_size", 4)
+		var cdl := _label("", 22, b)
+		cdl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cdl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cdl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if show_keys:
+			var kl := _label(Data.SKILL_KEYS[k], 11, b)
+			kl.position = Vector2(SK_SIZE / 2.0 - 10.0, SK_SIZE - 26.0)
+			kl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+		var idx := k
+		b.pressed.connect(func():
+			if on_skill.is_valid():
+				on_skill.call(idx))
+		hud.add_child(b)
+		sk_btns.append({"btn": b, "icon": ic, "ring": ring, "cd": cdl, "col": icol, "cost": costl})
+
+
+## 다른 손가락으로 누른 위치가 기술 버튼이면 그 번호, 아니면 -1
+func skill_hit(pos: Vector2) -> int:
+	if not hud.visible:
+		return -1
+	for k in sk_btns.size():
+		var b: Button = sk_btns[k]["btn"]
+		if b.visible and b.get_global_rect().grow(8.0).has_point(pos):
+			return k
+	return -1
+
+
+## 궁극기 버튼 갱신. ratio 0~1(준비된 정도), ready면 빛난다, active면 발동 중, left: 남은 쿨타임(초)
+func set_ult(ult_name: String, ratio: float, ready: bool, active: bool, time: float, id: String = "", left: float = 0.0, charges: int = -1) -> void:
+	ult_btn.visible = ult_name != ""
+	if ult_name == "":
+		return
+	var ct := ("×%d" % charges) if charges >= 0 and charges < 90 else ("∞" if charges >= 90 else "")
+	if ult_cnt.text != ct:
+		ult_cnt.text = ct
+		ult_cnt.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3) if charges != 0 else Color(0.9, 0.35, 0.3))
+	if id != ult_id:
+		ult_id = id
+		var ic := "ui_ult_" + id
+		ult_icon.texture = _atlas_tex(ic) if id != "" and atlas.has_frame(ic) else null
+		var framed := atlas.has_frame("ui_ult_frame_0")
+		ult_style.set_border_width_all(0 if framed else 4)
+		# 둥근 테두리 그림이 있으면 네모난 채움 대신 아이콘 밝기로 진행도를 보여 준다
+		ult_fill.visible = not framed
+		ult_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if ult_icon.texture else VERTICAL_ALIGNMENT_CENTER
+	var fr := "ui_ult_frame_1" if (ready or active) else "ui_ult_frame_0"
+	if atlas.has_frame(fr) and ult_frame.get_meta("id", "") != fr:
+		ult_frame.texture = _atlas_tex(fr)
+		ult_frame.set_meta("id", fr)
+	if ult_icon.texture:
+		# 아이콘이 이름을 대신한다. 아래에 진행도만 쓴다
+		ult_name = ""
+		var v := 1.0 if (ready or active) else lerpf(0.3, 0.8, clampf(ratio, 0.0, 1.0))
+		ult_icon.modulate = Color(v, v, v, 1.0)
+	var h := ULT_SIZE * clampf(ratio, 0.0, 1.0)
+	ult_fill.position = Vector2(0, ULT_SIZE - h)
+	ult_fill.size = Vector2(ULT_SIZE, h)
+	if active:
+		ult_label.text = ult_name
+		ult_style.border_color = Color(1.0, 1.0, 1.0)
+		ult_btn.modulate = Color(1, 1, 1, 1)
+	elif charges == 0:
+		ult_label.text = ""
+		ult_style.border_color = Color(0.3, 0.2, 0.2)
+		ult_btn.modulate = Color(0.6, 0.5, 0.5, 0.7)
+		if ult_icon.texture:
+			ult_icon.modulate = Color(0.3, 0.3, 0.3, 1.0)
+	elif ready:
+		ult_label.text = (ult_name + "\n준비!").strip_edges()
+		var k := 0.5 + 0.5 * sin(time * 8.0)
+		ult_style.border_color = Color(1.0, 0.86, 0.3).lerp(Color(1.0, 0.5, 0.2), k)
+		ult_btn.modulate = Color(1.1 + 0.2 * k, 1.1 + 0.2 * k, 1.1, 1)
+	else:
+		ult_label.text = ("%s\n%d" % [ult_name, ceili(left)]).strip_edges()
+		ult_style.border_color = Color(0.35, 0.32, 0.45)
+		ult_btn.modulate = Color(1, 1, 1, 0.85)
+
+
+## HUD 버튼(일시정지, 궁극기) 위의 위치면 true. 이동 조이스틱이 이 위치에서 시작하지 않게 한다.
+func hud_blocks(pos: Vector2) -> bool:
+	if not hud.visible:
+		return false
+	return pause_btn.get_global_rect().has_point(pos) or (bag_btn != null and bag_btn.get_global_rect().has_point(pos)) or (ult_btn.visible and ult_btn.get_global_rect().has_point(pos)) or skill_hit(pos) >= 0
+
+
+func ult_hit(pos: Vector2) -> bool:
+	return hud.visible and ult_btn.visible and ult_btn.get_global_rect().grow(10.0).has_point(pos)
+
+
+## 직업 고유 게이지. name이 ""이면 숨긴다
+func set_class_gauge(name: String, ratio: float, col: Color, text: String, icon: String = "") -> void:
+	cg_box.visible = name != ""
+	if name == "":
+		return
+	var has_icon := icon != "" and atlas.has_frame(icon)
+	if has_icon and cg_icon.get_meta("id", "") != icon:
+		cg_icon.texture = _atlas_tex(icon)
+		cg_icon.set_meta("id", icon)
+	cg_icon.visible = has_icon
+	var fill := icon.replace("_icon_", "_fill_")
+	var tex_fill := icon != "" and atlas.has_frame(fill)
+	if tex_fill and cg_tfill.get_meta("id", "") != fill:
+		cg_tfill.texture = _atlas_tex(fill)
+		cg_tfill.set_meta("id", fill)
+	cg_tfill.visible = tex_fill
+	cg_fill.visible = not tex_fill
+	var w := HP_W * clampf(ratio, 0.0, 1.0)
+	if tex_fill:
+		cg_tfill.size.x = w
+		# 원소 게이지는 흰 그림에 지금 원소 색을 입힌다
+		cg_tfill.modulate = col if fill.ends_with("element") else Color.WHITE
+	cg_fill.size.x = w
+	cg_fill.color = Color(col.r, col.g, col.b, 0.85)
+	var s := name + ("  " + text if text != "" else "")
+	if cg_label.text != s:
+		cg_label.text = s
+
+
+## 판 목표 진행. text가 비면 숨긴다(보스전 중에는 보스 체력바가 대신한다)
+func set_objective(text: String, ratio: float) -> void:
+	obj_box.visible = text != ""
+	if text == "":
+		return
+	obj_fill.size.x = 340.0 * clampf(ratio, 0.0, 1.0)
+	if obj_label.text != text:
+		obj_label.text = text
+
+
+func set_res(name: String, ratio: float, col: Color, text: String) -> void:
+	rs_box.visible = name != ""
+	if name == "":
+		return
+	rs_fill.size.x = HP_W * clampf(ratio, 0.0, 1.0)
+	rs_fill.color = Color(col.r, col.g, col.b, 0.85)
+	var s := name + "  " + text
+	if rs_label.text != s:
+		rs_label.text = s
+
+
+func set_loadout(bbcode: String) -> void:
+	if bbcode == loadout_cache:
+		return
+	loadout_cache = bbcode
+	loadout.text = bbcode
+
+
+func toast(text: String, color: Color = Color.WHITE) -> void:
+	toast_label.text = text
+	toast_label.add_theme_color_override("font_color", color)
+	toast_label.modulate.a = 1.0
+	if toast_tween:
+		toast_tween.kill()
+	toast_tween = create_tween()
+	toast_tween.tween_interval(2.2)
+	toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.5)
+
+
+func show_boss(name: String) -> void:
+	boss_name.text = name
+	boss_fill.size.x = 440.0
+	boss_box.visible = true
+
+
+func set_boss_hp(ratio: float) -> void:
+	boss_fill.size.x = 440.0 * ratio
+
+
+func hide_boss() -> void:
+	boss_box.visible = false
+
+
+func set_debug(text: String) -> void:
+	dbg_label.text = text
+
+
+func set_joystick(active: bool, base: Vector2, knob: Vector2) -> void:
+	if joy.active != active or joy.knob != knob or joy.base != base:
+		joy.active = active
+		joy.base = base
+		joy.knob = knob
+		joy.queue_redraw()
+
+
+# ---------- 오버레이 ----------
+## menu_bg: 메뉴 화면은 메인과 같은 던전 배경(움직임 포함). 판 중 화면(일시정지, 레벨 업 등)은 false로 게임 위에 어둡게만 덮는다.
+func _begin(title: String, size: int, menu_bg: bool = true) -> VBoxContainer:
+	for c in overlay.get_children():
+		c.queue_free()
+	cur_bg = null
+	if menu_bg:
+		var mb := MenuBg.new()
+		if ResourceLoader.exists(TITLE_BG):
+			mb.tex = load(TITLE_BG)
+		mb.dim = 0.62
+		mb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		mb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mb.process_mode = Node.PROCESS_MODE_ALWAYS
+		overlay.add_child(mb)
+		cur_bg = mb
+	else:
+		var dim := ColorRect.new()
+		dim.color = Color(0.04, 0.02, 0.06, 0.78)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		overlay.add_child(dim)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 14)
+	overlay.add_child(box)
+	var t := _label(title, size, box)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	overlay.visible = true
+	return box
+
+
+## 메인 화면 그림: 파일이 있으면 배경(title_bg)을 깔고 글자 제목을 로고(title_logo)로 바꾼다
+const TITLE_BG := "res://assets/title_bg.png"
+const TITLE_LOGO := "res://assets/title_logo.png"
+
+
+func _title_art(box: VBoxContainer) -> void:
+	var mb := cur_bg as MenuBg
+	if mb and is_instance_valid(mb):
+		mb.dim = 0.4
+		mb.main = true
+	if ResourceLoader.exists(TITLE_LOGO):
+		var title := box.get_child(0) as Label
+		var logo := TextureRect.new()
+		logo.texture = load(TITLE_LOGO)
+		logo.custom_minimum_size = Vector2(255, 85)
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		box.add_child(logo)
+		box.move_child(logo, 0)
+		if title:
+			title.queue_free()
+
+
+func hide_overlay() -> void:
+	overlay.visible = false
+	if hud_hidden:
+		hud_hidden = false
+		hud.visible = true
+	choice_count = 0
+	pick_cb = Callable()
+	for c in overlay.get_children():
+		c.queue_free()
+
+
+func _cards(box: VBoxContainer, items: Array, h: float = 290.0) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var vw := get_viewport().get_visible_rect().size.x
+	var n := maxi(items.size(), 1)
+	var w := clampf((vw - 60.0 - 14.0 * (n - 1)) / n, 180.0, 290.0)
+	for i in items.size():
+		var b := _card(items[i], i)
+		b.custom_minimum_size = Vector2(w, h)
+		row.add_child(b)
+	choice_count = items.size()
+
+
+func _card(c: Dictionary, idx: int) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(200, 250)
+	b.focus_mode = Control.FOCUS_NONE
+	var tag: String = c.get("tag", "")
+	var border: Color = Color(0.25, 0.63, 0.94)
+	if tag == "new":
+		border = Color(1.0, 0.54, 0.16)
+	elif tag == "evo":
+		border = Color(1.0, 0.86, 0.3)
+	# 카드 프레임: 아틀라스 9-slice (ui_card_0 회색, 1 파랑, 2 금색, 3 주황)
+	var card := "ui_card_1"
+	if tag == "new":
+		card = "ui_card_3"
+	elif tag == "evo" or tag == "sel":
+		card = "ui_card_2"
+	elif tag == "" or tag == "locked":
+		card = "ui_card_0"
+	for st in ["normal", "hover", "pressed"]:
+		if atlas.has_frame(card):
+			var tb := StyleBoxTexture.new()
+			tb.texture = atlas.texture
+			tb.region_rect = atlas.region(card)
+			tb.set_texture_margin_all(9.0)
+			tb.set_content_margin_all(12.0)
+			tb.modulate_color = Color(1.25, 1.2, 1.1) if st == "hover" else (Color(0.85, 0.85, 0.9) if st == "pressed" else Color.WHITE)
+			b.add_theme_stylebox_override(st, tb)
+			continue
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.16, 0.14, 0.22) if st != "hover" else Color(0.22, 0.19, 0.3)
+		sb.set_border_width_all(3)
+		sb.border_color = border if st != "hover" else Color(0.97, 0.82, 0.25)
+		b.add_theme_stylebox_override(st, sb)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 10
+	v.offset_right = -10
+	v.offset_top = 14
+	v.offset_bottom = -10
+	v.add_theme_constant_override("separation", 10)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+
+	# 기술 카드: 위에 장면 그림, 아이콘은 이름 옆에 작게
+	var art_path: String = c.get("art", "")
+	var has_art := art_path != "" and ResourceLoader.exists(art_path)
+	if has_art:
+		v.add_theme_constant_override("separation", 4)
+		b.clip_contents = true
+		var frame := Panel.new()
+		var fs_box := StyleBoxFlat.new()
+		fs_box.bg_color = Color(0, 0, 0, 0.6)
+		fs_box.set_border_width_all(2)
+		fs_box.border_color = Color(1.0, 0.86, 0.3) if tag == "evo" else Color(0.45, 0.4, 0.55)
+		frame.add_theme_stylebox_override("panel", fs_box)
+		frame.custom_minimum_size = Vector2(0, 100)
+		frame.clip_contents = true
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var art := TextureRect.new()
+		art.texture = load(art_path)
+		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art.offset_left = 2
+		art.offset_top = 2
+		art.offset_right = -2
+		art.offset_bottom = -2
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if tag == "evo":
+			art.modulate = Color(1.15, 1.08, 0.9)
+		frame.add_child(art)
+		v.add_child(frame)
+	var icon := TextureRect.new()
+	var at := AtlasTexture.new()
+	at.atlas = atlas.texture
+	at.region = atlas.region(c["icon"])
+	icon.texture = at
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.custom_minimum_size = Vector2(40, 40) if has_art else Vector2(64, 64)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.modulate = c.get("color", Color.WHITE)
+	if tag == "locked":
+		icon.modulate = Color(0.25, 0.25, 0.3)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nm: Label
+	if has_art:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(row)
+		row.add_child(icon)
+		nm = _label(c["title"], 14, row)
+		nm.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	else:
+		v.add_child(icon)
+		nm = _label(c["title"], 14, v)
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	var ds := _label(c["desc"], 10 if has_art else 12, v)
+	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ds.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if c.has("foot"):
+		var ft := _label(c["foot"], 10, v)
+		ft.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ft.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
+	if c.has("evo_line"):
+		var el := _label("★ " + String(c["evo_line"]), 9, v)
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		el.add_theme_color_override("font_color", Color(1.0, 0.8, 0.35))
+	var key := _label("[%d]" % (idx + 1), 12, v)
+	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key.modulate = Color(1, 1, 1, 0.55)
+	b.pressed.connect(func(): pick(idx))
+	return b
+
+
+func pick(idx: int) -> void:
+	if idx < 0 or idx >= choice_count or not pick_cb.is_valid():
+		return
+	var cb := pick_cb
+	hide_overlay()
+	cb.call(idx)
+
+
+func _atlas_tex(name: String) -> AtlasTexture:
+	var at := AtlasTexture.new()
+	at.atlas = atlas.texture
+	at.region = atlas.region(name)
+	return at
+
+
+## 메뉴 버튼. primary면 크고 강조된 버튼(진홍 판 + 금 테두리)
+func _menu_btn(parent: Node, text: String, cb: Callable, primary: bool = false, width: float = 300.0, icon_id: String = "") -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(width, 58 if primary else 44)
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 26 if primary else 20)
+	style_btn(b, "primary" if primary else "normal")
+	if primary:
+		b.set_meta("ui_snd", "ui_confirm")
+		b.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
+		b.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.85))
+	if icon_id != "" and atlas.has_frame(icon_id):
+		b.icon = _atlas_tex(icon_id)
+		b.expand_icon = false
+		b.add_theme_constant_override("icon_max_width", 28)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.pressed.connect(func(): cb.call())
+	parent.add_child(b)
+	return b
+
+
+## ---------- 버튼 그림 (tools/make_ui_buttons.py → assets/ui/btn_<종류>_<상태>.png) ----------
+const BTN_DIR := "res://assets/ui/"
+const BTN_STATES := ["normal", "hover", "pressed", "disabled"]
+static var _btn_cache := {}
+
+
+## kind: normal | primary | tab. 그림이 없으면 null(기본 모양).
+static func btn_style(kind: String, state: String) -> StyleBox:
+	var key := kind + "_" + state
+	if _btn_cache.has(key):
+		return _btn_cache[key]
+	var path := BTN_DIR + "btn_%s_%s.png" % [kind, state]
+	var sb: StyleBox = null
+	if ResourceLoader.exists(path):
+		var t := StyleBoxTexture.new()
+		t.texture = load(path)
+		t.set_texture_margin_all(12.0 if kind != "tab" else 8.0)
+		t.content_margin_left = 16.0
+		t.content_margin_right = 16.0
+		t.content_margin_top = 9.0 if state == "pressed" else 7.0
+		t.content_margin_bottom = 7.0 if state == "pressed" else 9.0
+		sb = t
+	_btn_cache[key] = sb
+	return sb
+
+
+## 버튼 하나에 그림 판을 입힌다(테마 기본과 다른 종류일 때).
+static func style_btn(b: Button, kind: String) -> void:
+	for st in BTN_STATES:
+		var sb := btn_style(kind, st)
+		if sb:
+			b.add_theme_stylebox_override(st, sb)
+	var hp := btn_style(kind, "pressed")
+	if hp:
+		b.add_theme_stylebox_override("hover_pressed", hp)
+
+
+## 좁은 버튼: 글자 옆 여백을 줄인다
+static func _tight(b: Button, pad: float = 7.0) -> void:
+	for st in BTN_STATES + ["hover_pressed"]:
+		var sb := b.get_theme_stylebox(st)
+		if sb:
+			var x := sb.duplicate() as StyleBox
+			x.content_margin_left = pad
+			x.content_margin_right = pad
+			b.add_theme_stylebox_override(st, x)
+
+
+## 창 테마: 따로 꾸미지 않은 모든 버튼이 던전 풍 판을 쓴다(main.apply_lang이 부른다).
+static func apply_button_theme(th: Theme) -> void:
+	for st in BTN_STATES:
+		var sb := btn_style("normal", st)
+		if sb:
+			th.set_stylebox(st, "Button", sb)
+	var hp := btn_style("normal", "pressed")
+	if hp:
+		th.set_stylebox("hover_pressed", "Button", hp)
+	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	th.set_color("font_color", "Button", Color(0.95, 0.88, 0.72))
+	th.set_color("font_hover_color", "Button", Color(1.0, 0.96, 0.8))
+	th.set_color("font_pressed_color", "Button", Color(1.0, 0.84, 0.42))
+	th.set_color("font_hover_pressed_color", "Button", Color(1.0, 0.88, 0.5))
+	th.set_color("font_disabled_color", "Button", Color(0.55, 0.52, 0.5))
+	th.set_color("font_outline_color", "Button", Color(0.06, 0.04, 0.05))
+	th.set_constant("outline_size", "Button", 4)
+
+
+func _msg(box: Node, msg: String) -> void:
+	if msg == "":
+		return
+	var m := _label(msg, 15, box)
+	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	m.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+
+
+## 메인 화면. info: {char_name, char_icon, char_color, spirit_name, spirit_color, gold, ach}
+## cb: {start, chars, spirits, shop, ach, settings}
+func main_menu(info: Dictionary, cb: Dictionary) -> void:
+	var box := _begin("던전 챔피언", 48)
+	box.add_theme_constant_override("separation", 6)
+	_title_art(box)
+	var sub := _label("던전에서 살아남아라", 15, box)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.modulate = Color(1, 1, 1, 0.7)
+	var notice: String = info.get("notice", "")
+	if notice != "":
+		sub.text = "★ " + notice
+		sub.modulate = Color(1, 1, 1, 1)
+		sub.add_theme_color_override("font_color", Color(0.5, 1.0, 0.55))
+	var vw := get_viewport().get_visible_rect().size.x
+
+	# 가운데 줄: 왼쪽 영웅 카드 | (배경 그림이 보이는 빈 곳) | 오른쪽 메뉴
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(minf(vw - 60.0, 900.0), 0)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("separation", 0)
+	box.add_child(row)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(270, 0)
+	panel.add_theme_stylebox_override("panel", _frame_style())
+	row.add_child(panel)
+	var pv := VBoxContainer.new()
+	pv.alignment = BoxContainer.ALIGNMENT_CENTER
+	pv.add_theme_constant_override("separation", 3)
+	panel.add_child(pv)
+	var hdr := _label(info.get("hero", "") if info.get("hero", "") != "" else tr("출정 준비"), 15, pv)
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+	var ttl: String = info.get("title", "")
+	if ttl != "":
+		var tl := _label("《%s》" % ttl, 12, pv)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.add_theme_color_override("font_color", Color(1.0, 0.6, 0.3))
+	var icons := HBoxContainer.new()
+	icons.alignment = BoxContainer.ALIGNMENT_CENTER
+	icons.add_theme_constant_override("separation", 6)
+	pv.add_child(icons)
+	var hi := TextureRect.new()
+	hi.texture = _atlas_tex(info["char_icon"])
+	hi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hi.custom_minimum_size = Vector2(108, 108)
+	hi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hi.modulate = info["char_color"]
+	icons.add_child(hi)
+	# 영웅이 숨 쉬듯 살짝 오르내린다
+	hi.pivot_offset = Vector2(54, 108)
+	var bt := hi.create_tween().set_loops()
+	bt.tween_property(hi, "scale", Vector2(1.0, 1.04), 1.1).set_trans(Tween.TRANS_SINE)
+	bt.tween_property(hi, "scale", Vector2(1.0, 1.0), 1.1).set_trans(Tween.TRANS_SINE)
+	var si := TextureRect.new()
+	var sicon: String = info.get("spirit_icon", "")
+	si.texture = _atlas_tex(sicon if sicon != "" else "fx_puff")
+	si.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	si.custom_minimum_size = Vector2(44, 44)
+	si.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	si.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	si.modulate = Color.WHITE if sicon != "" else info["spirit_color"]
+	si.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	si.visible = not info.get("no_spirit", false)
+	icons.add_child(si)
+	var cn := _label(info["char_name"], 22, pv)
+	cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cn.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	cn.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.0))
+	cn.add_theme_constant_override("outline_size", 5)
+	var mlv := _label(TranslationServer.translate("숙련도 Lv%d") % int(info.get("mastery", 1)), 14, pv)
+	mlv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mlv.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
+	if int(info.get("streak", 0)) > 1:
+		mlv.text += "  ·  " + TranslationServer.translate("연속 출석 %d일") % int(info["streak"])
+	var sn := _label("정령: " + info["spirit_name"], 14, pv)
+	sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sn.add_theme_color_override("font_color", info["spirit_color"])
+	# 아직 정령을 한 번도 만나지 않았으면 정령 이야기를 꺼내지 않는다 (던전에서 발견해야 한다)
+	sn.visible = not info.get("spirit_unknown", false)
+	_menu_btn(pv, "캐릭터", cb["chars"], false, 200, "icon_might")
+
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
+
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+	row.add_child(col)
+	const MW := 236.0
+	_menu_btn(col, "무기고", cb["weapons"], false, MW, "icon_slash")
+	_menu_btn(col, "장비 · 대장간", cb["gear"], false, MW, "icon_hammer")
+	var spb := _menu_btn(col, "???" if info.get("spirit_unknown", false) else "정령", cb["spirits"], false, MW, "icon_spirit_wind")
+	spb.disabled = info.get("spirit_unknown", false)
+	_menu_btn(col, "상점", cb["shop"], false, MW, "icon_gold")
+	var dn: int = info.get("daily_ready", 0)
+	var db := _menu_btn(col, (TranslationServer.translate("임무 · 출석") + ("  (!%d)" % dn if dn > 0 else "")), cb["daily"], false, MW, "icon_time")
+	if dn > 0:
+		db.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+		_badge(db)
+	_menu_btn(col, TranslationServer.translate("업적  (%s)") % info["ach"], cb["ach"], false, MW, "icon_kills")
+
+	# 아래: 출정 버튼 (빛이 천천히 숨 쉰다)
+	var sb := _menu_btn(box, "게임 시작", cb["start"], true, 380)
+	sb.custom_minimum_size = Vector2(380, 56)
+	sb.add_theme_font_size_override("font_size", 28)
+	var pt := sb.create_tween().set_loops()
+	pt.tween_property(sb, "modulate", Color(1.18, 1.1, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
+	pt.tween_property(sb, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
+	var hint := _label("이동: 화면 드래그 / WASD   공격: 자동   기술: Q E R   궁극기: Space", 12, box)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.modulate = Color(1, 1, 1, 0.45)
+
+	# 오른쪽 위: 골드 + 설정
+	var top := HBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top.position = Vector2(-250, 10)
+	top.custom_minimum_size = Vector2(240, 44)
+	top.alignment = BoxContainer.ALIGNMENT_END
+	top.add_theme_constant_override("separation", 8)
+	overlay.add_child(top)
+	var gp := PanelContainer.new()
+	var gs := _frame_style()
+	gs.set_content_margin_all(6)
+	gs.content_margin_left = 10
+	gs.content_margin_right = 12
+	gp.add_theme_stylebox_override("panel", gs)
+	top.add_child(gp)
+	var gh := HBoxContainer.new()
+	gh.add_theme_constant_override("separation", 6)
+	gp.add_child(gh)
+	if atlas.has_frame("icon_gold"):
+		var gi := TextureRect.new()
+		gi.texture = _atlas_tex("icon_gold")
+		gi.custom_minimum_size = Vector2(24, 24)
+		gi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		gi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		gh.add_child(gi)
+	var gl := _label("%dG" % int(info["gold"]), 17, gh)
+	gl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+	var setb := Button.new()
+	setb.custom_minimum_size = Vector2(44, 44)
+	setb.focus_mode = Control.FOCUS_NONE
+	setb.tooltip_text = tr("설정")
+	if atlas.has_frame("ui_btn_settings_0"):
+		setb.icon = _atlas_tex("ui_btn_settings_0")
+		setb.expand_icon = true
+		for st in ["normal", "hover", "pressed"]:
+			setb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	else:
+		setb.text = tr("설정")
+	setb.pressed.connect(func(): cb["settings"].call())
+	top.add_child(setb)
+
+
+## 왼쪽 위 뒤로 가기 버튼(모든 메뉴 화면). 아래쪽 버튼이 화면 밖으로 잘리지 않게 위로 올렸다.
+func _back_btn(cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = "◀ " + tr("돌아가기")
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(150, 44)
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_meta("ui_snd", "ui_back")
+	b.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	b.position = Vector2(10, 8)
+	b.pressed.connect(func(): cb.call())
+	overlay.add_child(b)
+	_tight(b, 10.0)
+	return b
+
+
+## 테두리 판(영웅 카드, 골드 표시): 어두운 판 + 청동 테두리 + 그림자
+func _frame_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.075, 0.07, 0.9)
+	sb.set_border_width_all(3)
+	sb.border_color = Color(0.62, 0.46, 0.24)
+	sb.set_corner_radius_all(3)
+	sb.set_content_margin_all(12)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 3)
+	return sb
+
+
+## 버튼 오른쪽 위에 깜박이는 빨간 점(받을 보상이 있다)
+func _badge(b: Control) -> void:
+	var dot := ColorRect.new()
+	dot.color = Color(1.0, 0.25, 0.2)
+	dot.custom_minimum_size = Vector2(10, 10)
+	dot.size = Vector2(10, 10)
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	dot.position = Vector2(-14, 4)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(dot)
+	var t := dot.create_tween().set_loops()
+	t.tween_property(dot, "modulate:a", 0.3, 0.5)
+	t.tween_property(dot, "modulate:a", 1.0, 0.5)
+
+
+## 직업 선택: 왼쪽 목록, 오른쪽 상세(정보 칸 + 기술 칸). rows: [{name, locked, sel, cost, icon, color, sub, detail, skills(BBCode)}]
+## 목록을 누르면 on_view(i), 아래 버튼은 on_confirm(view)
+## opts(스테이지, 정령 화면이 같은 틀을 쓴다): {title, confirm, lock_text, note, extra:[글자, 콜백, 비활성]}
+func char_select(rows: Array, view: int, gold: int, start_mode: bool, msg: String,
+		on_view: Callable, on_confirm: Callable, on_back: Callable, opts: Dictionary = {}) -> void:
+	var box := _begin(tr(opts.get("title", "출정 - 직업 선택" if start_mode else "직업")), 30)
+	var g := _label(tr(opts["note"]) if opts.has("note") else TranslationServer.translate("보유 골드: %dG") % gold, 15, box)
+	g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	_msg(box, msg)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	# 목록 (많으면 스크롤)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	var lscroll: ScrollContainer = null
+	if rows.size() > 6:
+		lscroll = ScrollContainer.new()
+		lscroll.custom_minimum_size = Vector2(262, 350)
+		lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		row.add_child(lscroll)
+		lscroll.add_child(list)
+	else:
+		row.add_child(list)
+	for k in rows.size():
+		var r: Dictionary = rows[k]
+		var b := Button.new()
+		b.text = ("★ " if r["sel"] else "") + TranslationServer.translate(r["name"]) + (("   %dG" % r["cost"] if not opts.has("lock_text") else "") if r["locked"] else "")
+		b.custom_minimum_size = Vector2(230, 52)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", fs(17))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if r["locked"]:
+			b.icon = _atlas_tex("ui_lock") if atlas.has_frame("ui_lock") else null
+			b.modulate = Color(0.75, 0.75, 0.8)
+		var sb: StyleBox = _tex_style("ui_row_1" if k == view else "ui_row_0", 9.0, 10.0)
+		if sb == null:
+			var fb := StyleBoxFlat.new()
+			fb.bg_color = Color(0.22, 0.18, 0.3, 0.95) if k == view else Color(0.1, 0.08, 0.16, 0.85)
+			fb.set_border_width_all(3 if k == view else 1)
+			fb.border_color = Color(0.97, 0.82, 0.25) if k == view else Color(0.35, 0.32, 0.45)
+			fb.set_content_margin_all(10)
+			sb = fb
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, sb)
+		var idx := k
+		b.pressed.connect(func(): on_view.call(idx))
+		list.add_child(b)
+		if lscroll != null and k == view:
+			var lb := b
+			lscroll.ready.connect(func(): lscroll.ensure_control_visible.call_deferred(lb))
+	# 상세
+	var r: Dictionary = rows[view]
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(630, 300)
+	var ps: StyleBox = _tex_style("ui_panel", 14.0, 16.0)
+	if ps != null:
+		# 돌 무늬가 글자를 가리지 않게 테두리만 쓰고 안쪽은 어두운 단색
+		(ps as StyleBoxTexture).draw_center = false
+		var inner := ColorRect.new()
+		inner.color = Color(0.1, 0.08, 0.16, 0.94)
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.show_behind_parent = true
+		panel.add_child(inner)
+	if ps == null:
+		var fp := StyleBoxFlat.new()
+		fp.bg_color = Color(0.1, 0.08, 0.16, 0.9)
+		fp.set_border_width_all(2)
+		fp.border_color = Color(0.45, 0.38, 0.25)
+		fp.set_content_margin_all(14)
+		ps = fp
+	panel.add_theme_stylebox_override("panel", ps)
+	row.add_child(panel)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 6)
+	panel.add_child(pv)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	pv.add_child(head)
+	var ic := TextureRect.new()
+	ic.texture = _atlas_tex(r["icon"])
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.custom_minimum_size = Vector2(72, 72)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.modulate = r["color"] if not r["locked"] else Color(0.3, 0.3, 0.35)
+	head.add_child(ic)
+	var hv := VBoxContainer.new()
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hv)
+	var nm := _label(r["name"], 26, hv)
+	nm.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	var sub := _label(r["sub"], 15, hv)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.custom_minimum_size = Vector2(500, 0)
+	# 언어에 따라 글이 길어질 수 있어 상세 칸은 스크롤된다
+	var csc := ScrollContainer.new()
+	csc.custom_minimum_size = Vector2(600, 220)
+	csc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pv.add_child(csc)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	csc.add_child(cols)
+	var det := _label(r["detail"], 11, cols)
+	det.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	det.custom_minimum_size = Vector2(270, 0)
+	det.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var skl := RichTextLabel.new()
+	skl.bbcode_enabled = true
+	skl.fit_content = true
+	skl.scroll_active = false
+	skl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skl.custom_minimum_size = Vector2(300, 0)
+	skl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	skl.add_theme_font_size_override("normal_font_size", fs(11))
+	skl.add_theme_color_override("default_color", Color(0.91, 0.88, 0.78))
+	skl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.11))
+	skl.add_theme_constant_override("outline_size", 4)
+	skl.text = r.get("skills", "")
+	cols.add_child(skl)
+	choice_count = rows.size()
+	pick_cb = func(i: int): on_view.call(i)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	_back_btn(on_back)
+	if opts.has("extra"):  # [글자, 콜백, 비활성]
+		var ex: Array = opts["extra"]
+		var eb := _menu_btn(btns, tr(ex[0]), ex[1], false, 220)
+		eb.disabled = ex[2]
+	var ctext := ""
+	if r["locked"]:
+		ctext = tr(opts["lock_text"]) if opts.has("lock_text") else TranslationServer.translate("해금  %dG") % r["cost"]
+	elif opts.has("confirm"):
+		ctext = tr(opts["confirm"])
+	elif start_mode:
+		ctext = "이 직업으로 출정 →"
+	else:
+		ctext = "선택됨" if r["sel"] else "이 직업 선택"
+	var cb := _menu_btn(btns, ctext, func(): on_confirm.call(view), true, 300)
+	cb.disabled = (r["locked"] and (opts.has("lock_text") or gold < int(r["cost"]))) or (not start_mode and r["sel"])
+
+
+## rows: [{title, desc, icon, color, tag}]. sel: {name, level, cost(-1이면 MAX)}
+## 정령 메뉴. sel: {count(계약 수), none(데려가지 않음)}. on_none: 정령 없이 출정
+func spirit_select(rows: Array, gold: int, start_mode: bool, msg: String, sel: Dictionary,
+		on_pick: Callable, on_none: Callable, on_back: Callable, _on_go: Callable) -> void:
+	var box := _begin(tr("정령"), 30)
+	var g := _label(tr("정령은 던전에서 아주 드물게 만난다. 대화하고 계약하면 영원히 함께하고, 다시 만나면 레벨이 오른다."), 14, box)
+	g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	g.custom_minimum_size = Vector2(820, 0)
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	g.modulate = Color(1, 1, 1, 0.75)
+	_msg(box, msg)
+	_cards(box, rows)
+	pick_cb = func(i: int): on_pick.call(i)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	var nb := _menu_btn(btns, tr("데려가지 않기") + (" ★" if sel["none"] else ""), on_none, false, 260)
+	nb.disabled = sel["none"]
+	_back_btn(on_back)
+
+
+## values: {sfx, bgm, vibrate, shake, numbers}. 값이 바뀌면 on_change(key, value)
+func settings(values: Dictionary, on_change: Callable, on_back: Callable) -> void:
+	var box := _begin("설정", 30)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(grid)
+	for item in [["sfx", "효과음"], ["bgm", "배경음"]]:
+		var key: String = item[0]
+		_label(item[1], 16, grid)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.value = float(values[key])
+		sl.custom_minimum_size = Vector2(320, 36)
+		sl.focus_mode = Control.FOCUS_NONE
+		sl.value_changed.connect(func(v: float): on_change.call(key, v))
+		grid.add_child(sl)
+	for item in [["vibrate", "진동"], ["shake", "화면 흔들림"], ["numbers", "데미지 숫자"], ["ult_auto", "궁극기 자동 발동"], ["skill_auto", "기술 자동 사용"]]:
+		var key: String = item[0]
+		_label(item[1], 16, grid)
+		var cb := CheckButton.new()
+		cb.button_pressed = bool(values[key])
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.text = "켜짐" if cb.button_pressed else "꺼짐"
+		cb.toggled.connect(func(on: bool):
+			cb.text = "켜짐" if on else "꺼짐"
+			on_change.call(key, on))
+		grid.add_child(cb)
+	_label("언어 / Language", 16, grid)
+	var ob := OptionButton.new()
+	ob.focus_mode = Control.FOCUS_NONE
+	ob.add_theme_font_size_override("font_size", fs(14))
+	var cur := Main.LANGS.find(str(values.get("lang", "auto")))
+	for k in Main.LANGS.size():
+		var nm: String = Main.LANG_NAMES[k]
+		if k == 0:
+			nm = tr("자동") + " (" + Main.LANG_NAMES[Main.LANGS.find(Main.lang_code("auto"))] + ")"
+		ob.add_item(nm, k)
+	ob.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	ob.selected = maxi(cur, 0)
+	ob.item_selected.connect(func(i: int): on_change.call("lang", Main.LANGS[i]))
+	grid.add_child(ob)
+	if values.has("rename"):
+		_menu_btn(box, tr("이름 바꾸기 (%s)") % str(values.get("hero", "")), values["rename"], false, 320)
+	var note := _label("모든 기록과 설정은 이 기기에만 저장됩니다 (인터넷 불필요)", 12, box)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.modulate = Color(1, 1, 1, 0.5)
+	_back_btn(on_back)
+
+
+## 캐릭터 만들기: 이름 짓기 + 시작 직업 고르기. d: {name, sel, rename, msg, classes[{id, name, desc, sys, icon, color}]}
+## cb: name(텍스트), pick(id), done, back(이름만 바꿀 때)
+func create_hero(d: Dictionary, cb: Dictionary) -> void:
+	var box := _begin(tr("이름 바꾸기") if d["rename"] else tr("나의 챔피언 만들기"), 28)
+	box.add_theme_constant_override("separation", 10)
+	var sub := _label(tr("이름을 짓고 함께 시작할 직업을 고르세요. 고른 직업은 바로 열립니다.") if not d["rename"] else tr("새 이름을 입력하세요."), 14, box)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.modulate = Color(1, 1, 1, 0.75)
+	var nrow := HBoxContainer.new()
+	nrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	nrow.add_theme_constant_override("separation", 10)
+	box.add_child(nrow)
+	_label(tr("이름"), 18, nrow)
+	var le := LineEdit.new()
+	le.text = d["name"]
+	le.max_length = Save.NAME_MAX
+	le.placeholder_text = tr("최대 %d글자") % Save.NAME_MAX
+	le.custom_minimum_size = Vector2(320, 46)
+	le.add_theme_font_size_override("font_size", fs(20))
+	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le.text_changed.connect(func(t: String): cb["name"].call(t))
+	nrow.add_child(le)
+	_msg(box, d.get("msg", ""))
+	if not d["rename"]:
+		var grid := HBoxContainer.new()
+		grid.alignment = BoxContainer.ALIGNMENT_CENTER
+		grid.add_theme_constant_override("separation", 8)
+		box.add_child(grid)
+		for c in d["classes"]:
+			var on: bool = c["id"] == d["sel"]
+			var panel := Button.new()
+			panel.custom_minimum_size = Vector2(170, 230)
+			panel.focus_mode = Control.FOCUS_NONE
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.22, 0.16, 0.1, 0.97) if on else Color(0.1, 0.08, 0.14, 0.92)
+			sb.border_color = Color(0.97, 0.82, 0.25) if on else Color(0.4, 0.35, 0.3)
+			sb.set_border_width_all(3 if on else 2)
+			sb.set_corner_radius_all(8)
+			for stn in ["normal", "hover", "pressed"]:
+				panel.add_theme_stylebox_override(stn, sb)
+			var cid: String = c["id"]
+			panel.pressed.connect(func(): cb["pick"].call(cid))
+			grid.add_child(panel)
+			var v := VBoxContainer.new()
+			v.set_anchors_preset(Control.PRESET_FULL_RECT)
+			v.offset_left = 6
+			v.offset_right = -6
+			v.offset_top = 6
+			v.alignment = BoxContainer.ALIGNMENT_BEGIN
+			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(v)
+			if c["icon"] != "" and atlas.has_frame(c["icon"]):
+				var ic := TextureRect.new()
+				ic.texture = _atlas_tex(c["icon"])
+				ic.custom_minimum_size = Vector2(0, 80)
+				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ic.modulate = c.get("color", Color.WHITE)
+				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				v.add_child(ic)
+			var nm := _label(c["name"], 18, v)
+			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nm.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25) if on else Color(0.9, 0.88, 0.8))
+			var sy := _label(c["sys"], 12, v)
+			sy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sy.add_theme_color_override("font_color", c.get("color", Color.WHITE))
+			var ds := _label(c["desc"], 10, v)
+			ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ds.custom_minimum_size = Vector2(156, 0)
+			ds.max_lines_visible = 5
+			ds.modulate = Color(1, 1, 1, 0.8)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	if d["rename"]:
+		_back_btn(cb["back"])
+	_menu_btn(btns, "확인" if d["rename"] else "모험 시작", cb["done"], true, 260)
+
+
+## 판 중 장비·아이템 보기 (일시정지 상태). 롤플레잉 게임처럼 내 모습 그림자 위에 장비를 부위별로 놓는다.
+## d: {body, cls_name, level, weapon{name,icon,icon_color,color,stats}, slots[{slot,label,name,desc,icon,icon_color,color}], items[{name,n,icon,icon_color}], stats}
+## 그림자 위 칸 위치(0~1)와 크기: 투구=머리, 목걸이=목, 갑옷=가슴, 장갑=손, 반지=손가락, 장화=발, 무기=오른손, 보조=왼손
+const DOLL_POS := {"helm": [0.5, 0.1, 58], "neck": [0.5, 0.27, 38], "armor": [0.5, 0.45, 62],
+	"offhand": [0.13, 0.42, 54], "gloves": [0.25, 0.64, 50], "ring1": [0.11, 0.8, 38],
+	"weapon": [0.87, 0.42, 58], "ring2": [0.89, 0.8, 38], "boots": [0.5, 0.9, 54]}
+## 칸에서 몸의 어느 점으로 선을 잇는지
+const DOLL_ANCHOR := {"offhand": [0.36, 0.55], "ring1": [0.34, 0.6], "weapon": [0.66, 0.55], "ring2": [0.66, 0.6]}
+
+
+class PaperDoll extends Control:
+	var links: Array = []   # [[from, to, color]]
+	func _draw() -> void:
+		# 바닥 빛과 받침
+		var c := Vector2(size.x * 0.5, size.y * 0.97)
+		draw_set_transform(c, 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, size.x * 0.32, Color(0.55, 0.42, 0.95, 0.18))
+		draw_circle(Vector2.ZERO, size.x * 0.22, Color(0.75, 0.6, 1.0, 0.18))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		for l in links:
+			draw_line(l[0], l[1], l[2], 2.0, true)
+			draw_circle(l[1], 3.0, l[2])
+
+
+func loadout_view(d: Dictionary, on_resume: Callable) -> void:
+	var box := _begin("장비 · 아이템", 26, false)
+	if hud.visible:
+		hud.visible = false
+		hud_hidden = true
+	box.add_theme_constant_override("separation", 6)
+	var cols := HBoxContainer.new()
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	cols.add_theme_constant_override("separation", 14)
+	box.add_child(cols)
+	# 왼쪽: 그림자 인형
+	var lp := PanelContainer.new()
+	var lsb := _frame_style()
+	lsb.bg_color = Color(0.06, 0.045, 0.07, 0.95)
+	lp.add_theme_stylebox_override("panel", lsb)
+	cols.add_child(lp)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 2)
+	lp.add_child(lv)
+	var hdr := _label("%s  Lv%d" % [d.get("cls_name", ""), int(d.get("level", 1))], 12, lv)
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	const DW := 380.0
+	const DH := 330.0
+	var doll := PaperDoll.new()
+	doll.custom_minimum_size = Vector2(DW, DH)
+	doll.mouse_filter = Control.MOUSE_FILTER_PASS
+	lv.add_child(doll)
+	# 내 모습: 그림자(어두운 실루엣) + 희미한 테두리 빛
+	var btex := _atlas_tex(d.get("body", "hero_idle_0"))
+	# 그림의 투명한 여백을 잘라 키가 인형 칸을 꽉 채우게 하고(머리 = 위, 발 = 아래),
+	# 불투명한 점들의 가로 무게 중심(= 몸 중심, 칼 같은 가는 것은 영향이 작다)을 가운데에 둔다
+	var cx_frac := 0.5
+	var img := atlas.texture.get_image()
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		var sub := img.get_region(Rect2i(btex.region))
+		var used := sub.get_used_rect()
+		if used.size.x > 2 and used.size.y > 2:
+			btex.region = Rect2(btex.region.position + Vector2(used.position), Vector2(used.size))
+			var sx := 0.0
+			var n := 0.0
+			for yy in range(used.position.y, used.end.y, 2):
+				for xx in range(used.position.x, used.end.x):
+					if sub.get_pixel(xx, yy).a > 0.5:
+						sx += float(xx - used.position.x) + 0.5
+						n += 1.0
+			if n > 0.0:
+				cx_frac = sx / n / float(used.size.x)
+	var tsz := btex.region.size
+	var sc := DH * 0.94 / maxf(1.0, tsz.y)
+	var fsz := tsz * sc
+	var fpos := Vector2(DW * 0.5 - cx_frac * fsz.x, DH * 0.02)
+	doll.clip_contents = true
+	for k in 2:
+		var sh := TextureRect.new()
+		sh.texture = btex
+		sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sh.stretch_mode = TextureRect.STRETCH_SCALE
+		sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var grow := 5.0 if k == 0 else 0.0
+		sh.position = fpos - Vector2(grow, grow)
+		sh.size = fsz + Vector2(grow, grow) * 2.0
+		sh.modulate = Color(0.62, 0.5, 1.0, 0.55) if k == 0 else Color(0.17, 0.14, 0.25, 0.98)
+		doll.add_child(sh)
+	var info := _label("칸을 누르면 자세히 보인다", 10, lv)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(DW, 44)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.modulate = Color(1, 1, 1, 0.75)
+	var w: Dictionary = d["weapon"]
+	var all: Array = d["slots"].duplicate()
+	all.append({"slot": "weapon", "label": TranslationServer.translate("무기"), "name": w["name"], "desc": w["stats"],
+		"icon": w["icon"], "icon_color": w["icon_color"], "color": w["color"]})
+	for sl in all:
+		var key: String = sl.get("slot", "")
+		if not DOLL_POS.has(key):
+			continue
+		var p: Array = DOLL_POS[key]
+		var sz := float(p[2])
+		var center := Vector2(DW * float(p[0]), DH * float(p[1]))
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.position = center - Vector2(sz, sz) * 0.5
+		b.size = Vector2(sz, sz)
+		b.custom_minimum_size = Vector2(sz, sz)
+		var empty: bool = sl["name"] == ""
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = Color(0.12, 0.09, 0.14, 0.55) if empty else Color(0.16, 0.11, 0.08, 0.92)
+		bs.set_border_width_all(2)
+		bs.border_color = Color(0.4, 0.34, 0.3, 0.7) if empty else sl["color"]
+		bs.set_corner_radius_all(6)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, bs)
+		doll.add_child(b)
+		if empty:
+			var el := _label(sl["label"], 7, b)
+			el.position = Vector2.ZERO
+			el.size = Vector2(sz, sz)
+			el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			el.modulate = Color(1, 1, 1, 0.45)
+		else:
+			var ic := TextureRect.new()
+			if sl["icon"] != "" and atlas.has_frame(sl["icon"]):
+				ic.texture = _atlas_tex(sl["icon"])
+			ic.modulate = sl["icon_color"]
+			ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+			ic.offset_left = 5
+			ic.offset_top = 5
+			ic.offset_right = -5
+			ic.offset_bottom = -5
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ic)
+		if DOLL_ANCHOR.has(key):
+			var an: Array = DOLL_ANCHOR[key]
+			var col: Color = Color(0.5, 0.45, 0.4, 0.5) if empty else Color(sl["color"].r, sl["color"].g, sl["color"].b, 0.7)
+			var to := Vector2(DW * float(an[0]), DH * float(an[1]))
+			var from := center + (to - center).normalized() * sz * 0.5
+			doll.links.append([from, to, col])
+		var txt: String = ("%s: %s" % [sl["label"], TranslationServer.translate("비어 있음")]) if empty else ("%s\n%s" % [sl["name"], sl.get("desc", "")]).strip_edges()
+		var tcol: Color = Color(0.8, 0.8, 0.8) if empty else sl["color"].lerp(Color.WHITE, 0.25)
+		b.pressed.connect(func():
+			info.text = txt
+			info.modulate = Color.WHITE
+			info.add_theme_color_override("font_color", tcol))
+	doll.queue_redraw()
+	# 오른쪽: 무기 + 아이템
+	var rp := PanelContainer.new()
+	rp.add_theme_stylebox_override("panel", _frame_style())
+	rp.custom_minimum_size = Vector2(380, 0)
+	cols.add_child(rp)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 3)
+	rp.add_child(rv)
+	_icon_line(rv, w["icon"], w["icon_color"], w["name"], w["color"], 12, 34)
+	var ws := _label(w["stats"], 8, rv)
+	ws.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ws.custom_minimum_size = Vector2(360, 0)
+	ws.modulate = Color(1, 1, 1, 0.75)
+	if loadout != null and loadout.text != "":
+		var lt := RichTextLabel.new()
+		lt.bbcode_enabled = true
+		lt.fit_content = true
+		lt.scroll_active = false
+		lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lt.custom_minimum_size = Vector2(360, 0)
+		lt.add_theme_font_size_override("normal_font_size", 13)
+		lt.add_theme_font_size_override("bold_font_size", 13)
+		lt.text = loadout.text
+		rv.add_child(lt)
+	var ih := _label("아이템", 12, rv)
+	ih.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	var items: Array = d["items"]
+	if items.is_empty():
+		var nl := _label("없음", 10, rv)
+		nl.modulate = Color(1, 1, 1, 0.5)
+	for it in items:
+		_icon_line(rv, it["icon"], it["icon_color"], "%s ×%d" % [it["name"], int(it["n"])], Color(0.91, 0.88, 0.78), 9, 26)
+	var st := _label(d.get("stats", ""), 8, rv)
+	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.custom_minimum_size = Vector2(360, 0)
+	st.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	var rb := _menu_btn(rv, "계속하기", on_resume, true, 300)
+	rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+
+## 아이콘 + 글자 한 줄
+func _icon_line(parent: Node, icon: String, icol: Color, text: String, col: Color, size: int, px: float) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	parent.add_child(h)
+	var ic := TextureRect.new()
+	if icon != "" and atlas.has_frame(icon):
+		ic.texture = _atlas_tex(icon)
+	ic.modulate = icol
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.custom_minimum_size = Vector2(px, px)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(ic)
+	var l := _label(text, size, h)
+	l.add_theme_color_override("font_color", col)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return h
+
+
+func pause_menu(on_resume: Callable, on_settings: Callable, on_quit: Callable, stats: String = "") -> void:
+	var box := _begin("일시정지", 36, false)
+	if stats != "":
+		var sl := _label(stats, 16, box)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sl.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	_menu_btn(box, "계속하기", on_resume, true)
+	_menu_btn(box, "설정", on_settings)
+	_menu_btn(box, "포기하고 메인으로", on_quit)
+	var note := _label("포기해도 이번 판에서 얻은 골드와 기록은 저장됩니다", 12, box)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.modulate = Color(1, 1, 1, 0.5)
+
+
+func level_up(choices: Array, on_pick: Callable, title: String = "레벨 업!") -> void:
+	var box := _begin(title, 30, false)
+	var tall := not choices.is_empty() and (choices[0] as Dictionary).has("art")
+	_cards(box, choices, 400.0 if tall else 290.0)
+	pick_cb = func(i: int): on_pick.call(choices[i])
+
+
+## 상점: tab 0 = 영구 강화(rows: {id, name, desc, lvl, max, cost}), tab 1 = 소모품(items: {id, name, desc, cost, have})
+## 소모품을 사면 on_buy("item:" + id)
+## 상점. d: {gold, tab, tabs: [이름], greet: 상인 한마디, rows: [{key, icon, icon_color, name, color, desc, btn, disabled, hot}],
+##   foot: [{key, text, disabled}], msg}. 진열 칸을 누르면 cb.row(key), 아래 단추는 cb.foot(key), 탭은 cb.tab(i), 뒤로 cb.back
+func store(d: Dictionary, cb: Dictionary) -> void:
+	var box := _begin(tr("상점"), 28)
+	box.add_theme_constant_override("separation", 8)
+	# 위: 상인 말풍선 + 골드
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 18)
+	box.add_child(top)
+	var bubble := PanelContainer.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(0.2, 0.15, 0.09, 0.95)
+	bs.border_color = Color(0.75, 0.58, 0.3)
+	bs.set_border_width_all(2)
+	bs.set_corner_radius_all(10)
+	bs.set_content_margin_all(8)
+	bubble.add_theme_stylebox_override("panel", bs)
+	bubble.custom_minimum_size = Vector2(560, 0)
+	top.add_child(bubble)
+	var gl := _label(d.get("greet", ""), 14, bubble)
+	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
+	var gold := HBoxContainer.new()
+	gold.add_theme_constant_override("separation", 6)
+	top.add_child(gold)
+	if atlas.has_frame("icon_gold"):
+		var gi := TextureRect.new()
+		gi.texture = _atlas_tex("icon_gold")
+		gi.custom_minimum_size = Vector2(34, 34)
+		gi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		gi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		gi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		gold.add_child(gi)
+	var gt := _label("%dG" % int(d["gold"]), 22, gold)
+	gt.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	# 탭
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 6)
+	box.add_child(tabs)
+	var names: Array = d["tabs"]
+	for ti in names.size():
+		var tb := Button.new()
+		tb.text = names[ti]
+		tb.custom_minimum_size = Vector2(160 if names.size() <= 5 else 144, 40)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.add_theme_font_size_override("font_size", fs(16))
+		tb.toggle_mode = true
+		tb.button_pressed = ti == int(d["tab"])
+		style_btn(tb, "tab")
+		var tix := ti
+		tb.pressed.connect(func(): cb["tab"].call(tix))
+		tabs.add_child(tb)
+	_msg(box, d.get("msg", ""))
+	# 진열대
+	var shelf := PanelContainer.new()
+	var ss := StyleBoxFlat.new()
+	ss.bg_color = Color(0.12, 0.08, 0.06, 0.94)
+	ss.border_color = Color(0.5, 0.36, 0.2)
+	ss.set_border_width_all(3)
+	ss.set_corner_radius_all(6)
+	ss.set_content_margin_all(8)
+	shelf.add_theme_stylebox_override("panel", ss)
+	shelf.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(shelf)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(900, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shelf.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(grid)
+	var rows: Array = d["rows"]
+	if rows.is_empty():
+		_label(d.get("empty", tr("진열된 물건이 없다")), 15, grid).modulate = Color(1, 1, 1, 0.5)
+	for r in rows:
+		grid.add_child(_store_row(r, cb["row"]))
+	# 아래 단추
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 12)
+	box.add_child(brow)
+	for f in d.get("foot", []):
+		var key: String = f["key"]
+		var fb := _menu_btn(brow, f["text"], func(): cb["foot"].call(key), false, 220)
+		fb.disabled = f.get("disabled", false)
+	_back_btn(cb["back"])
+
+
+## 진열 칸 하나: 아이콘 + 이름(색) + 설명 + 가격 단추
+func _store_row(r: Dictionary, on_row: Callable) -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(436, 70)
+	var sb := StyleBoxFlat.new()
+	var col: Color = r.get("color", Color.WHITE)
+	sb.bg_color = Color(0.2, 0.14, 0.1, 0.95) if not r.get("hot", false) else Color(0.35, 0.12, 0.1, 0.98)
+	sb.border_color = col * Color(1, 1, 1, 0.55)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(5)
+	panel.add_theme_stylebox_override("panel", sb)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	panel.add_child(hb)
+	var icon: String = r.get("icon", "")
+	var ic := TextureRect.new()
+	ic.custom_minimum_size = Vector2(52, 52)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if icon != "" and atlas.has_frame(icon):
+		ic.texture = _atlas_tex(icon)
+		ic.modulate = r.get("icon_color", Color.WHITE)
+	hb.add_child(ic)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(v)
+	var nm := _label(r.get("name", ""), 14, v)
+	nm.add_theme_color_override("font_color", col)
+	nm.clip_text = true
+	nm.custom_minimum_size = Vector2(250, 0)
+	var ds := _label(r.get("desc", ""), 10, v)
+	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ds.custom_minimum_size = Vector2(250, 0)
+	ds.max_lines_visible = 2
+	ds.modulate = Color(1, 1, 1, 0.8)
+	var key: String = r.get("key", "")
+	var b := Button.new()
+	b.text = r.get("btn", "")
+	b.custom_minimum_size = Vector2(110, 44)
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", fs(13))
+	b.disabled = r.get("disabled", false) or key == ""
+	if r.get("hot", false):
+		b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	b.pressed.connect(func(): on_row.call(key))
+	hb.add_child(b)
+	return panel
+
+
+## 임무 · 출석 화면. missions: [{text, prog, n, done, got, reward}], bonus: {ready, got, reward},
+## attend: {day(1~7, 오늘 받은 칸), days: [보상 글자 7개]}, mastery: 글자, bag: 소모품 글자
+## on_claim(i): 임무 보상 받기 (i = -1: 모두 완료 보너스)
+func daily_screen(missions: Array, bonus: Dictionary, att: Dictionary, mastery: String, bag: String, on_claim: Callable, on_back: Callable) -> void:
+	var box := _begin("임무 · 출석", 28)
+	box.add_theme_constant_override("separation", 6)
+	var cols := HBoxContainer.new()
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	cols.add_theme_constant_override("separation", 14)
+	box.add_child(cols)
+	# 왼쪽: 오늘의 임무
+	var lp := PanelContainer.new()
+	lp.add_theme_stylebox_override("panel", _frame_style())
+	lp.custom_minimum_size = Vector2(400, 0)
+	cols.add_child(lp)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 5)
+	lp.add_child(lv)
+	var mh := _label("오늘의 임무 (매일 바뀐다)", 13, lv)
+	mh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mh.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	for i in missions.size():
+		var m: Dictionary = missions[i]
+		var l := _label("%s   %d/%d" % [m["text"], int(m["prog"]), int(m["n"])], 12, lv)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(380, 0)
+		if m["got"]:
+			l.modulate = Color(1, 1, 1, 0.45)
+		elif m["done"]:
+			l.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
+		var b := Button.new()
+		b.text = TranslationServer.translate("받음") if m["got"] else (TranslationServer.translate("받기  %s") % m["reward"])
+		b.custom_minimum_size = Vector2(170, 32)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 15)
+		b.disabled = m["got"] or not m["done"]
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		var ix := i
+		b.pressed.connect(func(): on_claim.call(ix))
+		lv.add_child(b)
+		_tight(b, 4)
+	var bb := Button.new()
+	bb.text = TranslationServer.translate("받음") if bonus["got"] else (TranslationServer.translate("모두 완료 보너스: %s") % bonus["reward"])
+	bb.custom_minimum_size = Vector2(380, 34)
+	bb.focus_mode = Control.FOCUS_NONE
+	bb.add_theme_font_size_override("font_size", 15)
+	bb.disabled = bonus["got"] or not bonus["ready"]
+	bb.pressed.connect(func(): on_claim.call(-1))
+	lv.add_child(bb)
+	_tight(bb, 4)
+	var ml := _label(mastery, 10, lv)
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ml.custom_minimum_size = Vector2(380, 0)
+	ml.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	# 오른쪽: 출석 창 (이번 주 + 다음 목표만 보여서 1000일이 넘어도 그대로)
+	var rp := PanelContainer.new()
+	rp.add_theme_stylebox_override("panel", _frame_style())
+	rp.custom_minimum_size = Vector2(470, 0)
+	cols.add_child(rp)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 4)
+	rp.add_child(rv)
+	var hd := _label(TranslationServer.translate("연속 출석 %d일") % int(att["streak"]), 16, rv)
+	hd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hd.add_theme_color_override("font_color", Color(1.0, 0.62, 0.25))
+	var sub := TranslationServer.translate("최고 %d일 · 누적 %d일") % [int(att["best"]), int(att["total"])]
+	if att["title"] != "":
+		sub += "  《%s》" % att["title"]
+	var sl := _label(sub, 10, rv)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.custom_minimum_size = Vector2(450, 0)
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl.modulate = Color(1, 1, 1, 0.8)
+	# 보호권
+	var gl := _label(TranslationServer.translate("보호권") + "  " + "◆".repeat(int(att["guard"])) + "◇".repeat(maxi(0, Rewards.GUARD_MAX - int(att["guard"]))), 10, rv)
+	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gl.add_theme_color_override("font_color", Color(0.6, 0.85, 1.0))
+	gl.tooltip_text = TranslationServer.translate("연속 7일마다 1장(최대 3장). 하루 빠지면 1장을 써서 연속 기록을 지킨다")
+	gl.mouse_filter = Control.MOUSE_FILTER_PASS
+	# 이번 주 7칸
+	var wl := _label(TranslationServer.translate("%d주차 출석 보상") % int(att["week"]), 10, rv)
+	wl.modulate = Color(1, 1, 1, 0.7)
+	var arow := HBoxContainer.new()
+	arow.alignment = BoxContainer.ALIGNMENT_CENTER
+	arow.add_theme_constant_override("separation", 4)
+	rv.add_child(arow)
+	var cells: Array = att["cells"]
+	for d in cells.size():
+		var c: Dictionary = cells[d]
+		var pc := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.35, 0.25, 0.08, 0.95) if c["today"] else (Color(0.12, 0.1, 0.12, 0.6) if c["done"] else Color(0.1, 0.08, 0.12, 0.9))
+		sb.set_border_width_all(2)
+		sb.border_color = Color(1.0, 0.86, 0.3) if c["today"] else Color(0.4, 0.32, 0.22)
+		sb.set_corner_radius_all(3)
+		sb.set_content_margin_all(2)
+		pc.add_theme_stylebox_override("panel", sb)
+		pc.custom_minimum_size = Vector2(62, 0)
+		pc.tooltip_text = c["text"]
+		arow.add_child(pc)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 0)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pc.add_child(cv)
+		var dl := _label((TranslationServer.translate("%d일") % (d + 1)) + (" ✔" if c["done"] else ""), 8, cv)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var ic := TextureRect.new()
+		ic.texture = _atlas_tex(c["icon"][0])
+		ic.modulate = c["icon"][1]
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.custom_minimum_size = Vector2(26, 26)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_child(ic)
+		var al := _label(c["short"], 7, cv)
+		al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if c["done"] and not c["today"]:
+			cv.modulate = Color(1, 1, 1, 0.45)
+	# 다음 연속 보상까지 막대
+	var nx := int(att["next"])
+	var pv := int(att["prev"])
+	_progress(rv, float(int(att["streak"]) - pv) / maxf(1.0, float(nx - pv)), 450,
+		TranslationServer.translate("다음 연속 보상 %d일 (%d일 남음)") % [nx, nx - int(att["streak"])], Color(1.0, 0.62, 0.25))
+	var nl := _label(att["next_text"], 10, rv)
+	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nl.custom_minimum_size = Vector2(450, 0)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	var after: Array = att["after"]
+	var aft: Array[String] = []
+	for x in after:
+		aft.append(TranslationServer.translate("%d일") % int(x))
+	var big := int(att["big"])
+	var btxt := TranslationServer.translate("그 다음: %s   큰 목표: %d일") % [" · ".join(aft), big]
+	if att["big_title"] != "":
+		btxt += " 《%s》" % att["big_title"]
+	var bl2 := _label(btxt, 9, rv)
+	bl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bl2.custom_minimum_size = Vector2(450, 0)
+	bl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bl2.modulate = Color(1, 1, 1, 0.75)
+	bl2.tooltip_text = att["big_text"]
+	bl2.mouse_filter = Control.MOUSE_FILTER_PASS
+	# 연속 플레이
+	var pl := _label(TranslationServer.translate("연속 플레이 %d일 (최고 %d일) · 다음 %d일: %s") % [int(att["play"]), int(att["play_best"]), int(att["play_next"]), att["play_text"]], 9, rv)
+	pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pl.custom_minimum_size = Vector2(450, 0)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.add_theme_color_override("font_color", Color(0.6, 1.0, 0.65))
+	var bgl := _label(bag, 9, box)
+	bgl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bgl.custom_minimum_size = Vector2(880, 0)
+	bgl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bgl.modulate = Color(1, 1, 1, 0.7)
+	_back_btn(on_back)
+
+
+## 진행 막대(글자는 막대 위 가운데)
+func _progress(parent: Control, r: float, w: float, text: String, col: Color) -> void:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(w, 22)
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(holder)
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.06, 0.06, 0.9)
+	bg.size = Vector2(w, 22)
+	holder.add_child(bg)
+	var fg := ColorRect.new()
+	fg.color = col.darkened(0.35)
+	fg.size = Vector2(w * clampf(r, 0.0, 1.0), 22)
+	holder.add_child(fg)
+	var lb := Label.new()
+	lb.text = text
+	lb.add_theme_font_size_override("font_size", fs(9))
+	lb.add_theme_color_override("font_outline_color", Color.BLACK)
+	lb.add_theme_constant_override("outline_size", 4)
+	lb.size = Vector2(w, 22)
+	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	holder.add_child(lb)
+
+
+## 죽음 연출: a = 0~1 어두움 (검붉은색)
+func set_fade(a: float) -> void:
+	fade_rect.color = Color(0.06, 0.0, 0.02, clampf(a, 0.0, 1.0))
+	fade_rect.visible = a > 0.0
+
+
+## 화면 가운데 큰 글자 (스테이지 클리어). 튀어나오며 커진다
+func show_banner(text: String, sub: String, col: Color) -> void:
+	banner.text = text
+	banner.add_theme_color_override("font_color", col)
+	banner.visible = true
+	banner.scale = Vector2(2.2, 2.2)
+	banner.modulate = Color(1, 1, 1, 0)
+	var tw := banner.create_tween().set_parallel(true)
+	tw.tween_property(banner, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(banner, "modulate:a", 1.0, 0.25)
+	banner_sub.text = sub
+	banner_sub.visible = sub != ""
+	banner_sub.modulate = Color(1, 1, 1, 0)
+	banner_sub.create_tween().tween_property(banner_sub, "modulate:a", 1.0, 0.4).set_delay(0.4)
+
+
+func hide_banner() -> void:
+	banner.visible = false
+	banner_sub.visible = false
+
+
+## 메뉴가 서서히 나타난다 (게임 오버, 클리어)
+func _fade_in_overlay(sec: float) -> void:
+	overlay.modulate = Color(1, 1, 1, 0)
+	var tw := overlay.create_tween()
+	tw.tween_property(overlay, "modulate:a", 1.0, sec).set_ease(Tween.EASE_OUT)
+
+
+## 스테이지 클리어 화면. d: {stage, name, boss, stars(0~3), star_notes[3], time, kills, level, gold, extra, has_next}
+func stage_clear(d: Dictionary, on_next: Callable, on_main: Callable) -> void:
+	hide_banner()
+	set_fade(0.0)
+	var box := _begin("STAGE CLEAR", 46)
+	box.add_theme_constant_override("separation", 10)
+	var title: Label = box.get_child(0)
+	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	title.add_theme_constant_override("outline_size", 10)
+	var sub := _label("STAGE %d  %s" % [int(d["stage"]), tr(d["name"])], 18, box)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 별 3개: 하나씩 튀어나온다
+	var stars := HBoxContainer.new()
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars.add_theme_constant_override("separation", 18)
+	box.add_child(stars)
+	var notes: Array = d.get("star_notes", [])
+	for k in 3:
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		stars.add_child(col)
+		var on: bool = k < int(d["stars"])
+		var st := _label("★" if on else "☆", 40, col)
+		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25) if on else Color(0.45, 0.42, 0.4))
+		st.pivot_offset = Vector2(24, 24)
+		st.scale = Vector2(0.01, 0.01)
+		st.create_tween().tween_property(st, "scale", Vector2.ONE, 0.35).set_delay(0.5 + 0.25 * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var nt := _label(String(notes[k]) if k < notes.size() else "", 11, col)
+		nt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nt.modulate = Color(1, 1, 1, 0.85 if on else 0.45)
+	# 기록 판
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", _frame_style())
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(pc)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 36)
+	pc.add_child(row)
+	var t := float(d["time"])
+	for it in [[tr("시간"), "%d:%02d" % [int(t) / 60, int(t) % 60]], [tr("처치"), str(int(d["kills"]))], [tr("레벨"), str(int(d["level"]))], [tr("골드"), "%dG" % int(d["gold"])]]:
+		var c := VBoxContainer.new()
+		row.add_child(c)
+		var v := _label(it[1], 24, c)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
+		var cap := _label(it[0], 12, c)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap.modulate = Color(1, 1, 1, 0.7)
+	if String(d.get("extra", "")) != "":
+		var bgp := PanelContainer.new()
+		var bsb := StyleBoxFlat.new()
+		bsb.bg_color = Color(0.03, 0.02, 0.05, 0.72)
+		bsb.set_corner_radius_all(6)
+		bsb.set_content_margin_all(6)
+		bgp.add_theme_stylebox_override("panel", bsb)
+		bgp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(bgp)
+		var sc := ScrollContainer.new()
+		sc.custom_minimum_size = Vector2(780, 96)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		bgp.add_child(sc)
+		var ex := _label(d["extra"], 13, sc)
+		ex.custom_minimum_size = Vector2(760, 0)
+		ex.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ex.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ex.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 24)
+	box.add_child(btns)
+	var acts: Array[Callable] = []
+	if d.get("has_next", false):
+		var bn := Button.new()
+		bn.text = tr("다음 스테이지 ▶")
+		bn.custom_minimum_size = Vector2(280, 58)
+		bn.focus_mode = Control.FOCUS_NONE
+		btns.add_child(bn)
+		style_btn(bn, "primary")
+		acts.append(on_next)
+	var bm := Button.new()
+	bm.text = tr("메인으로")
+	bm.custom_minimum_size = Vector2(220, 58)
+	bm.focus_mode = Control.FOCUS_NONE
+	btns.add_child(bm)
+	acts.append(on_main)
+	choice_count = acts.size()
+	pick_cb = func(i: int): acts[clampi(i, 0, acts.size() - 1)].call()
+	for i in btns.get_child_count():
+		var ix := i
+		(btns.get_child(i) as Button).pressed.connect(func(): pick(ix))
+	_fade_in_overlay(0.6)
+
+
+func game_over(victory: bool, time: float, kills: int, level: int, gold: int, on_restart: Callable, extra: String = "", summary: String = "") -> void:
+	hide_banner()
+	var box := _begin("★ 클리어! ★" if victory else "GAME OVER", 40)
+	if not victory:
+		(box.get_child(0) as Label).add_theme_color_override("font_color", Color(0.9, 0.25, 0.2))
+	_fade_in_overlay(1.0)
+	var s := _label(summary if summary != "" else TranslationServer.translate("생존 %d분 %d초\n처치 %d마리\n레벨 %d\n획득 골드 %dG") % [int(time) / 60, int(time) % 60, kills, level, gold], 16, box)
+	if extra != "":
+		var ex := _label(extra, 14, box)
+		ex.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ex.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var b := Button.new()
+	b.text = "계속 [Enter]"
+	b.custom_minimum_size = Vector2(240, 54)
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(b)
+	choice_count = 1
+	pick_cb = func(_i: int): on_restart.call()
+	b.pressed.connect(func(): pick(0))
+
+
+## rows: [{name, desc, done, prog}]
+func achievements(tabs: Array, cur: int, rows: Array, summary: String, on_tab: Callable, on_back: Callable) -> void:
+	var box := _begin("업적", 28)
+	box.add_theme_constant_override("separation", 6)
+	var sm := _label(summary, 10, box)
+	sm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sm.modulate = Color(1, 1, 1, 0.8)
+	var tr_ := HBoxContainer.new()
+	tr_.alignment = BoxContainer.ALIGNMENT_CENTER
+	tr_.add_theme_constant_override("separation", 4)
+	box.add_child(tr_)
+	for i in tabs.size():
+		var tb := Button.new()
+		tb.text = tabs[i]
+		tb.toggle_mode = true
+		tb.button_pressed = i == cur
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.custom_minimum_size = Vector2(120, 36)
+		tb.add_theme_font_size_override("font_size", 16)
+		var ix := i
+		tb.pressed.connect(func(): on_tab.call(ix))
+		tr_.add_child(tb)
+		style_btn(tb, "tab")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(820, 330)
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.custom_minimum_size = Vector2(800, 0)
+	list.add_theme_constant_override("separation", 5)
+	scroll.add_child(list)
+	for r in rows:
+		var pc := PanelContainer.new()
+		var sb := _frame_style()
+		sb.set_content_margin_all(6)
+		if r.get("special", false) and not r["done"]:
+			sb.bg_color = Color(0.08, 0.07, 0.08, 0.8)
+			sb.border_color = Color(0.35, 0.3, 0.25)
+		pc.add_theme_stylebox_override("panel", sb)
+		list.add_child(pc)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		pc.add_child(h)
+		var left := VBoxContainer.new()
+		left.add_theme_constant_override("separation", 0)
+		left.custom_minimum_size = Vector2(430, 0)
+		h.add_child(left)
+		var star := ""
+		if r.get("special", false):
+			star = "★ " if r["done"] else "☆ "
+		else:
+			star = "★%d  " % int(r["tiers"]) if int(r["tiers"]) > 0 else "☆  "
+		var nl := _label(star + String(r["name"]), 13, left)
+		nl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3) if (r.get("done", false) or int(r.get("tiers", 0)) > 0) else Color(0.85, 0.82, 0.75))
+		var dl := _label(r["desc"], 10, left)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size = Vector2(430, 0)
+		dl.modulate = Color(1, 1, 1, 0.75)
+		var right := VBoxContainer.new()
+		right.alignment = BoxContainer.ALIGNMENT_CENTER
+		right.add_theme_constant_override("separation", 2)
+		h.add_child(right)
+		if r.get("special", false):
+			var txt := String(r.get("date", "")) if r["done"] else ("%d/%d" % [int(r["v"]), int(r["goal"])] if int(r["goal"]) > 0 else "")
+			if txt != "":
+				var pl := _label(txt, 10, right)
+				pl.modulate = Color(1, 1, 1, 0.6)
+		elif r.get("max", false):
+			_label(TranslationServer.translate("완료"), 11, right)
+		else:
+			var g := int(r["goal"])
+			var pv := int(r["prev"])
+			var v := int(r["v"])
+			_progress(right, float(v - pv) / maxf(1.0, float(g - pv)), 320, "%s / %s" % [Rewards._num(mini(v, g)), Rewards._num(g)], Color(0.95, 0.75, 0.3))
+			var rl := _label(TranslationServer.translate("보상: %s") % r["reward"], 9, right)
+			rl.add_theme_color_override("font_color", Color(0.6, 1.0, 0.65))
+			rl.custom_minimum_size = Vector2(320, 0)
+			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_back_btn(on_back)
+
+
+# ---------- 장비, 대장간 ----------
+## 등급별 아이콘. 신화(5) 전용 그림이 없으면 전설 빛나는 판(_4_glow) → 전설 그림 순으로 대체한다.
+## 장비 id의 아이콘: 보조 칸은 직업 아이콘, 목걸이는 반지 그림, 나머지는 칸·등급 그림
+func gicon(id: String) -> String:
+	var u := Data.unique(id)
+	if u.is_empty():
+		return "icon_chest"
+	# 정식 장비 그림(docs/atlas/48, 49): gear_<직업|any>_<부위>_<종>. 세트 장비는 그 직업 0번 기본형
+	var own := "gear_%s_%s_%d" % [str(u.get("cls", "any")), str(u["kind"]), int(u.get("ti", 0))]
+	if atlas.has_frame(own):
+		return own
+	var ic := str(u.get("icon", ""))
+	if ic != "" and atlas.has_frame(ic):
+		return ic
+	var k: String = u["kind"]
+	if k == "neck":
+		k = "ring"
+	elif k == "offhand":
+		k = "armor"
+	return item_icon(k, Data.utier(id))
+
+
+## 장비 아이콘 색: 접두어·기본형·세트 색을 흰색과 섞는다
+func gicon_color(id: String) -> Color:
+	var u := Data.unique(id)
+	if u.is_empty():
+		return Color.WHITE
+	var c := Color.WHITE.lerp(Data.ucolor(id), 0.6)
+	if u["kind"] == "neck":
+		c = c * Color(1.0, 0.85, 0.6)
+	return c
+
+
+func item_icon(kind: String, tier: int) -> String:
+	if kind == "offhand":
+		return "icon_shield" if atlas.has_frame("icon_shield") else item_icon("armor", tier)
+	if kind == "neck":
+		kind = "ring"
+	var n := "item_%s_%d" % [kind, tier]
+	if atlas.has_frame(n):
+		return n
+	if atlas.has_frame("item_%s_4_glow" % kind):
+		return "item_%s_4_glow" % kind
+	return "item_%s_4" % kind
+
+
+## 아틀라스 그림으로 9-slice 스타일을 만든다. 그림이 없으면 null
+func _tex_style(name: String, margin: float, content: float) -> StyleBoxTexture:
+	if not atlas.has_frame(name):
+		return null
+	var tb := StyleBoxTexture.new()
+	tb.texture = atlas.texture
+	tb.region_rect = atlas.region(name)
+	tb.set_texture_margin_all(margin)
+	tb.set_content_margin_all(content)
+	return tb
+
+
+## 희귀 장비 버튼: 분홍 테두리. 전용 아이콘(uitem_<id>, docs/atlas/47)이 있으면 바꿔 낀다
+func _mark_unique(b: Button, uid: String = "", set_item: bool = true) -> void:
+	if uid != "" and atlas.has_frame("uitem_" + uid):
+		for c in b.get_children():
+			if c is TextureRect:
+				(c as TextureRect).texture = _atlas_tex("uitem_" + uid)
+				break
+	if not set_item:
+		return
+	for st in ["normal", "hover", "pressed"]:
+		var sb := b.get_theme_stylebox(st) as StyleBoxFlat
+		if sb:
+			var x := sb.duplicate() as StyleBoxFlat
+			x.border_color = Data.UNIQUE_COLOR
+			x.set_border_width_all(4)
+			b.add_theme_stylebox_override(st, x)
+
+
+## _item_btn의 그림을 장비 id 그림·색으로 바꾼다 (등급 tier 그림)
+func _retex(b: Button, id: String, tier: int) -> void:
+	var u := Data.unique(id)
+	var ic := gicon(id)
+	if not u.is_empty() and str(u.get("icon", "")) == "" and u["kind"] != "neck":
+		ic = item_icon(u["kind"], tier)
+	for ch in b.get_children():
+		if ch is TextureRect:
+			ch.texture = _atlas_tex(ic)
+			ch.modulate = gicon_color(id)
+			break
+
+
+func _item_btn(parent: Node, kind: String, tier: int, corner: String, cb: Callable, size: float = 76.0) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(size, size)
+	b.focus_mode = Control.FOCUS_NONE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.08, 0.16, 0.9)
+	sb.set_border_width_all(3)
+	sb.border_color = Data.TIER_COLORS[tier - 1] if tier > 0 else Color(0.3, 0.28, 0.38)
+	for st in ["normal", "hover", "pressed"]:
+		var x := sb.duplicate() as StyleBoxFlat
+		if st == "hover":
+			x.bg_color = Color(0.18, 0.15, 0.26, 0.95)
+		b.add_theme_stylebox_override(st, x)
+	if tier > 0:
+		var ic := TextureRect.new()
+		ic.texture = _atlas_tex(item_icon(kind, tier))
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.offset_left = 6.0
+		ic.offset_top = 6.0
+		ic.offset_right = -6.0
+		ic.offset_bottom = -6.0
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		# 신화: 빛나는 판을 겹쳐 천천히 깜빡인다
+		var glow := "item_%s_5_glow" % kind
+		if tier == 5 and atlas.has_frame(glow):
+			var gl := ic.duplicate() as TextureRect
+			gl.texture = _atlas_tex(glow)
+			gl.modulate.a = 0.0
+			b.add_child(gl)
+			gl.tree_entered.connect(func():
+				var tw := gl.create_tween().set_loops()
+				tw.tween_property(gl, "modulate:a", 1.0, 0.9)
+				tw.tween_property(gl, "modulate:a", 0.0, 0.9), CONNECT_ONE_SHOT)
+	if corner != "":
+		var l := _label(corner, 15, b)
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.offset_right = -4.0
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if tier > 0 else HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if tier > 0 else VERTICAL_ALIGNMENT_CENTER
+		if tier == 0:
+			l.modulate = Color(1, 1, 1, 0.4)
+	b.pressed.connect(func(): cb.call())
+	parent.add_child(b)
+	return b
+
+
+## slots: [{slot, kind, tier, uid}], items: [{kind, tier, count, uid}]. 장착칸을 누르면 해제, 가방 장비를 누르면 장착
+## uid가 있으면 희귀 장비(분홍 테두리, ★). 희귀 장비를 누르면 on_unique(uid)
+func gear_screen(slots: Array, items: Array, msg: String, stat_text: String,
+		on_slot: Callable, on_item: Callable, on_forge: Callable, on_back: Callable, on_unique: Callable = Callable()) -> void:
+	var box := _begin("장비", 30)
+	_msg(box, msg)
+	var srow := HBoxContainer.new()
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.add_theme_constant_override("separation", 8)
+	box.add_child(srow)
+	var short := {"helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "ring": "반지"}
+	for e in slots:
+		var sl: String = e["slot"]
+		var sb_ := _item_btn(srow, e["kind"], e["tier"], ("★" if e.get("uid", "") != "" else "") if e["tier"] > 0 else short[e["kind"]], func(): on_slot.call(sl), 84.0)
+		if e.get("uid", "") != "":
+			_mark_unique(sb_, e["uid"], e.get("set", true))
+	var st := _label(stat_text, 14, box)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	var bl := _label("가방 (눌러서 장착, 장착칸을 누르면 해제)" if not items.is_empty() else "가방이 비어 있습니다. 엘리트와 보스가 떨어뜨리는 상자에서 장비를 얻습니다.", 14, box)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bl.modulate = Color(1, 1, 1, 0.7)
+	if not items.is_empty():
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(760, 176)
+		scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		box.add_child(scroll)
+		var grid := GridContainer.new()
+		grid.columns = 9
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		scroll.add_child(grid)
+		for it in items:
+			var k: String = it["kind"]
+			var t: int = it["tier"]
+			var uid: String = it.get("uid", "")
+			if uid != "":
+				_mark_unique(_item_btn(grid, k, t, "★x%d" % it["count"], func(): on_unique.call(uid)), uid, it.get("set", true))
+			else:
+				_item_btn(grid, k, t, "x%d" % it["count"], func(): on_item.call(k, t))
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	_menu_btn(btns, "대장간 (합성)", on_forge, true, 260)
+	_back_btn(on_back)
+
+
+## rows: [{kind, tier, count}] (신화 제외). 같은 장비 FORGE_N개 → 한 등급 위 1개
+func forge_screen(rows: Array, msg: String, on_combine: Callable, on_all: Callable, on_back: Callable, on_fuse: Callable = Callable()) -> void:
+	var box := _begin("대장간", 30)
+	var d := _label(TranslationServer.translate("같은 장비 %d개를 합쳐 한 등급 위 장비 1개를 만듭니다. 신화 등급은 여기서만 만들 수 있습니다.\n장착 중인 장비는 합성에 쓰이지 않습니다.") % Data.FORGE_N, 14, box)
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	d.modulate = Color(1, 1, 1, 0.75)
+	_msg(box, msg)
+	var ready := 0
+	if rows.is_empty():
+		var e := _label("합성할 장비가 없습니다", 16, box)
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(800, 250)
+		scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		box.add_child(scroll)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 8)
+		scroll.add_child(grid)
+		for r in rows:
+			var k: String = r["kind"]
+			var t: int = r["tier"]
+			var c: int = r["count"]
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			row.custom_minimum_size = Vector2(390, 0)
+			grid.add_child(row)
+			var rid: String = r.get("id", "")
+			var b0 := _item_btn(row, k, t, "x%d" % c, func(): pass, 60.0)
+			if rid != "":
+				_retex(b0, rid, int(r["tier"]))
+				b0.tooltip_text = Data.uname(rid)
+			var arrow := _label("→", 18, row)
+			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var b1 := _item_btn(row, k, t + 1, "", func(): pass, 60.0)
+			if rid != "":
+				_retex(b1, rid, t + 1)
+				var nl := _label(r.get("name", ""), 11, row)
+				nl.custom_minimum_size = Vector2(110, 0)
+				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				nl.add_theme_color_override("font_color", r.get("color", Color.WHITE))
+			var ok := c >= Data.FORGE_N
+			if ok:
+				ready += 1
+			var b := _menu_btn(row, "합성" if ok else "%d/%d" % [c, Data.FORGE_N], func(): on_combine.call(rid if rid != "" else k, t), ok, 110)
+			b.disabled = not ok
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	var ab := _menu_btn(btns, "모두 합성", on_all, false, 220)
+	ab.disabled = ready == 0
+	if on_fuse.is_valid():
+		_menu_btn(btns, "융합", on_fuse, true, 200)
+	_back_btn(on_back)
+
+
+## 무기고: 직업 무기 아이템 장착, 합성, 상점. d: {cls_name, gold, msg, equipped{name,g,stats,icon}, bag[{id,name,g,n,stats,icon}],
+##   shop[{name,g,price,stats,icon,sold}], forge[{g,n}], icon_color}
+## cb: {prev_cls, next_cls, equip(id), buy(idx), combine(g), back}
+func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
+	var box := _begin(tr("무기고"), 28)
+	box.add_theme_constant_override("separation", 8)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 12)
+	box.add_child(top)
+	_menu_btn(top, "◀", cb["prev_cls"], false, 60)
+	var cl := _label(d["cls_name"], 20, top)
+	cl.custom_minimum_size = Vector2(200, 0)
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	_menu_btn(top, "▶", cb["next_cls"], false, 60)
+	var gl := _label(tr("보유 골드: %dG") % int(d["gold"]), 15, top)
+	gl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	_msg(box, d.get("msg", ""))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+
+	# 왼쪽: 장착 + 가방
+	var left := _wpanel(row, Vector2(430, 330))
+	_label(tr("장착 중"), 13, left).modulate = Color(1, 1, 1, 0.6)
+	_wline(left, d["equipped"], 17)
+	var bh := _label(tr("가방 (누르면 장착)"), 13, left)
+	bh.modulate = Color(1, 1, 1, 0.6)
+	if d.has("bag_cap"):
+		bag_bar(left, int(d["bag_load"]), int(d["bag_cap"]), 400.0)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(410, 150)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	if (d["bag"] as Array).is_empty():
+		_label(tr("가방이 비었다. 던전에서 무기를 찾자"), 13, list).modulate = Color(1, 1, 1, 0.5)
+	for it in d["bag"]:
+		var id: String = it["id"]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = "[%s] %s  x%d" % [tr(Data.WGRADE_NAMES[int(it["g"]) - 1]), it["name"], int(it["n"])] + ("  " + tr("%d칸") % int(it["size"]) if it.has("size") else "")
+		b.tooltip_text = it["stats"]
+		b.add_theme_font_size_override("font_size", fs(14))
+		b.add_theme_color_override("font_color", it.get("color", Data.WGRADE_COLORS[int(it["g"]) - 1]))
+		b.custom_minimum_size = Vector2(400, 44)
+		if it.get("icon", "") != "" and atlas.has_frame(it["icon"]):
+			b.icon = _atlas_tex(it["icon"])
+			b.expand_icon = false
+			b.add_theme_constant_override("icon_max_width", 36)
+			for icn in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+				b.add_theme_color_override(icn, it.get("icon_color", Color.WHITE))
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.14, 0.11, 0.2, 0.95)
+		fb.set_border_width_all(1)
+		fb.border_color = Data.WGRADE_COLORS[int(it["g"]) - 1] * Color(1, 1, 1, 0.5)
+		fb.set_content_margin_all(6)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, fb)
+		b.pressed.connect(func(): cb["equip"].call(id))
+		list.add_child(b)
+
+	# 오른쪽: 상점 + 합성
+	var right := _wpanel(row, Vector2(440, 330))
+	_label(tr("무기 상점 (판이 끝날 때마다 진열이 바뀐다)"), 13, right).modulate = Color(1, 1, 1, 0.6)
+	var shop: Array = d["shop"]
+	var sscroll := ScrollContainer.new()
+	sscroll.custom_minimum_size = Vector2(420, 150)
+	sscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(sscroll)
+	var slist := VBoxContainer.new()
+	slist.add_theme_constant_override("separation", 6)
+	sscroll.add_child(slist)
+	for k in shop.size():
+		var it: Dictionary = shop[k]
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		slist.add_child(hb)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 0)
+		hb.add_child(info)
+		if it.get("sold", false):
+			_label(tr("팔림"), 14, info).modulate = Color(1, 1, 1, 0.4)
+			continue
+		var nm := _label("[%s] %s" % [tr(Data.WGRADE_NAMES[int(it["g"]) - 1]), it["name"]], 15, info)
+		nm.add_theme_color_override("font_color", Data.WGRADE_COLORS[int(it["g"]) - 1])
+		var st := _label(it["stats"], 10, info)
+		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		st.custom_minimum_size = Vector2(280, 0)
+		st.modulate = Color(1, 1, 1, 0.75)
+		var idx := k
+		var bb := _menu_btn(hb, "%dG" % int(it["price"]), func(): cb["buy"].call(idx), false, 110)
+		bb.disabled = int(d["gold"]) < int(it["price"])
+		bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var fh := _label(tr("합성: 같은 등급 %d개 → 한 등급 위 무작위 1개") % Data.FORGE_N, 13, right)
+	fh.modulate = Color(1, 1, 1, 0.6)
+	var fg := GridContainer.new()
+	fg.columns = 3
+	fg.add_theme_constant_override("h_separation", 6)
+	fg.add_theme_constant_override("v_separation", 4)
+	right.add_child(fg)
+	for f in d["forge"]:
+		var g: int = f["g"]
+		var n: int = f["n"]
+		var t := "%s %d/%d→%s" % [tr(Data.WGRADE_NAMES[g - 1]), n, Data.FORGE_N, tr(Data.WGRADE_NAMES[g])]
+		var fbtn := _menu_btn(fg, t, func(): cb["combine"].call(g), n >= Data.FORGE_N, 132)
+		fbtn.custom_minimum_size.y = 36
+		fbtn.add_theme_font_size_override("font_size", 13)
+		_tight(fbtn)
+		fbtn.add_theme_font_size_override("font_size", fs(12))
+		fbtn.disabled = n < Data.FORGE_N
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	if cb.has("fuse"):
+		_menu_btn(btns, "융합", cb["fuse"], true, 200).custom_minimum_size.y = 46
+	_back_btn(cb["back"])
+
+
+## 대장간 융합. d: {mode("w"|"g"), title, msg, stones, items[{key, icon, icon_color, name, color, desc, btn, disabled}],
+##   picked[{key, icon, icon_color, name, color}], mats[{id, name, have, on, icon, icon_color}], odds(문장), can_fuse}
+## cb: mode(m), prev/next(무기 직업 바꾸기), add(key), remove(i), mat(id), fuse, back
+func fuse_screen(d: Dictionary, cb: Dictionary) -> void:
+	var box := _begin(tr("대장간 · 융합"), 26)
+	box.add_theme_constant_override("separation", 6)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 10)
+	box.add_child(top)
+	for m in [["w", "무기 융합"], ["g", "장비 융합"]]:
+		var tb := Button.new()
+		tb.text = tr(m[1])
+		tb.toggle_mode = true
+		tb.button_pressed = d["mode"] == m[0]
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.custom_minimum_size = Vector2(150, 38)
+		tb.add_theme_font_size_override("font_size", fs(15))
+		style_btn(tb, "tab")
+		var mk: String = m[0]
+		tb.pressed.connect(func(): cb["mode"].call(mk))
+		top.add_child(tb)
+	if d["mode"] == "w":
+		_menu_btn(top, "◀", cb["prev"], false, 50)
+		var cl := _label(d["title"], 17, top)
+		cl.custom_minimum_size = Vector2(120, 0)
+		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+		_menu_btn(top, "▶", cb["next"], false, 50)
+	var st := _label(tr("융합석 %d개") % int(d["stones"]), 15, top)
+	st.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
+	_msg(box, d.get("msg", ""))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	# 왼쪽: 가방 (누르면 넣기)
+	var left := _wpanel(row, Vector2(460, 330))
+	_label(tr("가방 (누르면 융합 칸에 넣는다)"), 12, left).modulate = Color(1, 1, 1, 0.6)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(450, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	scroll.add_child(list)
+	if (d["items"] as Array).is_empty():
+		_label(tr("융합할 아이템이 없다"), 14, list).modulate = Color(1, 1, 1, 0.5)
+	for it in d["items"]:
+		list.add_child(_store_row(it, cb["add"]))
+	# 오른쪽: 융합 칸, 재료, 확률
+	var right := _wpanel(row, Vector2(400, 330))
+	_label(tr("융합 칸 (%d~%d개, 누르면 빼기)") % [Data.FUSE_MIN, Data.FUSE_MAX], 12, right).modulate = Color(1, 1, 1, 0.6)
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 6)
+	right.add_child(slots)
+	var picked: Array = d["picked"]
+	for i in Data.FUSE_MAX:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(68, 68)
+		b.focus_mode = Control.FOCUS_NONE
+		b.expand_icon = true
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.06, 0.12)
+		sb.set_border_width_all(2)
+		sb.border_color = Color(0.4, 0.35, 0.25)
+		sb.set_content_margin_all(6)
+		if i < picked.size():
+			var pk: Dictionary = picked[i]
+			sb.border_color = pk.get("color", Color.WHITE)
+			if atlas.has_frame(pk["icon"]):
+				b.icon = _atlas_tex(pk["icon"])
+				b.add_theme_color_override("icon_normal_color", pk.get("icon_color", Color.WHITE))
+				b.add_theme_color_override("icon_hover_color", pk.get("icon_color", Color.WHITE))
+				b.add_theme_color_override("icon_pressed_color", pk.get("icon_color", Color.WHITE))
+			b.tooltip_text = pk.get("name", "")
+			var ix := i
+			b.pressed.connect(func(): cb["remove"].call(ix))
+		else:
+			b.disabled = true
+		for stn in ["normal", "hover", "pressed", "disabled"]:
+			b.add_theme_stylebox_override(stn, sb)
+		slots.add_child(b)
+	var names := _label(", ".join(picked.map(func(x): return x["name"])) if not picked.is_empty() else tr("비어 있음"), 11, right)
+	names.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.custom_minimum_size = Vector2(380, 0)
+	names.max_lines_visible = 3
+	_label(tr("촉매 (선택)"), 12, right).modulate = Color(1, 1, 1, 0.6)
+	var mrow := HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 6)
+	right.add_child(mrow)
+	for m in d["mats"]:
+		var mb := Button.new()
+		mb.toggle_mode = true
+		mb.button_pressed = m["on"]
+		mb.text = "%s\n%d" % [m["name"], int(m["have"])]
+		mb.custom_minimum_size = Vector2(122, 50)
+		mb.focus_mode = Control.FOCUS_NONE
+		mb.add_theme_font_size_override("font_size", fs(11))
+		mb.disabled = int(m["have"]) <= 0 and not m["on"]
+		var mid: String = m["id"]
+		mb.pressed.connect(func(): cb["mat"].call(mid))
+		mrow.add_child(mb)
+	var od := _label(d["odds"], 13, right)
+	od.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	od.custom_minimum_size = Vector2(380, 0)
+	var fb := _menu_btn(right, "융합하기", cb["fuse"], true, 380)
+	fb.disabled = not d["can_fuse"]
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(btns)
+	_back_btn(cb["back"])
+
+
+func _wpanel(parent: Node, size: Vector2) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = size
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.075, 0.07, 0.92)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(0.62, 0.46, 0.24)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	parent.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	panel.add_child(v)
+	return v
+
+
+## 무기 한 줄: 아이콘 + 이름(등급 색) + 능력치
+func _wline(parent: Node, it: Dictionary, size: int) -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	parent.add_child(hb)
+	var g := int(it.get("g", 1))
+	if it.get("icon", "") != "" and atlas.has_frame(it["icon"]):
+		var ic := TextureRect.new()
+		ic.texture = _atlas_tex(it["icon"])
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.custom_minimum_size = Vector2(56, 56)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.modulate = it.get("icon_color", Color.WHITE)
+		hb.add_child(ic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	hb.add_child(v)
+	var nm := _label("[%s] %s" % [tr(Data.WGRADE_NAMES[g - 1]), it.get("name", "")], size, v)
+	nm.add_theme_color_override("font_color", Data.WGRADE_COLORS[g - 1])
+	var st := _label(it.get("stats", ""), 11, v)
+	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.custom_minimum_size = Vector2(330, 0)
+
+
+## 정령과의 대화. lines: [{name, text, icon, color, name_color, left}]. 한 줄씩 넘기고, 마지막 줄에서 계약/거절을 고른다.
+func spirit_talk(lines: Array, info: String, accept: String, refuse: String, on_accept: Callable, on_refuse: Callable, idx: int = 0) -> void:
+	var box := _begin("", 10, false)
+	box.alignment = BoxContainer.ALIGNMENT_END
+	var l: Dictionary = lines[idx]
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(880, 220)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.05, 0.12, 0.96)
+	sb.set_border_width_all(3)
+	sb.border_color = l["name_color"]
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", sb)
+	box.add_child(panel)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 18)
+	panel.add_child(hb)
+	var ic := TextureRect.new()
+	ic.texture = _atlas_tex(l["icon"])
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.custom_minimum_size = Vector2(150, 150)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.modulate = l["color"]
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	if l["left"]:
+		hb.add_child(ic)
+		hb.add_child(v)
+	else:
+		hb.add_child(v)
+		hb.add_child(ic)
+	var nm := _label(l["name"], 20, v)
+	nm.add_theme_color_override("font_color", l["name_color"])
+	var tx := _label(l["text"], 18, v)
+	tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tx.custom_minimum_size = Vector2(640, 0)
+	tx.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tx.visible_ratio = 0.0
+	var tw := tx.create_tween()
+	tw.tween_property(tx, "visible_ratio", 1.0, clampf(l["text"].length() * 0.03, 0.3, 1.5))
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	btns.add_theme_constant_override("separation", 12)
+	v.add_child(btns)
+	if idx < lines.size() - 1:
+		_menu_btn(btns, tr("다음 ▶"), func(): spirit_talk(lines, info, accept, refuse, on_accept, on_refuse, idx + 1), true, 200)
+		pick_cb = func(_i: int): spirit_talk(lines, info, accept, refuse, on_accept, on_refuse, idx + 1)
+	else:
+		var inf := _label(info, 13, v)
+		inf.modulate = Color(1, 1, 1, 0.7)
+		v.move_child(inf, v.get_child_count() - 2)
+		_menu_btn(btns, refuse, on_refuse, false, 180)
+		_menu_btn(btns, accept, on_accept, true, 340)
+		pick_cb = func(i: int): (on_accept if i == 0 else on_refuse).call()
+	var sp := Control.new()
+	sp.custom_minimum_size = Vector2(0, 20)
+	box.add_child(sp)
+
+
+# ---------- 유니크 획득 연출 ----------
+## 판 중 유니크(세트 장비, 유니크·전설 무기)를 얻으면 화면이 어두워지고 빛줄기 + 큰 그림 + 이름이 2.6초 동안 뜬다.
+## 입력은 막지 않는다(mouse_filter IGNORE). 게임은 main이 잠시 느리게 돌린다.
+## 메뉴 배경: 던전 그림이 천천히 밀리고 확대되며, 횃불 빛이 깜박이고 불씨와 먼지가 떠오른다.
+class MenuBg extends Control:
+	var tex: Texture2D
+	var dim := 0.6
+	var main := false
+	var t := 0.0
+	var parts: Array = []   # [x, y, vx, vy, 수명, 크기, 종류(0 불씨, 1 먼지)]
+	func _ready() -> void:
+		t = randf() * 30.0
+		for i in 46:
+			parts.append(_spawn(true))
+	func _spawn(any_y: bool) -> Array:
+		var ember := randf() < 0.6
+		var sz := get_viewport_rect().size
+		var x := randf() * sz.x
+		var y := randf() * sz.y if any_y else sz.y + 8.0
+		if ember:
+			return [x, y, randf_range(-8, 8), -randf_range(18, 46), randf_range(4, 9), randf_range(1.2, 2.6), 0]
+		return [x, y, randf_range(4, 12), -randf_range(2, 7), randf_range(8, 16), randf_range(0.8, 1.6), 1]
+	func _process(dt: float) -> void:
+		t += dt
+		var sz := size
+		for p in parts:
+			p[0] += (p[2] + sin(t * 1.3 + p[1] * 0.02) * 6.0) * dt
+			p[1] += p[3] * dt
+			p[4] -= dt
+			if p[4] <= 0.0 or p[1] < -10.0 or p[0] < -10.0 or p[0] > sz.x + 10.0:
+				var q := _spawn(false)
+				for k in q.size():
+					p[k] = q[k]
+		queue_redraw()
+	func _draw() -> void:
+		var sz := size
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.03, 0.07))
+		if tex:
+			# 천천히 확대·이동(켄 번스)
+			var ts := tex.get_size()
+			var cover := maxf(sz.x / ts.x, sz.y / ts.y)
+			var zoom := cover * (1.06 + 0.04 * sin(t * 0.09))
+			var ds := ts * zoom
+			var free := ds - sz
+			var off := Vector2(-free.x * (0.5 + 0.45 * sin(t * 0.05)), -free.y * (0.5 + 0.45 * cos(t * 0.037)))
+			draw_texture_rect(tex, Rect2(off, ds), false)
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.04, 0.02, 0.06, dim))
+		# 횃불 빛: 양옆 아래에서 깜박이는 주황 빛
+		var fl1 := 0.75 + 0.15 * sin(t * 7.3) + 0.1 * sin(t * 13.1 + 1.0)
+		var fl2 := 0.75 + 0.15 * sin(t * 6.1 + 2.0) + 0.1 * sin(t * 11.7)
+		for side in 2:
+			var fl := fl1 if side == 0 else fl2
+			var c := Vector2(sz.x * (0.06 if side == 0 else 0.94), sz.y * 0.62)
+			for k in 5:
+				var r := (60.0 + k * 42.0) * (0.92 + 0.08 * fl)
+				draw_circle(c, r, Color(1.0, 0.55, 0.18, 0.035 * fl * (1.0 if main else 0.7)))
+		# 아래쪽 안개
+		var fog := 0.05 + 0.02 * sin(t * 0.4)
+		for k in 4:
+			var y := sz.y - 30.0 - k * 26.0
+			var x0 := fmod(t * (8.0 + k * 3.0), sz.x)
+			draw_rect(Rect2(x0 - sz.x, y, sz.x * 2.0, 30.0), Color(0.6, 0.55, 0.7, fog * (1.0 - k * 0.2)))
+		# 불씨와 먼지
+		for p in parts:
+			var life: float = p[4]
+			var a := clampf(life / 2.0, 0.0, 1.0)
+			if p[6] == 0:
+				var tw := 0.6 + 0.4 * sin(t * 9.0 + p[0])
+				draw_circle(Vector2(p[0], p[1]), p[5] * 2.4, Color(1.0, 0.45, 0.1, 0.12 * a * tw))
+				draw_circle(Vector2(p[0], p[1]), p[5], Color(1.0, 0.8, 0.35, 0.85 * a * tw))
+			else:
+				draw_circle(Vector2(p[0], p[1]), p[5], Color(0.85, 0.8, 0.95, 0.22 * a))
+		# 가장자리 어둡게(비네트)
+		var vg := 70.0
+		draw_rect(Rect2(0, 0, sz.x, vg), Color(0, 0, 0, 0.25))
+		draw_rect(Rect2(0, sz.y - vg * 0.6, sz.x, vg * 0.6), Color(0, 0, 0, 0.2))
+
+
+## 융합 연출: 재료가 원을 그리며 빨려 들어가고(점점 빨라지는 틱 소리 + 차오르는 소리), 번쩍인 뒤 결과가 나온다.
+## 결과 색: 너프 빨강, 비슷 흰색, 상승 초록, 유니크 분홍(빛줄기). 결과가 나온 뒤 누르면 닫힌다.
+class FuseAnim extends Control:
+	const CHARGE := 2.3
+	var ui_ref
+	var picks: Array = []        # [{icon, icon_color, color}]
+	var res: Dictionary = {}     # {icon, icon_color, color, name}
+	var kind := "similar"
+	var msg := ""
+	var snd: Callable            # snd(key, alt, vol_db, pitch)
+	var on_done: Callable
+	var t := 0.0
+	var next_tick := 0.0
+	var ticks := 0
+	var revealed := false
+	var sparks: Array = []       # [pos, vel, life, col]
+	var shown_label := false
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		snd.call("fuse_charge", "evolve", -4.0, 1.0)
+	func _kcol() -> Color:
+		match kind:
+			"unique": return Color(1.0, 0.45, 0.85)
+			"up": return Color(0.45, 1.0, 0.5)
+			"nerf": return Color(1.0, 0.35, 0.3)
+		return Color(0.85, 0.9, 1.0)
+	func _process(dt: float) -> void:
+		t += dt
+		var c := size * 0.5 + Vector2(0, -30)
+		if not revealed:
+			# 틱 간격이 점점 짧아지고 음이 올라간다
+			if t >= next_tick and t < CHARGE - 0.1:
+				var k := t / CHARGE
+				snd.call("fuse_tick", "xp", -8.0, 0.8 + k * 1.1)
+				ticks += 1
+				next_tick = t + lerpf(0.32, 0.05, k)
+			# 가운데로 모이는 불티
+			if randf() < 0.7:
+				var a := randf() * TAU
+				var r := randf_range(160.0, 260.0)
+				sparks.append([c + Vector2.from_angle(a) * r, -Vector2.from_angle(a) * randf_range(140.0, 260.0), 0.9, Color(1.0, 0.85, 0.5)])
+			if t >= CHARGE:
+				_reveal(c)
+		for sp in sparks:
+			sp[0] += sp[1] * dt
+			sp[2] -= dt
+			if revealed:
+				sp[1] *= 0.96
+		sparks = sparks.filter(func(sp): return sp[2] > 0.0)
+		# 차오를 때 흔들림
+		var k2 := clampf(t / CHARGE, 0.0, 1.0)
+		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (6.0 * k2 * k2 if not revealed else maxf(0.0, 8.0 - (t - CHARGE) * 30.0))
+		queue_redraw()
+	func _reveal(c: Vector2) -> void:
+		revealed = true
+		var key: String = {"nerf": "fuse_reveal_bad", "similar": "fuse_reveal_ok", "up": "fuse_reveal_good", "unique": "fuse_reveal_great"}.get(kind, "fuse_reveal_ok")
+		var alt: String = {"nerf": "dark", "similar": "chest", "up": "evolve", "unique": "evolve"}.get(kind, "chest")
+		snd.call(key, alt, -2.0, 1.0)
+		var col := _kcol()
+		var n := 70 if kind == "unique" else (45 if kind == "up" else 25)
+		for i in n:
+			var a := randf() * TAU
+			sparks.append([c, Vector2.from_angle(a) * randf_range(120.0, 420.0), randf_range(0.6, 1.4), col.lerp(Color.WHITE, randf() * 0.5)])
+		var v := VBoxContainer.new()
+		v.set_anchors_preset(Control.PRESET_FULL_RECT)
+		v.alignment = BoxContainer.ALIGNMENT_END
+		v.add_theme_constant_override("separation", 6)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(v)
+		var nl: Label = ui_ref._label(msg, 24, v)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.add_theme_color_override("font_color", col.lightened(0.2))
+		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		nl.add_theme_constant_override("outline_size", 8)
+		var tl: Label = ui_ref._label(tr("누르면 계속"), 14, v)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.modulate = Color(1, 1, 1, 0.6)
+		var pad := Control.new()
+		pad.custom_minimum_size = Vector2(0, 40)
+		v.add_child(pad)
+		v.modulate.a = 0.0
+		create_tween().tween_property(v, "modulate:a", 1.0, 0.3).set_delay(0.25)
+	func _gui_input(ev: InputEvent) -> void:
+		var press: bool = (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed)
+		if press and revealed and t > CHARGE + 0.5:
+			accept_event()
+			_finish()
+		elif press and not revealed and t > 0.4:
+			# 기다리기 싫으면 누르면 바로 결과
+			accept_event()
+			t = CHARGE
+	func _unhandled_input(ev: InputEvent) -> void:
+		if ev.is_action_pressed("ui_accept") and revealed and t > CHARGE + 0.5:
+			_finish()
+	func _finish() -> void:
+		if is_queued_for_deletion():
+			return
+		queue_free()
+		if on_done.is_valid():
+			on_done.call()
+	func _icon(id: String, pos: Vector2, sz: float, col: Color) -> void:
+		if id == "" or not ui_ref.atlas.has_frame(id):
+			draw_circle(pos, sz * 0.3, col)
+			return
+		var reg: Rect2 = ui_ref.atlas.region(id)
+		var sc := sz / maxf(reg.size.x, reg.size.y)
+		var ds := reg.size * sc
+		draw_texture_rect_region(ui_ref.atlas.texture, Rect2(pos - ds * 0.5, ds), reg, col)
+	func _draw() -> void:
+		var sz := size
+		var c := sz * 0.5 + Vector2(0, -30)
+		var k := clampf(t / CHARGE, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.02, 0.01, 0.04, 0.55 + 0.3 * minf(t * 3.0, 1.0)))
+		# 마법진: 두 겹 고리가 반대로 돈다
+		var rc := Color(0.7, 0.55, 1.0) if not revealed else _kcol()
+		for ring in 2:
+			var rr := 150.0 - ring * 40.0
+			var rot := t * (1.5 + k * 6.0) * (1.0 if ring == 0 else -1.0)
+			draw_arc(c, rr, 0.0, TAU, 64, Color(rc.r, rc.g, rc.b, 0.35 + 0.3 * k), 2.0)
+			for q in 6:
+				var a := rot + TAU * q / 6.0
+				draw_circle(c + Vector2.from_angle(a) * rr, 3.0 + 2.0 * k, Color(rc.r, rc.g, rc.b, 0.8))
+		# 가운데 빛이 커진다
+		var glow := 20.0 + 70.0 * k * k
+		if revealed:
+			glow = 90.0 + 10.0 * sin(t * 6.0)
+		for g in 4:
+			draw_circle(c, glow * (1.0 - g * 0.2), Color(rc.r, rc.g, rc.b, 0.08 + 0.05 * g))
+		if not revealed:
+			# 재료: 원을 돌며 점점 빨라지고 가운데로 빨려 든다
+			var n := picks.size()
+			var spin := t * 2.0 + k * k * 14.0
+			var rad := lerpf(170.0, 0.0, k * k)
+			var appear := clampf(t / 0.35, 0.0, 1.0)
+			for i in n:
+				var pk: Dictionary = picks[i]
+				var a := spin + TAU * i / maxf(n, 1)
+				var p := c + Vector2.from_angle(a) * rad * appear
+				var isz := lerpf(64.0, 26.0, k) * appear
+				var bc: Color = pk.get("color", Color.WHITE)
+				draw_circle(p, isz * 0.62, Color(bc.r, bc.g, bc.b, 0.25))
+				_icon(pk.get("icon", ""), p, isz, pk.get("icon_color", Color.WHITE))
+			# 물음표가 깜박인다
+			if k > 0.3:
+				var qa := 0.4 + 0.4 * sin(t * 18.0)
+				draw_string(ThemeDB.fallback_font, c + Vector2(-12, 14), "?", HORIZONTAL_ALIGNMENT_CENTER, -1, 40, Color(1, 1, 1, qa * k))
+		else:
+			var rt := t - CHARGE
+			# 섬광
+			if rt < 0.35:
+				draw_rect(Rect2(Vector2.ZERO, sz), Color(1, 1, 1, 0.9 * (1.0 - rt / 0.35)))
+			var pop := minf(rt / 0.25, 1.0)
+			var s := (1.0 - pow(1.0 - pop, 3.0)) * (1.0 + 0.25 * maxf(0.0, 1.0 - rt * 3.0))
+			var bob := sin(t * 2.5) * 4.0
+			if kind == "unique" or kind == "up":
+				var kc := _kcol()
+				var rr := maxf(sz.x, sz.y)
+				var nr := 16 if kind == "unique" else 10
+				for q in nr:
+					var a := t * 0.6 + TAU * q / nr
+					var w := 0.07
+					draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - w) * rr, c + Vector2.from_angle(a + w) * rr]),
+						Color(kc.r, kc.g, kc.b, (0.16 if q % 2 == 0 else 0.08) * pop))
+			var bc2: Color = res.get("color", Color.WHITE)
+			draw_circle(c + Vector2(0, bob), 70.0 * s, Color(bc2.r, bc2.g, bc2.b, 0.22))
+			_icon(res.get("icon", ""), c + Vector2(0, bob), 130.0 * s, res.get("icon_color", Color.WHITE))
+		for sp in sparks:
+			var col: Color = sp[3]
+			draw_circle(sp[0], 2.5, Color(col.r, col.g, col.b, clampf(sp[2], 0.0, 1.0)))
+
+
+class EpicRays extends Control:
+	var col := Color.WHITE
+	var t := 0.0
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+	func _draw() -> void:
+		var c := size * 0.5 + Vector2(0, -20)
+		var r := maxf(size.x, size.y)
+		for k in 16:
+			var a := t * 0.6 + TAU * k / 16.0
+			var w := 0.07
+			var pts := PackedVector2Array([c, c + Vector2.from_angle(a - w) * r, c + Vector2.from_angle(a + w) * r])
+			draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.16 if k % 2 == 0 else 0.08))
+		var pulse := 0.5 + 0.5 * sin(t * 6.0)
+		draw_circle(c, 90.0 + 12.0 * pulse, Color(col.r, col.g, col.b, 0.25))
+		draw_circle(c, 60.0, Color(1, 1, 1, 0.12 + 0.1 * pulse))
+
+
+func epic_loot(title: String, name: String, sub: String, icon_id: String, col: Color, icon_col: Color = Color.WHITE) -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(root)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(dim)
+	var rays := EpicRays.new()
+	rays.col = col
+	rays.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(rays)
+	# 번쩍이는 흰 섬광
+	var flash := ColorRect.new()
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.color = Color(1, 1, 1, 0.85)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(flash)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(v)
+	var tl := _label(title, 30, v)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	tl.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.0))
+	tl.add_theme_constant_override("outline_size", 8)
+	var icon := TextureRect.new()
+	if icon_id != "" and atlas.has_frame(icon_id):
+		var at := AtlasTexture.new()
+		at.atlas = atlas.texture
+		at.region = atlas.region(icon_id)
+		icon.texture = at
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.custom_minimum_size = Vector2(150, 150)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.modulate = icon_col
+	icon.pivot_offset = Vector2(75, 75)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(icon)
+	var nl := _label(name, 26, v)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.add_theme_color_override("font_color", col.lightened(0.25))
+	nl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	nl.add_theme_constant_override("outline_size", 8)
+	if sub != "":
+		var sl := _label(sub, 16, v)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		sl.add_theme_constant_override("outline_size", 6)
+	root.modulate.a = 0.0
+	icon.scale = Vector2(0.2, 0.2)
+	var tw := root.create_tween()
+	tw.tween_property(root, "modulate:a", 1.0, 0.12)
+	tw.parallel().tween_property(flash, "color:a", 0.0, 0.5)
+	tw.parallel().tween_property(icon, "scale", Vector2(1.35, 1.35), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(icon, "scale", Vector2.ONE, 0.2)
+	tw.tween_interval(2.0)
+	tw.tween_property(root, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(root.queue_free)
+
+
+## 장비 화면(직업별). d: {cls_name, msg, slots[{slot,label,uid,icon,icon_color,name,color}], stats[{name,total,gear,color}], summary,
+##   bag[{id,name,n,stats,icon,icon_color,color,wear}]}
+## cb: {prev_cls, next_cls, slot(sl), equip(id), forge, back}
+func gear_screen2(d: Dictionary, cb: Dictionary) -> void:
+	var box := _begin(tr("장비"), 26)
+	box.add_theme_constant_override("separation", 6)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 12)
+	box.add_child(top)
+	_menu_btn(top, "◀", cb["prev_cls"], false, 60)
+	var cl := _label(d["cls_name"], 20, top)
+	cl.custom_minimum_size = Vector2(220, 0)
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+	_menu_btn(top, "▶", cb["next_cls"], false, 60)
+	_msg(box, d.get("msg", ""))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	# 왼쪽: 칸 8개 + 능력치
+	var left := _wpanel(row, Vector2(440, 340))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	left.add_child(grid)
+	for e in d["slots"]:
+		var sl: String = e["slot"]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(102, 74)
+		b.text = e["label"]
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_font_size_override("font_size", fs(11))
+		b.tooltip_text = e.get("name", "")
+		if e.get("icon", "") != "" and atlas.has_frame(e["icon"]):
+			b.icon = _atlas_tex(e["icon"])
+			b.expand_icon = false
+			b.add_theme_constant_override("icon_max_width", 40)
+			for icn in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+				b.add_theme_color_override(icn, e.get("icon_color", Color.WHITE))
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.12, 0.1, 0.18, 0.95)
+		fb.set_border_width_all(2)
+		fb.border_color = e.get("color", Color(0.3, 0.28, 0.38))
+		fb.set_content_margin_all(4)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, fb)
+		b.add_theme_color_override("font_color", e.get("color", Color(0.7, 0.7, 0.75)).lightened(0.2))
+		b.pressed.connect(func(): cb["slot"].call(sl))
+		grid.add_child(b)
+	var sg := GridContainer.new()
+	sg.columns = 3
+	sg.add_theme_constant_override("h_separation", 18)
+	left.add_child(sg)
+	for e in d["stats"]:
+		var t := "%s %d" % [tr(e["name"]), int(e["total"])]
+		if float(e["gear"]) > 0.0:
+			t += " (+%d)" % int(e["gear"])
+		var lb := _label(t, 14, sg)
+		lb.add_theme_color_override("font_color", e["color"])
+	var sm := _label(d.get("summary", ""), 11, left)
+	sm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sm.custom_minimum_size = Vector2(420, 0)
+	sm.modulate = Color(1, 1, 1, 0.75)
+	# 오른쪽: 가방 (이 직업 + 공용)
+	var right := _wpanel(row, Vector2(440, 340))
+	_label(tr("가방 (누르면 장착, 장착 칸을 누르면 해제)"), 13, right).modulate = Color(1, 1, 1, 0.6)
+	if d.has("bag_cap"):
+		bag_bar(right, int(d["bag_load"]), int(d["bag_cap"]), 420.0)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(420, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	if (d["bag"] as Array).is_empty():
+		_label(tr("가방이 비었다. 상자와 상점에서 장비를 얻자"), 13, list).modulate = Color(1, 1, 1, 0.5)
+	for it in d["bag"]:
+		var id: String = it["id"]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = "%s  x%d%s\n%s" % [it["name"], int(it["n"]), ("  " + tr("%d칸") % int(it["size"])) if it.has("size") else "", it["stats"]]
+		b.add_theme_font_size_override("font_size", fs(12))
+		b.add_theme_color_override("font_color", it.get("color", Color.WHITE))
+		b.custom_minimum_size = Vector2(410, 52)
+		b.clip_text = true
+		if it.get("icon", "") != "" and atlas.has_frame(it["icon"]):
+			b.icon = _atlas_tex(it["icon"])
+			b.expand_icon = false
+			b.add_theme_constant_override("icon_max_width", 36)
+			for icn in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+				b.add_theme_color_override(icn, it.get("icon_color", Color.WHITE))
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.14, 0.11, 0.2, 0.95)
+		fb.set_border_width_all(1)
+		fb.border_color = it.get("color", Color.WHITE) * Color(1, 1, 1, 0.5)
+		fb.set_content_margin_all(5)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, fb)
+		b.pressed.connect(func(): cb["equip"].call(id))
+		list.add_child(b)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	box.add_child(btns)
+	_menu_btn(btns, "대장간 (합성)", cb["forge"], true, 260)
+	_back_btn(cb["back"])
+
+
+## 가방 용량 막대: "가방 37/60칸". 80% 넘으면 노랑, 가득이면 빨강
+func bag_bar(parent: Control, load: int, cap: int, w: float) -> void:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(w, 22)
+	parent.add_child(box)
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.07, 0.1, 0.9)
+	bg.size = Vector2(w, 20)
+	box.add_child(bg)
+	var r := clampf(float(load) / maxf(1.0, float(cap)), 0.0, 1.0)
+	var fg := ColorRect.new()
+	fg.color = Color(0.35, 0.8, 0.4) if r < 0.8 else (Color(0.95, 0.75, 0.25) if r < 1.0 else Color(0.95, 0.3, 0.3))
+	fg.size = Vector2(w * r, 20)
+	box.add_child(fg)
+	var lb := Label.new()
+	lb.text = tr("가방 %d/%d칸") % [load, cap]
+	lb.add_theme_font_size_override("font_size", fs(12))
+	lb.add_theme_color_override("font_outline_color", Color.BLACK)
+	lb.add_theme_constant_override("outline_size", 4)
+	lb.size = Vector2(w, 20)
+	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	box.add_child(lb)
+
+
+## 융합 연출을 띄운다(overlay 위). 끝나면 on_done.
+func fuse_anim(picks: Array, res: Dictionary, kind: String, msg: String, snd: Callable, on_done: Callable) -> void:
+	var fa := FuseAnim.new()
+	fa.ui_ref = self
+	fa.picks = picks
+	fa.res = res
+	fa.kind = kind
+	fa.msg = msg
+	fa.snd = snd
+	fa.on_done = on_done
+	fa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fa)

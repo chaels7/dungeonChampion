@@ -1,0 +1,14 @@
+class_name Cfg
+
+## 도트 1픽셀을 화면에서 몇 배로 그릴지
+const SPRITE_SCALE := 3.0
+const MAX_MONSTERS := 4000
+const MAX_GEMS := 1500
+const MAX_DEBRIS := 1500
+const MAX_PROJ := 300
+## 공간 해시(토러스) 설정. GRID_DIM은 2의 거듭제곱이어야 한다.
+const GRID_CELL := 64.0
+const GRID_DIM := 64
+const PLAYER_SPEED := 190.0
+const PLAYER_RADIUS := 13.0
+const PLAYER_MAX_HP := 100.0

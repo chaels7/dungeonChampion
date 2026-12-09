@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+godot/.godot/
+godot/export/
+*.translation
+build/
+.omc/
+.claude/settings.local.json
+img2/
+img3/
+img4/
+*.apk
+*.aab
+*.keystore
+*.jks

@@ -1,0 +1,32 @@
+# 53. sx_necromancer
+
+- 상태: 완료 (파일 있음)
+- 정의서: [`docs/atlas/57_class_skill_fx.md`](../../docs/atlas/57_class_skill_fx.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
+- 저장할 파일: `img/네크로맨서 새 기술 효과.png`
+- 첨부할 기준 이미지: `img/픽셀 효과 스프라이트 아틀라스.png (그림체 기준)`
+- 메모: 네크로맨서 새 기술 9개 + 궁극기 진화 효과
+
+## 프롬프트 (그대로 복사)
+
+```
+pixel art, 16-bit dark fantasy dungeon crawler style, game sprite sheet,
+strict pixel grid where every game pixel is a solid square block, crisp hard edges,
+no anti-aliasing, no gradients, no blur, no dithering noise, no soft shadows,
+1 pixel dark outline color #14101c around every sprite, flat 3-tone shading,
+light coming from the top-left, limited palette of at most 24 colors,
+side view facing right, each sprite centered in its own square cell with equal margins,
+solid flat magenta background #FF00FF, evenly spaced grid, no text, no labels, no watermark
+necromancer skill effect sprite sheet for a dark fantasy survivor game, image size 1536x1536, magenta background, 10 rows of 5 to 6 cells, 48x48 game pixels per cell, no labels, no text, effects only with no characters, sickly green, bone white and black (little purple),
+row 1 a corpse exploding in green gore, row 2 a wall of bones rising from the ground, row 3 green smoke teleport puff,
+row 4 bone spears flying outward, row 5 a red life-drain beam (loop), row 6 a curse mark glyph,
+row 7 a huge scythe slash arc two cells wide, row 8 a pillar of green flame for a lich transformation, row 9 a ghostly gate opening in the ground with ghosts flying out,
+row 10 ultimate: the shadow of a towering death lord rising over a skeleton army
+```
+
+## 받은 뒤
+1. 배경이 마젠타(`#FF00FF`)인지, 줄과 칸 수가 정의서 표와 같은지 확인한다.
+2. `img/네크로맨서 새 기술 효과.png` 로 저장한다. (파일 이름의 앞부분으로 시트를 찾는다)
+3. `python3 tools/extract.py sx_necromancer` 로 자르고 `art/atlas_src/_contact/sx_necromancer.png` 미리보기를 확인한다.
+   칸이 어긋나면 `tools/extract.py` `SHEETS`의 `f`(원본 셀 폭 ÷ 목표 셀 폭)를 받은 시트에 맞춘다.
+4. `python3 tools/pack_atlas.py` 후 `cd godot && godot --headless --import`.
+5. 정의서의 확정 체크리스트를 채운다.
