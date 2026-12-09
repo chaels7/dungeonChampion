@@ -102,6 +102,7 @@ var ult := ""
 var ult_evo := false
 var ult_cd := 0.0  # 남은 쿨타임(초)
 var ult_t := 0.0
+var ult_buzz_t := 0.0   # 궁극기 동안 이어지는 진동 간격
 var spawn_t := 0.0
 var meteors: Array = []  # {pos, t}
 var rain: Array = []  # {pos, t}
@@ -349,7 +350,10 @@ func try_cast() -> bool:
 	ult_cd = ult_max()
 	ult_charges -= 1
 	ult_used += 1
-	g.vibrate(150)
+	# 대규모 공격: 시전 순간 길고 센 진동, 궁극기 동안 묵직한 진동이 이어진다(_update_ult)
+	g.vibrate(280, 1.0)
+	g.fx.ult_shake(0.75)
+	ult_buzz_t = 0.4
 	g.hero_play("atk")
 	Ach.unlock("ult_1")
 	match ult:
@@ -424,6 +428,12 @@ func _update_ult(dt: float) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
 	var casting := ult_t > 0.0
+	if casting:
+		ult_buzz_t -= dt
+		if ult_buzz_t <= 0.0:
+			ult_buzz_t = 0.35
+			g.vibrate(90, 0.75)
+			g.fx.ult_shake(0.3)
 	ult_t = maxf(0.0, ult_t - dt)
 	spawn_t -= dt
 	match ult if casting else "":

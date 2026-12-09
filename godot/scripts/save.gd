@@ -1144,7 +1144,7 @@ static func add_mastery(cls: String, xp: int) -> Array[String]:
 
 # ---------- 장비 상점 (이름 장비) ----------
 const GSHOP_N := 8
-const GSHOP_REROLL := 100
+const GSHOP_REROLL := 150
 
 
 ## 진열은 지금 직업 장비 + 공용. 다른 직업 장비가 진열돼 있으면(직업을 바꿨으면) 새로 진열한다.

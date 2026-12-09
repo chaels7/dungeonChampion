@@ -1025,7 +1025,6 @@
  "%s  (보유 %d)": "%s  (own %d)",
  "던전에서 건진 장비들이야. 이름이 붙은 것은 저마다 힘이 다르지.": "Gear salvaged from the dungeon. Each named piece has its own power.",
  "직업마다 다른 무기라네. 색이 다른 것은 특별한 힘이 깃든 변종이지.": "Weapons for every class. Odd colors mean a variant with a special power.",
- "뭘 팔 텐가? 쓰던 물건이라 산 값의 30%밖에 못 쳐주네.": "Selling? Used goods fetch only 30% of the price.",
  "팔 물건이 없다": "Nothing to sell",
  "진열된 물건이 없다": "Nothing on display",
  "한 번 더 누르면 판매합니다": "Tap again to sell",
@@ -1681,5 +1680,6 @@
  "정령이 지쳐 쉬고 있다 (오늘 %d회 다 씀). 정령의 부름을 주우면 돌아온다": "Your spirit is tired and resting (all %d runs used today). Pick up a Spirit Call to bring it back",
  "정령이 부름에 답했다!": "Your spirit answered the call!",
  "정령의 부름 +1": "Spirit Call +1",
- "무료 3판 뒤에도 정령과 한 판 더. 판 중에 주우면 바로 돌아온다": "One more run with your spirit after the 3 free runs. Picked up mid-run, it returns at once"
+ "무료 3판 뒤에도 정령과 한 판 더. 판 중에 주우면 바로 돌아온다": "One more run with your spirit after the 3 free runs. Picked up mid-run, it returns at once",
+ "뭘 팔 텐가? 쓰던 물건이라 산 값의 15%밖에 못 쳐주네.": "Selling? Used goods fetch only 15% of the price."
 }

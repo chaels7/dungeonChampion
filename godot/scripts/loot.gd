@@ -23,9 +23,10 @@ const CALL_ELITE := 0.04
 const CALL_BOSS := 0.35
 ## 골드(싸우는 중에 떨어진다, 주워야 판 골드에 더해진다): 일반 처치 2%로 동전(1~4G, 뒤 스테이지일수록 큼),
 ## 0.1%로 금화 주머니(10G + 스테이지 × 2), 정예는 동전 여러 개(15G + 스테이지 × 2), 보스는 동전이 쏟아진다. 행운을 곱한다.
-const COIN_NORMAL := 0.02
-const POUCH_NORMAL := 0.001
 const COIN_CAP := 60
+## 상자에서 튄 동전은 이 시간 안에 줍지 않으면 사라진다(마지막 COIN_BLINK초는 깜빡임). 골드 모으기를 어렵게(사용자 요청).
+const COIN_LIFE := 12.0
+const COIN_BLINK := 3.0
 ## 기술서(직업 무기 배우기/레벨업)·부적(패시브 레벨업): 레벨업 카드 대신 이것으로 강해진다(2026-12-09).
 ## 정예는 반드시 하나, 보스는 둘. 일반 처치는 게이지: n번째 강화에 처치 UP_BASE × UP_GROW^n (행운이 높으면 빨리 찬다).
 ## 1스테이지(처치 3천)에서 약 20개, 처치가 아주 많아도 로그로 늘어 40개 남짓.
@@ -59,6 +60,7 @@ func reset() -> void:
 	heals_got = 0
 	ups = 0
 	up_acc = 0.0
+	chests_opened = 0
 	icon_spr.clear()
 
 
@@ -66,7 +68,10 @@ func drop(kind: String, p: Vector2, v: int = 0, pv: Vector2 = Vector2.ZERO, id: 
 	if items.size() >= CAP + (COIN_CAP if kind == "coin" or kind == "pouch" else 0):
 		_take(kind, v, id)
 		return
-	items.append({"k": kind, "p": p, "pull": false, "sp": 0.0, "v": v, "pv": pv, "id": id})
+	var e := {"k": kind, "p": p, "pull": false, "sp": 0.0, "v": v, "pv": pv, "id": id}
+	if kind == "coin" or kind == "pouch":
+		e["life"] = COIN_LIFE
+	items.append(e)
 
 
 ## 기술서 또는 부적 하나를 떨어뜨린다 (무엇인지는 떨어질 때 정하고, 주울 때 다시 확인한다)
@@ -125,14 +130,7 @@ func on_kill(p: Vector2, elite: bool) -> void:
 		drop("crystal", p + Vector2(0, -20))
 	if elite and _has_spirit() and randf() < CALL_ELITE * lm:
 		drop("call", p + Vector2(20, -10))
-	var st: int = g.stage
-	if elite:
-		coins(p, 15 + 2 * st, 4 + randi() % 3)
-	elif randf() < POUCH_NORMAL * lm:
-		coins(p, 10 + 2 * st, 1)
-		g.sfx.skill("coin_pick", "xp", -8.0, 100)
-	elif randf() < COIN_NORMAL * lm:
-		drop("coin", p, 1 + (st - 1) / 6 + (1 if randf() < 0.25 else 0), Vector2.from_angle(randf() * TAU) * 80.0)
+	# 골드는 처치로 떨어지지 않는다. 상자를 열 때만 나온다(chest_gold).
 
 
 func on_boss(p: Vector2) -> void:
@@ -153,9 +151,31 @@ func _has_spirit() -> bool:
 	return Save.sel_spirit != "" or g.spirit_tired != ""
 
 
-## 보스 골드: 동전과 주머니가 쏟아진다
-func boss_gold(p: Vector2, total: int) -> void:
-	coins(p, total, 18)
+## 상자 골드: 등급과 스테이지가 높을수록 많다. 동전으로 튀어 나가 COIN_LIFE초 안에 주워야 한다.
+static func chest_gold_amount(tier: int, st: int) -> int:
+	match tier:
+		1: return 5 + st / 2
+		2: return 12 + st
+		3: return 30 + 3 * st
+	return 60 + 6 * st
+
+
+## 한 판에서 연 상자 수. 상자 골드는 판 안에서 점점 줄어든다(n번째 × CHEST_DECAY/(CHEST_DECAY+n)).
+## 뒤 스테이지는 처치가 수만이라 정예 상자가 수백 개 열려 한 판 골드가 8천을 넘었다.
+const CHEST_DECAY := 25.0
+var chests_opened := 0
+
+
+## 이번 상자의 골드(줄어듦 적용, 연 수 +1). 동전으로 뿌리지 않는 경로(넘침, 승리 자동 열기)도 이것을 쓴다.
+func chest_gold_value(tier: int) -> int:
+	var v := float(chest_gold_amount(tier, g.stage)) * CHEST_DECAY / (CHEST_DECAY + chests_opened)
+	chests_opened += 1
+	return maxi(1, int(round(v)))
+
+
+func chest_gold(p: Vector2, tier: int) -> void:
+	var total := chest_gold_value(tier)
+	coins(p, total, clampi(total / 4, 1, 2 + tier * 2))
 
 
 func update(dt: float) -> void:
@@ -166,6 +186,11 @@ func update(dt: float) -> void:
 		var e: Dictionary = items[i]
 		var d: Vector2 = g.ppos - e["p"]
 		var d2 := d.length_squared()
+		if e.has("life") and not e["pull"]:
+			e["life"] = float(e["life"]) - dt
+			if float(e["life"]) <= 0.0:
+				items.remove_at(i)
+				continue
 		var pv: Vector2 = e.get("pv", Vector2.ZERO)
 		if pv != Vector2.ZERO and not e["pull"]:
 			# 동전이 튀어 나갔다가 멈춘다
@@ -222,6 +247,8 @@ func draw(sk) -> void:
 	for e in items:
 		var p: Vector2 = e["p"]
 		var bob := sin(t * 3.0 + p.x * 0.01) * 3.0
+		if e.has("life") and float(e["life"]) < COIN_BLINK and int(float(e["life"]) * 8.0) % 2 == 0:
+			continue
 		if e["k"] == "coin":
 			if sp_g.ok():
 				sk._air(sp_g, p.x, p.y - 6.0 + bob * 0.6, 0.8, 1.0, 0.0, sp_g.fi(t + p.x * 0.003, 10.0))

@@ -450,6 +450,52 @@ func on_player_hit(dmg: float) -> float:
 var manual := true
 
 
+## 기술마다 손맛(사용자 요청 2026-12-09): [화면 흔들림, 진동 ms, 진동 세기]. 진화하면 1.25배.
+## 강 = 땅 강타·폭발·거대한 일격, 중 = 돌진·일제 사격·넓은 범위, 나머지(버프·이동·소환)는 짧은 진동만.
+const FEEL_HEAVY := [0.42, 150, 0.9]
+const FEEL_MID := [0.2, 80, 0.6]
+const FEEL_LIGHT := [0.0, 35, 0.35]
+const SKILL_FEEL := {
+	"slam": FEEL_HEAVY,
+	"rift": FEEL_HEAVY,
+	"combo": FEEL_HEAVY,
+	"warcry": FEEL_HEAVY,
+	"execute": FEEL_HEAVY,
+	"pillar": FEEL_HEAVY,
+	"gravity": FEEL_HEAVY,
+	"prison": FEEL_HEAVY,
+	"judgment": FEEL_HEAVY,
+	"release": FEEL_HEAVY,
+	"hammerthrow": FEEL_HEAVY,
+	"corpseboom": FEEL_HEAVY,
+	"golem": FEEL_HEAVY,
+	"scythe": FEEL_HEAVY,
+	"bigarrow": FEEL_HEAVY,
+	"deadgate": FEEL_HEAVY,
+	"bash": FEEL_MID,
+	"hook": FEEL_MID,
+	"vault": FEEL_MID,
+	"snipe": FEEL_MID,
+	"arrowrain": FEEL_MID,
+	"chain": FEEL_MID,
+	"blizzard": FEEL_MID,
+	"bonevolley": FEEL_MID,
+	"holydash": FEEL_MID,
+	"taunt": FEEL_MID,
+	"martyr": FEEL_MID,
+	"lich": FEEL_MID,
+	"berserk": FEEL_MID,
+	"banner": FEEL_MID,
+	"nova": FEEL_MID,
+	"bombtrap": FEEL_MID,
+	"missile": FEEL_MID,
+	"vines": FEEL_MID,
+	"plague": FEEL_MID,
+	"firewall": FEEL_MID,
+	"purge": FEEL_MID,
+}
+
+
 func try_cast(k: int, by_hand: bool = true) -> bool:
 	if not is_ready(k) or g.state != Main.State.PLAYING:
 		return false
@@ -492,7 +538,11 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 		second[k] = false
 		cd_max[k] = base * g.scdr
 	cd[k] = cd_max[k]
-	g.vibrate(40)
+	var feel: Array = SKILL_FEEL.get(sid, FEEL_LIGHT)
+	var fk := 1.25 if e else 1.0
+	g.vibrate(int(float(feel[1]) * fk), minf(1.0, float(feel[2]) * fk))
+	if float(feel[0]) > 0.0:
+		g.fx.skill_shake(float(feel[0]) * fk)
 	return true
 
 

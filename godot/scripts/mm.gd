@@ -35,7 +35,8 @@ func _init(tex: Texture2D, mat: Material, capacity: int) -> void:
 	node.multimesh = mm
 	node.texture = tex
 	node.material = mat
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# 셰이더(sprite/silhouette)가 도트 경계를 직접 처리하므로 linear 샘플링이 필요하다.
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func set_count(n: int) -> void:

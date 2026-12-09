@@ -50,6 +50,7 @@ var kills_label: Label
 var dbg_label: Label
 var overlay: Control
 var fade_rect: ColorRect
+var hurt_rect: ColorRect   # 피격 붉은 가장자리(main.hurt_fx)
 var banner: Label
 var banner_sub: Label
 var cur_bg: Control   # 지금 메뉴 배경(MenuBg)
@@ -591,6 +592,24 @@ func setup(a: AtlasData) -> void:
 	joy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(joy)
 
+	# 피격 붉은 가장자리: 가운데는 비우고 화면 테두리만 붉게. 세기는 set_hurt(0~1)
+	hurt_rect = ColorRect.new()
+	hurt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hurt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hs := Shader.new()
+	hs.code = """shader_type canvas_item;
+uniform float amt = 0.0;
+void fragment() {
+	vec2 d = (UV - 0.5) * vec2(1.0, 0.8);
+	float e = smoothstep(0.62 - 0.22 * amt, 0.98, length(d) * 1.55);
+	COLOR = vec4(0.8, 0.02, 0.04, e * amt);
+}"""
+	var hm := ShaderMaterial.new()
+	hm.shader = hs
+	hurt_rect.material = hm
+	hurt_rect.visible = false
+	add_child(hurt_rect)
+
 	# 죽음 연출용 어둠(게임 화면과 HUD 위, 메뉴 아래)과 클리어 글자
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -652,7 +671,14 @@ func show_hud(v: bool) -> void:
 
 func update_hud(hp: float, max_hp: float, xp: float, need: float, level: int, t: float, kills: int, gold: int) -> void:
 	max_hp = maxf(max_hp, 1.0)
-	hp_fill.size.x = HP_W * clampf(hp / max_hp, 0.0, 1.0)
+	var hpr := clampf(hp / max_hp, 0.0, 1.0)
+	hp_fill.size.x = HP_W * hpr
+	# 체력 35% 아래: 체력바가 밝은 빨강 ↔ 흰빛으로 깜빡인다(낮을수록 빠르게)
+	if hpr < 0.35 and hpr > 0.0:
+		var bl := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * (8.0 + 10.0 * (1.0 - hpr / 0.35)))
+		hp_fill.color = Color(0.75, 0.16, 0.16).lerp(Color(1.0, 0.75, 0.7), bl * 0.7)
+	else:
+		hp_fill.color = Color(0.75, 0.16, 0.16)
 	hp_label.text = "%d/%d" % [ceili(maxf(hp, 0.0)), int(max_hp)]
 	xp_bar.set_xp(clampf(xp / maxf(need, 1.0), 0.0, 1.0), level)
 	lvl_label.text = "Lv %d" % level
@@ -2366,6 +2392,14 @@ func _progress(parent: Control, r: float, w: float, text: String, col: Color) ->
 func set_fade(a: float) -> void:
 	fade_rect.color = Color(0.06, 0.0, 0.02, clampf(a, 0.0, 1.0))
 	fade_rect.visible = a > 0.0
+
+
+## 피격 붉은 가장자리 세기 0~1
+func set_hurt(a: float) -> void:
+	var v := clampf(a, 0.0, 1.0)
+	hurt_rect.visible = v > 0.01
+	if hurt_rect.visible:
+		(hurt_rect.material as ShaderMaterial).set_shader_parameter("amt", v)
 
 
 ## 화면 가운데 큰 글자 (스테이지 클리어). 튀어나오며 커진다

@@ -477,7 +477,8 @@ const WGRADE_NAMES: Array[String] = ["하", "중", "상", "레어", "유니크",
 const WGRADE_COLORS: Array[Color] = [Color(0.62, 0.62, 0.62), Color(0.92, 0.92, 0.92), Color(0.45, 0.9, 0.45), Color(0.35, 0.62, 1.0), Color(0.97, 0.78, 0.25), Color(1.0, 0.42, 0.2)]
 const WGRADE_MAX := 6
 ## 상점 가격 (등급별)
-const WGRADE_PRICE: Array[int] = [60, 180, 450, 1100, 2800, 7000]
+## 2026-12-09 골드 경제 조정으로 1.5배
+const WGRADE_PRICE: Array[int] = [90, 270, 680, 1650, 4200, 10500]
 const WEAPON_ITEMS: Array[Dictionary] = [
 	# 전사
 	{"id": "w_war_1a", "cls": "warrior", "type": "sword", "g": 1, "name": "녹슨 장검", "atk": 4, "spd": 0, "buff": {}},
@@ -772,8 +773,8 @@ static func wprice(w: Dictionary) -> int:
 
 
 # ---------- 판매, 융합 ----------
-## 팔 때는 산 값의 30%(감가상각)
-const SELL_RATE := 0.3
+## 팔 때는 산 값의 15%(감가상각). 30%였을 때 판마다 줍는 장비를 팔면 상자 골드보다 많이 벌었다.
+const SELL_RATE := 0.15
 ## 일반 장비 가치(등급별, 판매 가격 계산용)
 const GEAR_VALUE: Array[int] = [30, 90, 270, 800, 2400]
 ## 세트 희귀 장비 가치
@@ -906,19 +907,19 @@ static func weapon_stat_text(w: Dictionary) -> String:
 
 
 # ---------- 영구 강화 ----------
-const UPGRADE_IDS: Array[String] = ["hp", "might", "speed", "magnet", "xp", "cooldown", "revive", "ult_cap", "luck", "res"]
+const UPGRADE_IDS: Array[String] = ["hp", "might", "speed", "magnet", "xp", "cooldown", "revive", "ult_cap", "luck", "res", "bag"]
 const UPGRADES := {
-	"cooldown": {"name": "명상", "desc": "기술·궁극기 쿨타임 -4%", "max": 5, "base": 150},
-	"hp": {"name": "강인한 체력", "desc": "시작 체력 +10", "max": 5, "base": 100},
-	"might": {"name": "단련된 근력", "desc": "공격력 +5%", "max": 5, "base": 150},
-	"speed": {"name": "가벼운 발", "desc": "이동속도 +3%", "max": 5, "base": 120},
-	"magnet": {"name": "탐욕", "desc": "획득 범위 +10%", "max": 3, "base": 100},
-	"xp": {"name": "배움의 속도", "desc": "경험치 획득 +8%", "max": 5, "base": 150},
-	"revive": {"name": "불사의 서약", "desc": "사망 시 체력 50%로 1회 부활", "max": 1, "base": 600},
-	"ult_cap": {"name": "궁극 수련", "desc": "판마다 궁극기 사용 +1회", "max": 3, "base": 600},
-	"luck": {"name": "행운", "desc": "행운 +5", "max": 5, "base": 200},
-	"res": {"name": "기의 그릇", "desc": "투기·마나·영혼 최대치 +10, 마나 회복 +10%", "max": 3, "base": 300},
-	"bag": {"name": "큰 가방", "desc": "모든 직업 가방 +10칸", "max": 5, "base": 150},
+	"cooldown": {"name": "명상", "desc": "기술·궁극기 쿨타임 -4%", "max": 5, "base": 300},
+	"hp": {"name": "강인한 체력", "desc": "시작 체력 +10", "max": 5, "base": 200},
+	"might": {"name": "단련된 근력", "desc": "공격력 +5%", "max": 5, "base": 300},
+	"speed": {"name": "가벼운 발", "desc": "이동속도 +3%", "max": 5, "base": 240},
+	"magnet": {"name": "탐욕", "desc": "획득 범위 +10%", "max": 3, "base": 200},
+	"xp": {"name": "배움의 속도", "desc": "경험치 획득 +8%", "max": 5, "base": 300},
+	"revive": {"name": "불사의 서약", "desc": "사망 시 체력 50%로 1회 부활", "max": 1, "base": 1200},
+	"ult_cap": {"name": "궁극 수련", "desc": "판마다 궁극기 사용 +1회", "max": 3, "base": 1200},
+	"luck": {"name": "행운", "desc": "행운 +5", "max": 5, "base": 400},
+	"res": {"name": "기의 그릇", "desc": "투기·마나·영혼 최대치 +10, 마나 회복 +10%", "max": 3, "base": 600},
+	"bag": {"name": "큰 가방", "desc": "모든 직업 가방 +10칸", "max": 5, "base": 300},
 }
 
 
@@ -1039,16 +1040,16 @@ const CHARACTERS: Array[Dictionary] = [
 		"weapon": "slash", "cost": 0, "sprite": "hero", "tint": Color(1, 1, 1),
 		"hp": 30.0, "might": 0.0, "speed": 0.0, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.85},
 	{"id": "mage", "name": "마법사", "desc": "넓은 범위를 휩쓰는 원소술사", "trait": "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -20",
-		"weapon": "orb", "cost": 400, "sprite": "hero_mage", "tint": Color(0.78, 0.62, 1.0),
+		"weapon": "orb", "cost": 800, "sprite": "hero_mage", "tint": Color(0.78, 0.62, 1.0),
 		"hp": -20.0, "might": 0.1, "speed": 0.0, "area": 0.1, "magnet": 0.0, "cdr": 0.95, "crit": 0.0, "taken": 1.0},
 	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 획득 범위 +30%, 최대 체력 +60",
-		"weapon": "arrow", "cost": 600, "sprite": "hero_elf", "tint": Color(0.62, 1.0, 0.62),
+		"weapon": "arrow", "cost": 1200, "sprite": "hero_elf", "tint": Color(0.62, 1.0, 0.62),
 		"hp": 60.0, "might": 0.0, "speed": 0.12, "area": 0.0, "magnet": 0.3, "cdr": 1.0, "crit": 0.1, "taken": 1.0},
 	{"id": "paladin", "name": "성전사", "desc": "불굴의 수호자. 버티며 반격한다", "trait": "수호: 최대 체력 +50, 받는 피해 -10%, 공격력 +25%, 이동속도 -10%",
-		"weapon": "hammer", "cost": 800, "sprite": "hero_paladin", "tint": Color(1.0, 0.92, 0.65),
+		"weapon": "hammer", "cost": 1600, "sprite": "hero_paladin", "tint": Color(1.0, 0.92, 0.65),
 		"hp": 50.0, "might": 0.25, "speed": -0.1, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.9},
 	{"id": "necromancer", "name": "네크로맨서", "desc": "군단을 부리는 사령술사. 혼자는 약하다", "trait": "사령: 공격력 -10%, 획득 범위 +20%, 최대 체력 +15",
-		"weapon": "bonespear", "cost": 1000, "sprite": "hero_necromancer", "tint": Color(0.62, 0.95, 0.68),
+		"weapon": "bonespear", "cost": 2000, "sprite": "hero_necromancer", "tint": Color(0.62, 0.95, 0.68),
 		"hp": 15.0, "might": -0.1, "speed": 0.0, "area": 0.0, "magnet": 0.2, "cdr": 1.0, "crit": 0.0, "taken": 1.0}
 ]
 
@@ -1134,14 +1135,14 @@ static func luck_mult(luck: float) -> float:
 
 ## 상점 소모품: Save.items에 개수로 쌓인다. 판을 시작할 때 쓴다.
 const CONSUMABLES := {
-	"ult_scroll": {"name": "궁극 두루마리", "desc": "다음 판 궁극기 사용 +1회", "cost": 350},
-	"potion": {"name": "마나 물약", "desc": "물약 주머니에 넣어 간다(판마다 3개). 마나가 모자라면 자동으로 마신다", "cost": 50},
-	"luck_charm": {"name": "행운의 부적", "desc": "다음 판 행운 +25", "cost": 250},
-	"fuse_stone": {"name": "융합석", "desc": "대장간 융합에 꼭 필요하다(한 번에 1개). 보스가 떨어뜨린다", "cost": 150, "fuse": true},
-	"fuse_star": {"name": "별빛 촉매", "desc": "융합할 때 넣으면 등급 상승 +15%, 너프 -10%", "cost": 400, "fuse": true},
-	"fuse_fate": {"name": "운명의 촉매", "desc": "융합할 때 넣으면 유니크 확률 3배", "cost": 900, "fuse": true},
-	"fuse_ward": {"name": "보호 부적", "desc": "융합할 때 넣으면 너프가 나오지 않는다", "cost": 600, "fuse": true},
-	"spirit_call": {"name": "정령의 부름", "desc": "무료 3판 뒤에도 정령과 한 판 더. 판 중에 주우면 바로 돌아온다", "cost": 300},
+	"ult_scroll": {"name": "궁극 두루마리", "desc": "다음 판 궁극기 사용 +1회", "cost": 520},
+	"potion": {"name": "마나 물약", "desc": "물약 주머니에 넣어 간다(판마다 3개). 마나가 모자라면 자동으로 마신다", "cost": 80},
+	"luck_charm": {"name": "행운의 부적", "desc": "다음 판 행운 +25", "cost": 380},
+	"fuse_stone": {"name": "융합석", "desc": "대장간 융합에 꼭 필요하다(한 번에 1개). 보스가 떨어뜨린다", "cost": 220, "fuse": true},
+	"fuse_star": {"name": "별빛 촉매", "desc": "융합할 때 넣으면 등급 상승 +15%, 너프 -10%", "cost": 600, "fuse": true},
+	"fuse_fate": {"name": "운명의 촉매", "desc": "융합할 때 넣으면 유니크 확률 3배", "cost": 1350, "fuse": true},
+	"fuse_ward": {"name": "보호 부적", "desc": "융합할 때 넣으면 너프가 나오지 않는다", "cost": 900, "fuse": true},
+	"spirit_call": {"name": "정령의 부름", "desc": "무료 3판 뒤에도 정령과 한 판 더. 판 중에 주우면 바로 돌아온다", "cost": 450},
 }
 ## 정령은 하루에 SPIRIT_DAILY판까지 무료로 데려간다. 그 뒤로는 판마다 정령의 부름 1개(상점, 정예·보스 드롭)
 const SPIRIT_DAILY := 3
@@ -1519,37 +1520,37 @@ static func spirit_level_desc(id: String, lv: int) -> String:
 ## 보상 형식: {"gold": n, "item": 소모품 id, "n": 개수, "weapon": 등급(지금 직업의 그 등급 무기 하나)}
 ## 일일 임무: 기기 날짜(오프라인)로 하루 3개. 키는 판에서 쌓는 진행 값.
 const DAILY_POOL := [
-	{"key": "kills", "name": "몬스터 %d마리 처치", "n": [1500, 3000], "gold": 150},
-	{"key": "elites", "name": "정예 몬스터 %d마리 처치", "n": [8, 15], "gold": 180},
-	{"key": "minutes", "name": "합계 %d분 생존", "n": [12, 20], "gold": 150},
-	{"key": "skills", "name": "직업 기술 %d회 사용", "n": [30, 60], "gold": 150},
-	{"key": "ults", "name": "궁극기 %d회 사용", "n": [3, 6], "gold": 200},
-	{"key": "bosses", "name": "보스 %d마리 처치", "n": [1, 2], "gold": 250},
-	{"key": "clears", "name": "스테이지 %d번 클리어", "n": [1, 2], "gold": 300},
-	{"key": "gold", "name": "골드 %d 벌기", "n": [200, 400], "gold": 120},
-	{"key": "runs", "name": "%d판 출정", "n": [2, 3], "gold": 120},
-	{"key": "relics", "name": "유물 %d번 줍기", "n": [3, 6], "gold": 150},
+	{"key": "kills", "name": "몬스터 %d마리 처치", "n": [1500, 3000], "gold": 70},
+	{"key": "elites", "name": "정예 몬스터 %d마리 처치", "n": [8, 15], "gold": 90},
+	{"key": "minutes", "name": "합계 %d분 생존", "n": [12, 20], "gold": 70},
+	{"key": "skills", "name": "직업 기술 %d회 사용", "n": [30, 60], "gold": 70},
+	{"key": "ults", "name": "궁극기 %d회 사용", "n": [3, 6], "gold": 100},
+	{"key": "bosses", "name": "보스 %d마리 처치", "n": [1, 2], "gold": 120},
+	{"key": "clears", "name": "스테이지 %d번 클리어", "n": [1, 2], "gold": 150},
+	{"key": "gold", "name": "골드 %d 벌기", "n": [100, 250], "gold": 60},
+	{"key": "runs", "name": "%d판 출정", "n": [2, 3], "gold": 60},
+	{"key": "relics", "name": "유물 %d번 줍기", "n": [3, 6], "gold": 70},
 ]
 const DAILY_N := 3
 ## 세 임무를 모두 받으면 주는 보너스
-const DAILY_BONUS := {"gold": 200, "item": "ult_scroll", "n": 1}
+const DAILY_BONUS := {"gold": 100, "item": "ult_scroll", "n": 1}
 ## 출석: 하루 처음 켤 때 받는다. 7일 주기로 돈다.
 const ATTEND := [
-	{"gold": 200},
+	{"gold": 100},
 	{"item": "potion", "n": 3},
 	{"item": "luck_charm", "n": 1},
-	{"gold": 400},
+	{"gold": 200},
 	{"item": "ult_scroll", "n": 1},
 	{"weapon": 3},
-	{"gold": 1000, "item": "ult_scroll", "n": 2},
+	{"gold": 500, "item": "ult_scroll", "n": 2},
 ]
 ## 직업 숙련도: 그 직업으로 싸우면 오른다. 레벨마다 그 직업 공격력 +1%, 정해진 레벨에 보상.
 const MASTERY_MAX := 20
 const MASTERY_MIGHT := 0.01
 const MASTERY_REWARD := {
-	2: {"gold": 200}, 3: {"item": "ult_scroll", "n": 1}, 4: {"gold": 300}, 5: {"item": "luck_charm", "n": 2},
-	6: {"gold": 400}, 7: {"item": "potion", "n": 5}, 8: {"weapon": 4}, 9: {"gold": 600}, 10: {"item": "ult_scroll", "n": 2},
-	12: {"gold": 800}, 14: {"item": "luck_charm", "n": 3}, 15: {"weapon": 5}, 17: {"gold": 1200}, 18: {"item": "ult_scroll", "n": 3},
+	2: {"gold": 100}, 3: {"item": "ult_scroll", "n": 1}, 4: {"gold": 150}, 5: {"item": "luck_charm", "n": 2},
+	6: {"gold": 200}, 7: {"item": "potion", "n": 5}, 8: {"weapon": 4}, 9: {"gold": 300}, 10: {"item": "ult_scroll", "n": 2},
+	12: {"gold": 400}, 14: {"item": "luck_charm", "n": 3}, 15: {"weapon": 5}, 17: {"gold": 600}, 18: {"item": "ult_scroll", "n": 3},
 	20: {"weapon": 6},
 }
 
@@ -1566,7 +1567,7 @@ static func mastery_xp_of(p: Dictionary) -> int:
 
 ## 스테이지 첫 클리어 보상
 static func first_clear_reward(stage: int) -> Dictionary:
-	return {"gold": 300 * stage, "item": "ult_scroll", "n": 1}
+	return {"gold": 60 * stage, "item": "ult_scroll", "n": 1}
 
 
 static func reward_text(r: Dictionary, cls: String = "") -> String:
@@ -1787,8 +1788,8 @@ const GEAR_AFFIXES := [
 const GEAR_AFFIX_P := 0.25
 
 
-## 상점 장비 가격 = 장비 값 × GSHOP_MARKUP (판매는 장비 값의 30%라 되팔아 남길 수 없다)
-const GSHOP_MARKUP := 2.5
+## 상점 장비 가격 = 장비 값 × GSHOP_MARKUP (판매는 장비 값의 15%라 되팔아 남길 수 없다)
+const GSHOP_MARKUP := 3.5
 
 
 ## 상점·보상 장비 등급: 깬 스테이지와 행운이 높을수록 위 등급

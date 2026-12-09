@@ -213,6 +213,8 @@ var plevel := 1
 var pxp := 0.0
 var panim := 0.0
 var pflash := 0.0
+var hurt_fx := 0.0   # 피격 붉은 가장자리 세기(피해 비율에 비례, 점점 사라짐)
+var beat_t := 0.0    # 체력이 낮을 때 심장 박동 진동 간격
 var pmoving := false
 var revive_left := 0
 
@@ -371,7 +373,10 @@ func _ready() -> void:
 	floor_spr.texture = atlas.floor_texture
 	floor_spr.centered = false
 	floor_spr.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	floor_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	floor_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var fmat := ShaderMaterial.new()
+	fmat.shader = load("res://shaders/pixel.gdshader")
+	floor_spr.material = fmat
 	floor_spr.region_enabled = true
 	floor_spr.region_rect = Rect2(0, 0, 1400, 900)
 	floor_spr.scale = Vector2(2, 2)
@@ -399,6 +404,8 @@ func _ready() -> void:
 	eshots = EnemyShots.new(atlas, mat)
 	boss = Boss.new(self, eshots)
 	fx = Fx.new(atlas, mat)
+	# 대규모 학살: 처치가 많을수록 길고 센 진동
+	fx.on_mass = func(k: float): vibrate(int(60.0 + 260.0 * k), clampf(0.4 + 0.75 * k, 0.4, 1.0))
 	fx_under = Effects.new(atlas, mat, 700)
 	fx_under.per_frame = 40
 	fx_over = Effects.new(atlas, mat, 500)
@@ -1675,7 +1682,7 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 						"name": "[%s] %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), Data.wname(w)], "color": Data.wcolor(w),
 						"desc": "%s · %s" % [tr(cd["name"]), Data.weapon_stat_text(w)], "btn": "%dG" % price, "disabled": Save.gold < price})
 		4:
-			greet = tr("뭘 팔 텐가? 쓰던 물건이라 산 값의 30%밖에 못 쳐주네.")
+			greet = tr("뭘 팔 텐가? 쓰던 물건이라 산 값의 15%밖에 못 쳐주네.")
 			rows = _sell_rows()
 		SHOP_GOLD:
 			greet = tr("골드가 모자라면 여기서 사 가게. 산 골드는 인터넷 없이도 쓸 수 있지.")
@@ -1882,6 +1889,7 @@ func _open_daily() -> void:
 func start(weapon: String) -> void:
 	at_main = false
 	ui.set_fade(0.0)
+	ui.set_hurt(0.0)
 	ui.hide_banner()
 	dying_t = 0.0
 	cele_t = 0.0
@@ -2003,6 +2011,8 @@ func start(weapon: String) -> void:
 	pxp = 0.0
 	panim = 0.0
 	pflash = 0.0
+	hurt_fx = 0.0
+	ui.set_hurt(0.0)
 	monsters.clear()
 	weapons.reset()
 	fx.reset()
@@ -2082,13 +2092,18 @@ func _end_run(victory: bool) -> void:
 	if not victory:
 		hero_play("die")
 	bgm.set_low_hp(false)
+	ui.set_hurt(0.0)
 	bgm.play("")
 	if victory:
+		# 승리하면 열지 못한 상자(보스 상자)를 열고 바닥 동전을 모두 줍는다
+		for k in cn:
+			_give_equipment(ctier[k])
+			run_gold += loot.chest_gold_value(ctier[k])
+		cn = 0
 		loot.flush_coins()
-	run_gold += int(time / 6.0)
-	# 승리 보너스: 뒤 스테이지일수록 크다 (스테이지 × 60G)
+	# 승리 보너스: 뒤 스테이지일수록 크다 (스테이지 × 30G)
 	if victory:
-		run_gold += 60 * stage
+		run_gold += 30 * stage
 	if w_gold > 0.0:
 		run_gold += int(run_gold * w_gold)
 	if luck > 0.0:
@@ -2680,9 +2695,14 @@ func _damage_player(dmg: float) -> void:
 		return
 	php -= dmg
 	actives.on_hurt(dmg)
-	vibrate(35)
+	# 피해가 클수록(최대 체력 대비) 진동이 길고 세고, 화면 가장자리가 더 붉다. 흔들림은 쓰지 않는다.
+	var hr := dmg / maxf(max_hp, 1.0)
+	vibrate(int(clampf(25.0 + 900.0 * hr, 25.0, 240.0)), clampf(0.3 + 3.0 * hr, 0.3, 1.0))
+	hurt_fx = maxf(hurt_fx, clampf(0.25 + 4.0 * hr, 0.25, 0.95))
+	if hr >= 0.12:
+		fx.add_hitstop(clampf(0.03 + 0.2 * hr, 0.03, 0.09))
 	iframes = 0.55
-	pflash = 0.15
+	pflash = 0.15 + clampf(hr, 0.0, 0.25)
 	sfx.hurt()
 	hero_play("hurt")
 	fx.number(ppos.x, ppos.y - 20.0, dmg, false)
@@ -2896,7 +2916,6 @@ func _death_visual(i: int, el: bool) -> void:
 func _on_boss_death(t: int, p: Vector2) -> void:
 	var k := t - Data.BOSS_FIRST
 	kills += 1
-	loot.boss_gold(p, 150 * (k + 1))
 	# 보스를 잡으면 궁극기 쿨타임이 40% 줄어든다
 	skills.ult_cd = maxf(0.0, skills.ult_cd - skills.ult_max() * 0.4)
 	run_bosses += 1
@@ -3363,6 +3382,7 @@ func _roll_tier(min_tier: int) -> int:
 func _drop_chest(p: Vector2, tier: int) -> void:
 	if cn >= CHEST_CAP:
 		_give_equipment(tier)
+		run_gold += loot.chest_gold_value(tier)
 		return
 	cpos[cn] = p
 	ctier[cn] = tier
@@ -3374,10 +3394,12 @@ func _update_chests() -> void:
 	while i < cn:
 		if (ppos - cpos[i]).length_squared() < 42.0 * 42.0:
 			var tier := ctier[i]
+			var cp := cpos[i]
 			cn -= 1
 			cpos[i] = cpos[cn]
 			ctier[i] = ctier[cn]
 			_give_equipment(tier)
+			loot.chest_gold(cp, tier)
 			continue
 		i += 1
 
@@ -3651,7 +3673,6 @@ func _apply_upgrade(kind: String, id: String) -> void:
 		var r := _roll_upgrade()
 		if r.is_empty():
 			php = minf(max_hp, php + max_hp * 0.2)
-			run_gold += 5 + 2 * stage
 			_heal_fx()
 			return
 		kind = r["kind"]
@@ -3935,6 +3956,22 @@ func _simulate(dt: float) -> void:
 			fx_under.play("fx_run_dust", ppos + Vector2(-pface * 8.0, HERO_FEET), 75.0, 1.2)
 	if pflash > 0.0:
 		pflash -= dt
+	# 피격 붉은 가장자리: 빠르게 사라진다. 체력 35% 아래면 심장처럼 고동치고(낮을수록 진하고 빠르게) 박동 진동
+	hurt_fx = maxf(0.0, hurt_fx - dt * 1.6)
+	var low := 0.0
+	if php < max_hp * 0.35 and php > 0.0:
+		var d := 1.0 - php / (max_hp * 0.35)   # 0(35%) ~ 1(0%)
+		var period := lerpf(1.0, 0.5, d)
+		var ph := fmod(time, period) / period
+		var pulse := exp(-ph * 9.0) + 0.6 * exp(-absf(ph - 0.22) * 30.0)   # 두 번 뛰는 심장
+		low = 0.18 + 0.15 * d + (0.2 + 0.15 * d) * minf(pulse, 1.0)
+		beat_t -= dt
+		if beat_t <= 0.0:
+			beat_t = period
+			vibrate(int(lerpf(25.0, 45.0, d)), lerpf(0.35, 0.7, d))
+	else:
+		beat_t = 0.0
+	ui.set_hurt(maxf(hurt_fx, low))
 	if iframes > 0.0:
 		iframes -= dt
 	pslow_t -= dt
@@ -4048,8 +4085,9 @@ func _render(raw_dt: float) -> void:
 	hero_mm.set_count(1)
 	hero_mm.upload()
 	# 무적 보호막은 공용 아틀라스 그림이라 주인공(직업 아틀라스일 수 있음)과 다른 MultiMesh에 그린다
+	# 보호막 고리는 보호막 장비(w_shield)가 있을 때만 보인다(사용자 요청). 없으면 무적은 깜빡임으로만 알린다.
 	var gn_ := 0
-	if iframes > 0.0 and state == State.PLAYING and not uv_guard.is_empty():
+	if iframes > 0.0 and w_shield > 0.0 and state == State.PLAYING and not uv_guard.is_empty():
 		var gf := int(elapsed * 12.0) % uv_guard.size()
 		guard_mm.put(0, ppos.x, ppos.y - 6.0, sz_guard[gf].x * 1.5, sz_guard[gf].y * 1.5, 0.0, uv_guard[gf], Color(1, 1, 1, 0.85))
 		gn_ = 1

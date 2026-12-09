@@ -28,7 +28,7 @@ var grav := PackedFloat32Array()
 var nums: Array = []
 
 var trauma := 0.0
-## 화면 흔들림은 두 경우만: 치명타(crit_shake, CRIT_GAP마다 한 번까지)와 대규모 학살(on_kill로 처치 열기를 쌓아 MASS_KILLS를 넘을 때).
+## 화면 흔들림은 네 경우만: 치명타(crit_shake, CRIT_GAP마다 한 번까지), 대규모 학살(on_kill로 처치 열기를 쌓아 MASS_KILLS를 넘을 때), 궁극기(ult_shake), 큰 직업 기술(skill_shake).
 const CRIT_SHAKE := 0.3
 const CRIT_GAP := 1.0
 const MASS_KILLS := 18.0
@@ -37,6 +37,8 @@ var crit_cool := 0.0
 var mass_cool := 0.0
 ## 최근 처치 열기 (초당 약 4배 빠르게 식는다)
 var kill_heat := 0.0
+## 대규모 학살 흔들림 때 부른다(세기 0.3~0.8). main이 진동을 붙인다.
+var on_mass: Callable
 var hitstop := 0.0
 var hitstop_cool := 0.0
 
@@ -103,12 +105,25 @@ func crit_shake() -> void:
 	_shake(CRIT_SHAKE)
 
 
+## 궁극기 흔들림(사용자 요청 2026-12-09: 궁극기는 흔들림 + 진동). 시전 순간 크게, 지속 중 작게.
+func ult_shake(v: float) -> void:
+	_shake(v)
+
+
+## 직업 기술(특수기) 흔들림: 큰 기술만(actives.SKILL_FEEL)
+func skill_shake(v: float) -> void:
+	_shake(v)
+
+
 ## 처치마다 부른다. 짧은 시간에 많이 죽이면 처치 수에 비례해 흔든다.
 func on_kill() -> void:
 	kill_heat += 1.0
 	if kill_heat >= MASS_KILLS and mass_cool <= 0.0:
 		mass_cool = MASS_GAP
-		_shake(minf(0.8, 0.3 + kill_heat * 0.012))
+		var k := minf(0.8, 0.3 + kill_heat * 0.012)
+		_shake(k)
+		if on_mass.is_valid():
+			on_mass.call(k)
 
 
 ## 짧게 시간을 멈춰 묵직한 타격감을 준다. 연속 발동은 막는다.

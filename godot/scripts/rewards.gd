@@ -34,22 +34,22 @@ static func streak_reward(n: int) -> Array:
 	if not is_streak_milestone(n):
 		return out
 	if n in [3, 7, 14, 21]:
-		out.append({"gold": 100 * n})
+		out.append({"gold": 50 * n})
 		if n >= 7:
 			out.append({"item": "ult_scroll", "n": 1})
 	if n % 30 == 0:
-		out.append({"gold": 500 + 100 * mini(n / 30, 20)})
+		out.append({"gold": 250 + 50 * mini(n / 30, 20)})
 		out.append({"item": "fuse_stone", "n": 1 + mini(4, n / 90)})
 	if n % 100 == 0:
-		out.append({"gold": 2000 * mini(n / 100, 10)})
+		out.append({"gold": 1000 * mini(n / 100, 10)})
 		out.append({"weapon": 5})
 		out.append({"item": "fuse_fate", "n": 1})
 	if n % 365 == 0:
-		out.append({"gold": 5000 * (n / 365)})
+		out.append({"gold": 2500 * (n / 365)})
 		out.append({"weapon": 5})
 		out.append({"item": "luck_charm", "n": 3})
 	if n % 1000 == 0:
-		out.append({"gold": 20000 * (n / 1000)})
+		out.append({"gold": 10000 * (n / 1000)})
 		out.append({"item": "ult_scroll", "n": 5})
 	return merge(out)
 
@@ -119,13 +119,13 @@ static func play_reward(n: int) -> Array:
 		return out
 	if n in [3, 7, 14]:
 		out.append({"item": "fuse_stone", "n": 1 if n < 14 else 2})
-		out.append({"gold": 50 * n})
+		out.append({"gold": 25 * n})
 	if n % 30 == 0:
 		out.append({"item": "ult_scroll", "n": 2})
 		out.append({"item": "fuse_star", "n": 1})
 	if n % 100 == 0:
 		out.append({"weapon": 5})
-		out.append({"gold": 1500 * mini(n / 100, 10)})
+		out.append({"gold": 750 * mini(n / 100, 10)})
 	return merge(out)
 
 
@@ -208,7 +208,7 @@ static func _num(v: int) -> String:
 
 ## 단계 보상: 골드 + 3단계마다 궁극 두루마리 + 5단계마다 융합석
 static func tier_reward(t: int) -> Array:
-	var out: Array = [{"gold": int(round(100.0 * pow(t + 1, 1.5) / 10.0)) * 10}]
+	var out: Array = [{"gold": int(round(50.0 * pow(t + 1, 1.5) / 10.0)) * 10}]
 	if (t + 1) % 3 == 0:
 		out.append({"item": "ult_scroll", "n": 1})
 	if (t + 1) % 5 == 0:
