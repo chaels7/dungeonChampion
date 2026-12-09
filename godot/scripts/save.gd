@@ -59,6 +59,8 @@ static var gear := {}
 static var wbag := {}
 static var wequip := {}
 static var wshop := {}
+## 무기 상점 진열을 만든 날(Save.today). 날이 바뀌면 모든 직업 진열을 새로 채운다
+static var wshop_day := ""
 ## 스테이지: 깬 최고 스테이지(0 = 아직 없음), 마지막으로 고른 스테이지
 static var stage_clear := 0
 static var sel_stage := 1
@@ -275,6 +277,7 @@ static func _apply(d: Dictionary) -> void:
 				for id in ws[k]:
 					lst.append(str(id) if not Data.witem(str(id)).is_empty() else "")
 				wshop[str(k)] = lst
+	wshop_day = str(d.get("wshop_day", ""))
 	items = {}
 	var it: Variant = d.get("items", {})
 	if it is Dictionary:
@@ -364,7 +367,7 @@ static func save_data() -> bool:
 	var data := {
 		"v": VERSION, "gold": gold, "ledger": ledger(), "iap": iap_tokens, "ups": ups, "ach": ach, "stats": stats,
 		"sel_char": sel_char, "sel_spirit": sel_spirit, "chars": chars, "spirits": spirits, "spirit_xp": spirit_xp, "settings": settings,
-		"gearsets": _all_gearsets(), "wbag": wbag, "wequip": wequip, "wshop": wshop,
+		"gearsets": _all_gearsets(), "wbag": wbag, "wequip": wequip, "wshop": wshop, "wshop_day": wshop_day,
 		"stage_clear": stage_clear, "sel_stage": sel_stage,
 		"items": items, "daily": daily, "spirit_day": spirit_day, "attend": attend, "mastery": mastery, "first_clear": first_clear,
 		"ubags": _all_ubags(), "gshop": gshop, "hero_name": hero_name, "start_char": start_char,
@@ -843,20 +846,34 @@ static func combine_weapons(cls: String, grade: int) -> String:
 	return made
 
 
-## 상점 진열(직업마다 3칸). 비어 있으면 새로 채운다. 칸 값 ""는 팔림.
+## 무기 상점 진열: 직업마다 하루 WSHOP_N칸. 날이 바뀌면(기기 날짜) 새로 채운다. 칸 값 ""는 팔림.
+const WSHOP_N := 12
 static func shop_offers(cls: String) -> Array:
-	if not wshop.has(cls):
+	if wshop_day != today():
+		wshop_day = today()
+		wshop = {}
+	if not wshop.has(cls) or (wshop[cls] as Array).size() != WSHOP_N:
 		reroll_shop(cls)
 	return wshop[cls]
 
 
-## 진열을 바꾼다: 깬 스테이지가 높을수록 좋은 등급이 나올 확률이 오른다. 전설은 3스테이지를 깬 뒤부터 드물게.
+## 진열을 채운다: 그 직업 무기 종류마다 한 칸씩(8) + 무작위 4칸, 등급 순으로 정렬.
+## 깬 스테이지가 높을수록 좋은 등급이 나올 확률이 오른다. 전설은 3스테이지를 깬 뒤부터 드물게.
 static func reroll_shop(cls: String) -> void:
+	var types: Array = Data.CLASS_WTYPES.get(cls, []).duplicate()
+	types.shuffle()
+	while types.size() < WSHOP_N:
+		types.append(Data.CLASS_WTYPES[cls][randi() % Data.CLASS_WTYPES[cls].size()])
 	var lst: Array = []
-	for i in 3:
+	for t in types:
 		var g := Data.roll_wgrade(stage_clear + 1, false, true)
-		var pool := Data.witems(cls, g)
+		var pool := Data.witems(cls, g).filter(func(w): return w["type"] == t)
+		if pool.is_empty():
+			pool = Data.witems(cls, g)
+		if pool.is_empty():
+			pool = Data.witems(cls, 1)
 		lst.append(Data.vary(pool[randi() % pool.size()]["id"], 0.35))
+	lst.sort_custom(func(a, b): return int(Data.witem(a)["g"]) < int(Data.witem(b)["g"]))
 	wshop[cls] = lst
 
 

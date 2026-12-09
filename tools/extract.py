@@ -300,6 +300,11 @@ SHEETS = {
         R(ids=[f"witem_w_{p}_{t}" for t in ("5c", "5d", "6b")], groups=[("x", 3)])])
        for c, kn, p in (("warrior", "전사", "war"), ("mage", "마법사", "mag"), ("elf", "엘프", "elf"),
                         ("paladin", "성전사", "pal"), ("necromancer", "네크로맨서", "nec"))},
+    # 61_weapon_items3.md: 추가 종류 4개 × 등급 5 (줄마다 종류 하나)
+    **{f"witem3_{c}": dict(cells=True, file=f"무기 아이템3 {kn}", min_area=40, f=5, K=0.54, labels=False, pv="c", colors=64, rows=[
+        R(ids=[f"witem_w_{p}_{g}{t}" for g in range(1, 6)], groups=[("x", 5)]) for t in "efgh"])
+       for c, kn, p in (("warrior", "전사", "war"), ("mage", "마법사", "mag"), ("elf", "엘프", "elf"),
+                        ("paladin", "성전사", "pal"), ("necromancer", "네크로맨서", "nec"))},
 }
 
 # ---- v3 (docs/atlas/52~54, art/generate_v2 35~)

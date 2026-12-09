@@ -9,6 +9,6 @@ const MAX_PROJ := 300
 ## 공간 해시(토러스) 설정. GRID_DIM은 2의 거듭제곱이어야 한다.
 const GRID_CELL := 64.0
 const GRID_DIM := 64
-const PLAYER_SPEED := 167.0  # 2026-12-09 "속도를 좀 줄여": 190 → 167 (×0.88)
+const PLAYER_SPEED := 167.0  # 2026-12-09 사용자 요청(속도 줄이기): 190 → 167 (×0.88)
 const PLAYER_RADIUS := 13.0
 const PLAYER_MAX_HP := 100.0

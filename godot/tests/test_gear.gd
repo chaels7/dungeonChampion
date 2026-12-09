@@ -294,7 +294,7 @@ func _init() -> void:
 	for w0 in Data.WEAPON_ITEMS:
 		if Data.PIERCE_CLASSES.has(w0["cls"]):
 			pc += 1
-	check(Data.weapon_total() == 990 + pc, "weapon total %d" % Data.weapon_total())
+	check(Data.weapon_total() == Data.WEAPON_ITEMS.size() * 9 + pc, "weapon total %d" % Data.weapon_total())
 	# 관통: 꿰뚫는 변종은 투사체 직업만, 등급이 높을수록 관통 수가 많다(1~3)
 	check(not Data.variant_ids("warrior").has("piercing") and Data.variant_ids("elf").has("piercing"), "piercing variant classes")
 	var pw: Array = Data.witems("elf").filter(func(x): return x["type"] == "longbow")
@@ -364,7 +364,7 @@ func _init() -> void:
 	check(Save.clean_name("가나다라마바사아자차카타파하").length() == Save.NAME_MAX, "name max")
 	# 기술마다 다른 효과음 파일 (tools/make_sfx_skills.py)
 	var sx := Sfx.new()
-	var sk_keys := ["sk_bash", "sk_whirl", "sk_warcry", "ult_quake", "sk_blink", "sk_ball", "sk_prison", "ult_meteor", "sk_vault", "sk_snipe", "sk_vines", "ult_storm", "sk_nova", "sk_taunt", "sk_release", "ult_divine", "sk_harvest", "sk_plague", "sk_golem", "ult_legion", "wt_sword", "wt_axe", "wt_spear", "wt_greatsword", "wt_staff", "wt_wand", "wt_orb", "wt_tome", "wt_shortbow", "wt_longbow", "wt_crossbow", "wt_twinblade", "wt_mace", "wt_hammer", "wt_lance", "wt_sceptre", "wt_dagger", "wt_scythe", "wt_skullstaff", "wt_grimoire", "full_fury", "full_holy", "full_mana", "full_stamina", "full_soul"]
+	var sk_keys := ["sk_bash", "sk_whirl", "sk_warcry", "ult_quake", "sk_blink", "sk_ball", "sk_prison", "ult_meteor", "sk_vault", "sk_snipe", "sk_vines", "ult_storm", "sk_nova", "sk_taunt", "sk_release", "ult_divine", "sk_harvest", "sk_plague", "sk_golem", "ult_legion", "wt_sword", "wt_axe", "wt_spear", "wt_greatsword", "wt_staff", "wt_wand", "wt_orb", "wt_tome", "wt_shortbow", "wt_longbow", "wt_crossbow", "wt_twinblade", "wt_mace", "wt_hammer", "wt_lance", "wt_sceptre", "wt_dagger", "wt_scythe", "wt_skullstaff", "wt_grimoire", "wt_katana", "wt_flail", "wt_halberd", "wt_gauntlet", "wt_rod", "wt_crystal", "wt_lantern", "wt_scroll", "wt_recurve", "wt_javelin", "wt_blowgun", "wt_chakram", "wt_morningstar", "wt_towershield", "wt_censer", "wt_holysword", "wt_bonewand", "wt_soulchain", "wt_urn", "wt_doll", "full_fury", "full_holy", "full_mana", "full_stamina", "full_soul"]
 	for sk in sk_keys:
 		check(sx._load_files("sfx_" + sk).size() == 1, "sfx file " + sk)
 	for wt in Data.WTYPES:

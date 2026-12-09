@@ -27,6 +27,8 @@ const SHOOT_CD := 1.5
 const SHOT_RATE_START := 0.7
 const SHOT_RATE_END := 2.2
 const SHOT_RATE_RAMP := 600.0
+## 장소(place 1~6)마다 사격 배율: 쏘는 몬스터가 많은 장소(3 늪: 7종 중 4종)는 줄인다
+const PLACE_SHOOT := [1.0, 1.0, 0.5, 1.0, 0.75, 0.8]
 ## 모아 둘 수 있는 횟수 (한꺼번에 쏘는 양)
 const SHOT_BURST := 3.0
 ## 몬스터 탄환이 화면에 이만큼 있으면 더 쏘지 않는다
@@ -59,6 +61,7 @@ const ACT := {
 var g
 var cur := 0
 var chapter := 1
+var shoot_k := 1.0
 var cd_mult := 1.0
 var extra_shot := 0
 var split_p := 0.0
@@ -76,6 +79,7 @@ func _init(game) -> void:
 func setup(stage: int) -> void:
 	var st: Dictionary = Data.STAGES[clampi(stage, 1, Data.STAGES.size()) - 1]
 	chapter = int(st["chapter"])
+	shoot_k = PLACE_SHOOT[clampi(int(st.get("place", 1)), 1, PLACE_SHOOT.size()) - 1]
 	var trt: Dictionary = Data.CHAPTER_TRAITS[clampi(chapter, 1, Data.CHAPTER_TRAITS.size()) - 1]
 	cd_mult = float(trt.get("cd", 1.0))
 	extra_shot = int(trt.get("shot", 0))
@@ -87,7 +91,7 @@ func setup(stage: int) -> void:
 
 func shot_rate() -> float:
 	var k := clampf(float(g.time) / SHOT_RATE_RAMP, 0.0, 1.0)
-	return lerpf(SHOT_RATE_START, SHOT_RATE_END, k) * (1.0 + 0.15 * (chapter - 1))
+	return lerpf(SHOT_RATE_START, SHOT_RATE_END, k) * (1.0 + 0.15 * (chapter - 1)) * shoot_k
 
 
 func update(dt: float) -> void:

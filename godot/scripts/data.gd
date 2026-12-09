@@ -468,7 +468,7 @@ static func equip_effect(kind: String, tier: int) -> String:
 # ---------- 직업 무기 아이템 (영구 가방 + 장착) ----------
 ## 등급 1~6: 하, 중, 상, 레어, 유니크, 전설. 전설은 대장간 합성과 상점에서만 얻는다(드롭 안 됨).
 ## 직업마다 자기 무기만 낀다(Save.wequip[직업]). 처음에는 하 등급 기본 무기(STARTER_WEAPON)를 낀다.
-## 직업마다 종류 4개 × 등급 5개 + 전설 2개 = 22개. type: 무기 종류(WTYPES, 종류 특성)
+## 직업마다 종류 8개: 원래 4개 × 등급 5개 + 전설 2개, 추가 4개 × 등급 5개(이름은 등급 접두어 WGRADE_PRE + 종류 이름) = 42개. type: 무기 종류(WTYPES, 종류 특성)
 ## atk: 공격력 +%, spd: 공격 속도 +%(무기 쿨다운 감소), buff: 능력치와 특수 효과(종류 특성과 더해진다)
 ##   능력치: crit(치명타 확률), area(범위), hp(최대 체력), speed(이동속도), magnet(자석 능력), scdr(기술 쿨타임 감소), regen(초당 회복)
 ##   특수 효과(★, WEAPON_SP): crit_dmg, elite, kb, execute, burn, chain, stun, frost, crit_heal, rage, kill_heal,
@@ -476,6 +476,8 @@ static func equip_effect(kind: String, tier: int) -> String:
 const WGRADE_NAMES: Array[String] = ["하", "중", "상", "레어", "유니크", "전설"]
 const WGRADE_COLORS: Array[Color] = [Color(0.62, 0.62, 0.62), Color(0.92, 0.92, 0.92), Color(0.45, 0.9, 0.45), Color(0.35, 0.62, 1.0), Color(0.97, 0.78, 0.25), Color(1.0, 0.42, 0.2)]
 const WGRADE_MAX := 6
+## 추가 종류 무기 이름 앞에 붙는 등급 말 (gpre 1~5)
+const WGRADE_PRE: Array[String] = ["낡은", "튼튼한", "정예", "명장의", "영웅의"]
 ## 상점 가격 (등급별)
 ## 2026-12-09 골드 경제 조정으로 1.5배
 const WGRADE_PRICE: Array[int] = [90, 270, 680, 1650, 4200, 10500]
@@ -503,6 +505,27 @@ const WEAPON_ITEMS: Array[Dictionary] = [
 	{"id": "w_war_5d", "cls": "warrior", "type": "greatsword", "g": 5, "name": "거인살해자", "atk": 46, "spd": 0, "buff": {"hp": 40, "execute": 0.05, "rage": 0.2}},
 	{"id": "w_war_6", "cls": "warrior", "type": "greatsword", "g": 6, "name": "파멸망치", "atk": 55, "spd": 16, "buff": {"luck": 15, "area": 0.15, "hp": 50, "crit": 0.06, "kill_burst": 0.1, "rage": 0.2}},
 	{"id": "w_war_6b", "cls": "warrior", "type": "spear", "g": 6, "name": "영겁의 창", "atk": 55, "spd": 18, "buff": {"luck": 15, "area": 0.2, "crit": 0.05, "chain": 0.12, "elite": 0.2}},
+	# warrior 추가 종류 (2026-12-09, 이름은 등급 접두어 + 종류 이름)
+	{"id": "w_war_1e", "cls": "warrior", "type": "katana", "g": 1, "gpre": 1, "name": "태도", "atk": 5, "spd": 6, "buff": {}},
+	{"id": "w_war_2e", "cls": "warrior", "type": "katana", "g": 2, "gpre": 2, "name": "태도", "atk": 11, "spd": 8, "buff": {"crit": 0.027}},
+	{"id": "w_war_3e", "cls": "warrior", "type": "katana", "g": 3, "gpre": 3, "name": "태도", "atk": 20, "spd": 10, "buff": {"crit": 0.036, "crit_dmg": 0.21}},
+	{"id": "w_war_4e", "cls": "warrior", "type": "katana", "g": 4, "gpre": 4, "name": "태도", "atk": 29, "spd": 13, "buff": {"crit": 0.048, "crit_dmg": 0.28, "speed": 0.048}},
+	{"id": "w_war_5e", "cls": "warrior", "type": "katana", "g": 5, "gpre": 5, "name": "태도", "atk": 40, "spd": 17, "buff": {"crit": 0.06, "crit_dmg": 0.35, "speed": 0.06}},
+	{"id": "w_war_1f", "cls": "warrior", "type": "flail", "g": 1, "gpre": 1, "name": "도리깨", "atk": 7, "spd": -3, "buff": {}},
+	{"id": "w_war_2f", "cls": "warrior", "type": "flail", "g": 2, "gpre": 2, "name": "도리깨", "atk": 13, "spd": -1, "buff": {"stun": 0.036}},
+	{"id": "w_war_3f", "cls": "warrior", "type": "flail", "g": 3, "gpre": 3, "name": "도리깨", "atk": 24, "spd": 1, "buff": {"stun": 0.048, "area": 0.06}},
+	{"id": "w_war_4f", "cls": "warrior", "type": "flail", "g": 4, "gpre": 4, "name": "도리깨", "atk": 33, "spd": 4, "buff": {"stun": 0.064, "area": 0.08, "hp": 24}},
+	{"id": "w_war_5f", "cls": "warrior", "type": "flail", "g": 5, "gpre": 5, "name": "도리깨", "atk": 46, "spd": 8, "buff": {"stun": 0.08, "area": 0.1, "hp": 30}},
+	{"id": "w_war_1g", "cls": "warrior", "type": "halberd", "g": 1, "gpre": 1, "name": "미늘도끼", "atk": 8, "spd": -4, "buff": {}},
+	{"id": "w_war_2g", "cls": "warrior", "type": "halberd", "g": 2, "gpre": 2, "name": "미늘도끼", "atk": 14, "spd": -2, "buff": {"elite": 0.113}},
+	{"id": "w_war_3g", "cls": "warrior", "type": "halberd", "g": 3, "gpre": 3, "name": "미늘도끼", "atk": 26, "spd": 0, "buff": {"elite": 0.15, "kb": 0.3}},
+	{"id": "w_war_4g", "cls": "warrior", "type": "halberd", "g": 4, "gpre": 4, "name": "미늘도끼", "atk": 35, "spd": 3, "buff": {"elite": 0.2, "kb": 0.4, "area": 0.064}},
+	{"id": "w_war_5g", "cls": "warrior", "type": "halberd", "g": 5, "gpre": 5, "name": "미늘도끼", "atk": 49, "spd": 7, "buff": {"elite": 0.25, "kb": 0.5, "area": 0.08}},
+	{"id": "w_war_1h", "cls": "warrior", "type": "gauntlet", "g": 1, "gpre": 1, "name": "건틀릿", "atk": 4, "spd": 10, "buff": {}},
+	{"id": "w_war_2h", "cls": "warrior", "type": "gauntlet", "g": 2, "gpre": 2, "name": "건틀릿", "atk": 10, "spd": 12, "buff": {"res_gain": 0.09}},
+	{"id": "w_war_3h", "cls": "warrior", "type": "gauntlet", "g": 3, "gpre": 3, "name": "건틀릿", "atk": 18, "spd": 14, "buff": {"res_gain": 0.12, "dodge": 0.036}},
+	{"id": "w_war_4h", "cls": "warrior", "type": "gauntlet", "g": 4, "gpre": 4, "name": "건틀릿", "atk": 27, "spd": 17, "buff": {"res_gain": 0.16, "dodge": 0.048, "hp": 24}},
+	{"id": "w_war_5h", "cls": "warrior", "type": "gauntlet", "g": 5, "gpre": 5, "name": "건틀릿", "atk": 37, "spd": 21, "buff": {"res_gain": 0.2, "dodge": 0.06, "hp": 30}},
 	# 마법사
 	{"id": "w_mag_1a", "cls": "mage", "type": "staff", "g": 1, "name": "떡갈나무 지팡이", "atk": 4, "spd": 0, "buff": {}},
 	{"id": "w_mag_1b", "cls": "mage", "type": "wand", "g": 1, "name": "견습생의 완드", "atk": 3, "spd": 3, "buff": {}},
@@ -526,6 +549,27 @@ const WEAPON_ITEMS: Array[Dictionary] = [
 	{"id": "w_mag_5d", "cls": "mage", "type": "tome", "g": 5, "name": "솔로몬의 열쇠", "atk": 40, "spd": 8, "buff": {"xp": 0.15, "kill_scd": 0.05}},
 	{"id": "w_mag_6", "cls": "mage", "type": "staff", "g": 6, "name": "아크몬의 홀", "atk": 55, "spd": 16, "buff": {"luck": 15, "area": 0.2, "scdr": 0.12, "kill_burst": 0.1, "chain": 0.08}},
 	{"id": "w_mag_6b", "cls": "mage", "type": "tome", "g": 6, "name": "영원의 서", "atk": 55, "spd": 14, "buff": {"luck": 15, "scdr": 0.1, "xp": 0.2, "kill_scd": 0.06, "burn": 0.1}},
+	# mage 추가 종류 (2026-12-09, 이름은 등급 접두어 + 종류 이름)
+	{"id": "w_mag_1e", "cls": "mage", "type": "rod", "g": 1, "gpre": 1, "name": "뇌전봉", "atk": 5, "spd": 4, "buff": {}},
+	{"id": "w_mag_2e", "cls": "mage", "type": "rod", "g": 2, "gpre": 2, "name": "뇌전봉", "atk": 11, "spd": 6, "buff": {"chain": 0.045}},
+	{"id": "w_mag_3e", "cls": "mage", "type": "rod", "g": 3, "gpre": 3, "name": "뇌전봉", "atk": 20, "spd": 8, "buff": {"chain": 0.06, "crit": 0.024}},
+	{"id": "w_mag_4e", "cls": "mage", "type": "rod", "g": 4, "gpre": 4, "name": "뇌전봉", "atk": 29, "spd": 11, "buff": {"chain": 0.08, "crit": 0.032, "scdr": 0.048}},
+	{"id": "w_mag_5e", "cls": "mage", "type": "rod", "g": 5, "gpre": 5, "name": "뇌전봉", "atk": 40, "spd": 15, "buff": {"chain": 0.1, "crit": 0.04, "scdr": 0.06}},
+	{"id": "w_mag_1f", "cls": "mage", "type": "crystal", "g": 1, "gpre": 1, "name": "얼음 수정", "atk": 4, "spd": 2, "buff": {}},
+	{"id": "w_mag_2f", "cls": "mage", "type": "crystal", "g": 2, "gpre": 2, "name": "얼음 수정", "atk": 10, "spd": 4, "buff": {"frost": 0.045}},
+	{"id": "w_mag_3f", "cls": "mage", "type": "crystal", "g": 3, "gpre": 3, "name": "얼음 수정", "atk": 18, "spd": 6, "buff": {"frost": 0.06, "area": 0.048}},
+	{"id": "w_mag_4f", "cls": "mage", "type": "crystal", "g": 4, "gpre": 4, "name": "얼음 수정", "atk": 27, "spd": 9, "buff": {"frost": 0.08, "area": 0.064, "hp": 20}},
+	{"id": "w_mag_5f", "cls": "mage", "type": "crystal", "g": 5, "gpre": 5, "name": "얼음 수정", "atk": 37, "spd": 13, "buff": {"frost": 0.1, "area": 0.08, "hp": 25}},
+	{"id": "w_mag_1g", "cls": "mage", "type": "lantern", "g": 1, "gpre": 1, "name": "불꽃 등불", "atk": 6, "spd": 0, "buff": {}},
+	{"id": "w_mag_2g", "cls": "mage", "type": "lantern", "g": 2, "gpre": 2, "name": "불꽃 등불", "atk": 12, "spd": 2, "buff": {"burn": 0.036}},
+	{"id": "w_mag_3g", "cls": "mage", "type": "lantern", "g": 3, "gpre": 3, "name": "불꽃 등불", "atk": 22, "spd": 4, "buff": {"burn": 0.048, "regen": 0.24}},
+	{"id": "w_mag_4g", "cls": "mage", "type": "lantern", "g": 4, "gpre": 4, "name": "불꽃 등불", "atk": 31, "spd": 7, "buff": {"burn": 0.064, "regen": 0.32, "area": 0.048}},
+	{"id": "w_mag_5g", "cls": "mage", "type": "lantern", "g": 5, "gpre": 5, "name": "불꽃 등불", "atk": 43, "spd": 11, "buff": {"burn": 0.08, "regen": 0.4, "area": 0.06}},
+	{"id": "w_mag_1h", "cls": "mage", "type": "scroll", "g": 1, "gpre": 1, "name": "마법 두루마리", "atk": 7, "spd": -2, "buff": {}},
+	{"id": "w_mag_2h", "cls": "mage", "type": "scroll", "g": 2, "gpre": 2, "name": "마법 두루마리", "atk": 13, "spd": 0, "buff": {"scdr": 0.036}},
+	{"id": "w_mag_3h", "cls": "mage", "type": "scroll", "g": 3, "gpre": 3, "name": "마법 두루마리", "atk": 24, "spd": 2, "buff": {"scdr": 0.048, "xp": 0.072}},
+	{"id": "w_mag_4h", "cls": "mage", "type": "scroll", "g": 4, "gpre": 4, "name": "마법 두루마리", "atk": 33, "spd": 5, "buff": {"scdr": 0.064, "xp": 0.096, "elite": 0.12}},
+	{"id": "w_mag_5h", "cls": "mage", "type": "scroll", "g": 5, "gpre": 5, "name": "마법 두루마리", "atk": 46, "spd": 9, "buff": {"scdr": 0.08, "xp": 0.12, "elite": 0.15}},
 	# 엘프
 	{"id": "w_elf_1a", "cls": "elf", "type": "shortbow", "g": 1, "name": "사냥꾼의 짧은 활", "atk": 3, "spd": 3, "buff": {}},
 	{"id": "w_elf_1b", "cls": "elf", "type": "longbow", "g": 1, "name": "단풍나무 활", "atk": 5, "spd": 0, "buff": {}},
@@ -549,6 +593,27 @@ const WEAPON_ITEMS: Array[Dictionary] = [
 	{"id": "w_elf_5d", "cls": "elf", "type": "twinblade", "g": 5, "name": "쌍월검", "atk": 40, "spd": 14, "buff": {"chain": 0.1, "crit_heal": 0.4}},
 	{"id": "w_elf_6", "cls": "elf", "type": "longbow", "g": 6, "name": "실바렌의 비탄", "atk": 55, "spd": 18, "buff": {"luck": 15, "crit": 0.12, "speed": 0.1, "kill_burst": 0.1, "crit_dmg": 0.3}},
 	{"id": "w_elf_6b", "cls": "elf", "type": "twinblade", "g": 6, "name": "세계수의 쌍검", "atk": 55, "spd": 20, "buff": {"luck": 15, "speed": 0.08, "chain": 0.12, "dodge": 0.08}},
+	# elf 추가 종류 (2026-12-09, 이름은 등급 접두어 + 종류 이름)
+	{"id": "w_elf_1e", "cls": "elf", "type": "recurve", "g": 1, "gpre": 1, "name": "곡궁", "atk": 5, "spd": 5, "buff": {}},
+	{"id": "w_elf_2e", "cls": "elf", "type": "recurve", "g": 2, "gpre": 2, "name": "곡궁", "atk": 11, "spd": 7, "buff": {"crit": 0.023}},
+	{"id": "w_elf_3e", "cls": "elf", "type": "recurve", "g": 3, "gpre": 3, "name": "곡궁", "atk": 20, "spd": 9, "buff": {"crit": 0.03, "speed": 0.036}},
+	{"id": "w_elf_4e", "cls": "elf", "type": "recurve", "g": 4, "gpre": 4, "name": "곡궁", "atk": 29, "spd": 12, "buff": {"crit": 0.04, "speed": 0.048, "dodge": 0.04}},
+	{"id": "w_elf_5e", "cls": "elf", "type": "recurve", "g": 5, "gpre": 5, "name": "곡궁", "atk": 40, "spd": 16, "buff": {"crit": 0.05, "speed": 0.06, "dodge": 0.05}},
+	{"id": "w_elf_1f", "cls": "elf", "type": "javelin", "g": 1, "gpre": 1, "name": "투창", "atk": 8, "spd": -3, "buff": {}},
+	{"id": "w_elf_2f", "cls": "elf", "type": "javelin", "g": 2, "gpre": 2, "name": "투창", "atk": 14, "spd": -1, "buff": {"elite": 0.09}},
+	{"id": "w_elf_3f", "cls": "elf", "type": "javelin", "g": 3, "gpre": 3, "name": "투창", "atk": 26, "spd": 1, "buff": {"elite": 0.12, "kb": 0.3}},
+	{"id": "w_elf_4f", "cls": "elf", "type": "javelin", "g": 4, "gpre": 4, "name": "투창", "atk": 35, "spd": 4, "buff": {"elite": 0.16, "kb": 0.4, "crit_dmg": 0.24}},
+	{"id": "w_elf_5f", "cls": "elf", "type": "javelin", "g": 5, "gpre": 5, "name": "투창", "atk": 49, "spd": 8, "buff": {"elite": 0.2, "kb": 0.5, "crit_dmg": 0.3}},
+	{"id": "w_elf_1g", "cls": "elf", "type": "blowgun", "g": 1, "gpre": 1, "name": "독침 대롱", "atk": 3, "spd": 8, "buff": {}},
+	{"id": "w_elf_2g", "cls": "elf", "type": "blowgun", "g": 2, "gpre": 2, "name": "독침 대롱", "atk": 9, "spd": 10, "buff": {"kill_burst": 0.027}},
+	{"id": "w_elf_3g", "cls": "elf", "type": "blowgun", "g": 3, "gpre": 3, "name": "독침 대롱", "atk": 16, "spd": 12, "buff": {"kill_burst": 0.036, "res_gain": 0.09}},
+	{"id": "w_elf_4g", "cls": "elf", "type": "blowgun", "g": 4, "gpre": 4, "name": "독침 대롱", "atk": 25, "spd": 15, "buff": {"kill_burst": 0.048, "res_gain": 0.12, "speed": 0.04}},
+	{"id": "w_elf_5g", "cls": "elf", "type": "blowgun", "g": 5, "gpre": 5, "name": "독침 대롱", "atk": 34, "spd": 19, "buff": {"kill_burst": 0.06, "res_gain": 0.15, "speed": 0.05}},
+	{"id": "w_elf_1h", "cls": "elf", "type": "chakram", "g": 1, "gpre": 1, "name": "차크람", "atk": 6, "spd": 4, "buff": {}},
+	{"id": "w_elf_2h", "cls": "elf", "type": "chakram", "g": 2, "gpre": 2, "name": "차크람", "atk": 12, "spd": 6, "buff": {"chain": 0.036}},
+	{"id": "w_elf_3h", "cls": "elf", "type": "chakram", "g": 3, "gpre": 3, "name": "차크람", "atk": 22, "spd": 8, "buff": {"chain": 0.048, "area": 0.048}},
+	{"id": "w_elf_4h", "cls": "elf", "type": "chakram", "g": 4, "gpre": 4, "name": "차크람", "atk": 31, "spd": 11, "buff": {"chain": 0.064, "area": 0.064, "crit": 0.032}},
+	{"id": "w_elf_5h", "cls": "elf", "type": "chakram", "g": 5, "gpre": 5, "name": "차크람", "atk": 43, "spd": 15, "buff": {"chain": 0.08, "area": 0.08, "crit": 0.04}},
 	# 성전사
 	{"id": "w_pal_1a", "cls": "paladin", "type": "mace", "g": 1, "name": "낡은 철퇴", "atk": 5, "spd": 0, "buff": {}},
 	{"id": "w_pal_1b", "cls": "paladin", "type": "hammer", "g": 1, "name": "수습 기사의 망치", "atk": 4, "spd": 0, "buff": {"hp": 5}},
@@ -572,6 +637,27 @@ const WEAPON_ITEMS: Array[Dictionary] = [
 	{"id": "w_pal_5d", "cls": "paladin", "type": "sceptre", "g": 5, "name": "왕의 성홀", "atk": 38, "spd": 10, "buff": {"scdr": 0.1, "regen": 0.6, "shield": 15}},
 	{"id": "w_pal_6", "cls": "paladin", "type": "hammer", "g": 6, "name": "나아룬의 망치", "atk": 55, "spd": 14, "buff": {"luck": 15, "hp": 80, "regen": 1.0, "area": 0.12, "kill_heal": 0.5, "stun": 0.06}},
 	{"id": "w_pal_6b", "cls": "paladin", "type": "lance", "g": 6, "name": "여명의 인도자", "atk": 55, "spd": 16, "buff": {"luck": 15, "crit": 0.08, "elite": 0.25, "chain": 0.1, "thorns": 1.0}},
+	# paladin 추가 종류 (2026-12-09, 이름은 등급 접두어 + 종류 이름)
+	{"id": "w_pal_1e", "cls": "paladin", "type": "morningstar", "g": 1, "gpre": 1, "name": "모닝스타", "atk": 7, "spd": -2, "buff": {}},
+	{"id": "w_pal_2e", "cls": "paladin", "type": "morningstar", "g": 2, "gpre": 2, "name": "모닝스타", "atk": 13, "spd": 0, "buff": {"stun": 0.027}},
+	{"id": "w_pal_3e", "cls": "paladin", "type": "morningstar", "g": 3, "gpre": 3, "name": "모닝스타", "atk": 24, "spd": 2, "buff": {"stun": 0.036, "crit_dmg": 0.18}},
+	{"id": "w_pal_4e", "cls": "paladin", "type": "morningstar", "g": 4, "gpre": 4, "name": "모닝스타", "atk": 33, "spd": 5, "buff": {"stun": 0.048, "crit_dmg": 0.24, "hp": 20}},
+	{"id": "w_pal_5e", "cls": "paladin", "type": "morningstar", "g": 5, "gpre": 5, "name": "모닝스타", "atk": 46, "spd": 9, "buff": {"stun": 0.06, "crit_dmg": 0.3, "hp": 25}},
+	{"id": "w_pal_1f", "cls": "paladin", "type": "towershield", "g": 1, "gpre": 1, "name": "대방패", "atk": 3, "spd": -4, "buff": {}},
+	{"id": "w_pal_2f", "cls": "paladin", "type": "towershield", "g": 2, "gpre": 2, "name": "대방패", "atk": 9, "spd": -2, "buff": {"thorns": 0.36}},
+	{"id": "w_pal_3f", "cls": "paladin", "type": "towershield", "g": 3, "gpre": 3, "name": "대방패", "atk": 16, "spd": 0, "buff": {"thorns": 0.48, "hp": 24}},
+	{"id": "w_pal_4f", "cls": "paladin", "type": "towershield", "g": 4, "gpre": 4, "name": "대방패", "atk": 25, "spd": 3, "buff": {"thorns": 0.64, "hp": 32, "dodge": 0.04}},
+	{"id": "w_pal_5f", "cls": "paladin", "type": "towershield", "g": 5, "gpre": 5, "name": "대방패", "atk": 34, "spd": 7, "buff": {"thorns": 0.8, "hp": 40, "dodge": 0.05}},
+	{"id": "w_pal_1g", "cls": "paladin", "type": "censer", "g": 1, "gpre": 1, "name": "향로", "atk": 4, "spd": 2, "buff": {}},
+	{"id": "w_pal_2g", "cls": "paladin", "type": "censer", "g": 2, "gpre": 2, "name": "향로", "atk": 10, "spd": 4, "buff": {"regen": 0.225}},
+	{"id": "w_pal_3g", "cls": "paladin", "type": "censer", "g": 3, "gpre": 3, "name": "향로", "atk": 18, "spd": 6, "buff": {"regen": 0.3, "res_gain": 0.09}},
+	{"id": "w_pal_4g", "cls": "paladin", "type": "censer", "g": 4, "gpre": 4, "name": "향로", "atk": 27, "spd": 9, "buff": {"regen": 0.4, "res_gain": 0.12, "luck": 6}},
+	{"id": "w_pal_5g", "cls": "paladin", "type": "censer", "g": 5, "gpre": 5, "name": "향로", "atk": 37, "spd": 13, "buff": {"regen": 0.5, "res_gain": 0.15, "luck": 8}},
+	{"id": "w_pal_1h", "cls": "paladin", "type": "holysword", "g": 1, "gpre": 1, "name": "성검", "atk": 6, "spd": 5, "buff": {}},
+	{"id": "w_pal_2h", "cls": "paladin", "type": "holysword", "g": 2, "gpre": 2, "name": "성검", "atk": 12, "spd": 7, "buff": {"crit": 0.023}},
+	{"id": "w_pal_3h", "cls": "paladin", "type": "holysword", "g": 3, "gpre": 3, "name": "성검", "atk": 22, "spd": 9, "buff": {"crit": 0.03, "elite": 0.12}},
+	{"id": "w_pal_4h", "cls": "paladin", "type": "holysword", "g": 4, "gpre": 4, "name": "성검", "atk": 31, "spd": 12, "buff": {"crit": 0.04, "elite": 0.16, "chain": 0.048}},
+	{"id": "w_pal_5h", "cls": "paladin", "type": "holysword", "g": 5, "gpre": 5, "name": "성검", "atk": 43, "spd": 16, "buff": {"crit": 0.05, "elite": 0.2, "chain": 0.06}},
 	# 네크로맨서
 	{"id": "w_nec_1a", "cls": "necromancer", "type": "dagger", "g": 1, "name": "뼈 단검", "atk": 4, "spd": 2, "buff": {}},
 	{"id": "w_nec_1b", "cls": "necromancer", "type": "scythe", "g": 1, "name": "녹슨 낫", "atk": 5, "spd": 0, "buff": {}},
@@ -595,8 +681,29 @@ const WEAPON_ITEMS: Array[Dictionary] = [
 	{"id": "w_nec_5d", "cls": "necromancer", "type": "grimoire", "g": 5, "name": "죽음의 서", "atk": 38, "spd": 10, "buff": {"xp": 0.15, "kill_scd": 0.05}},
 	{"id": "w_nec_6", "cls": "necromancer", "type": "scythe", "g": 6, "name": "망령왕의 대낫", "atk": 55, "spd": 15, "buff": {"luck": 15, "scdr": 0.15, "area": 0.12, "hp": 40, "kill_burst": 0.1, "kill_scd": 0.03}},
 	{"id": "w_nec_6b", "cls": "necromancer", "type": "grimoire", "g": 6, "name": "리치왕의 사령서", "atk": 55, "spd": 14, "buff": {"luck": 15, "scdr": 0.12, "xp": 0.2, "chain": 0.1, "frost": 0.1}},
+	# necromancer 추가 종류 (2026-12-09, 이름은 등급 접두어 + 종류 이름)
+	{"id": "w_nec_1e", "cls": "necromancer", "type": "bonewand", "g": 1, "gpre": 1, "name": "뼈 완드", "atk": 5, "spd": 4, "buff": {}},
+	{"id": "w_nec_2e", "cls": "necromancer", "type": "bonewand", "g": 2, "gpre": 2, "name": "뼈 완드", "atk": 11, "spd": 6, "buff": {"res_gain": 0.068}},
+	{"id": "w_nec_3e", "cls": "necromancer", "type": "bonewand", "g": 3, "gpre": 3, "name": "뼈 완드", "atk": 20, "spd": 8, "buff": {"res_gain": 0.09, "crit": 0.024}},
+	{"id": "w_nec_4e", "cls": "necromancer", "type": "bonewand", "g": 4, "gpre": 4, "name": "뼈 완드", "atk": 29, "spd": 11, "buff": {"res_gain": 0.12, "crit": 0.032, "scdr": 0.04}},
+	{"id": "w_nec_5e", "cls": "necromancer", "type": "bonewand", "g": 5, "gpre": 5, "name": "뼈 완드", "atk": 40, "spd": 15, "buff": {"res_gain": 0.15, "crit": 0.04, "scdr": 0.05}},
+	{"id": "w_nec_1f", "cls": "necromancer", "type": "soulchain", "g": 1, "gpre": 1, "name": "영혼 사슬", "atk": 6, "spd": 0, "buff": {}},
+	{"id": "w_nec_2f", "cls": "necromancer", "type": "soulchain", "g": 2, "gpre": 2, "name": "영혼 사슬", "atk": 12, "spd": 2, "buff": {"kb": 0.18}},
+	{"id": "w_nec_3f", "cls": "necromancer", "type": "soulchain", "g": 3, "gpre": 3, "name": "영혼 사슬", "atk": 22, "spd": 4, "buff": {"kb": 0.24, "kill_heal": 0.18}},
+	{"id": "w_nec_4f", "cls": "necromancer", "type": "soulchain", "g": 4, "gpre": 4, "name": "영혼 사슬", "atk": 31, "spd": 7, "buff": {"kb": 0.32, "kill_heal": 0.24, "hp": 20}},
+	{"id": "w_nec_5f", "cls": "necromancer", "type": "soulchain", "g": 5, "gpre": 5, "name": "영혼 사슬", "atk": 43, "spd": 11, "buff": {"kb": 0.4, "kill_heal": 0.3, "hp": 25}},
+	{"id": "w_nec_1g", "cls": "necromancer", "type": "urn", "g": 1, "gpre": 1, "name": "유골함", "atk": 4, "spd": 2, "buff": {}},
+	{"id": "w_nec_2g", "cls": "necromancer", "type": "urn", "g": 2, "gpre": 2, "name": "유골함", "atk": 10, "spd": 4, "buff": {"magnet": 0.068}},
+	{"id": "w_nec_3g", "cls": "necromancer", "type": "urn", "g": 3, "gpre": 3, "name": "유골함", "atk": 18, "spd": 6, "buff": {"magnet": 0.09, "kill_heal": 0.15}},
+	{"id": "w_nec_4g", "cls": "necromancer", "type": "urn", "g": 4, "gpre": 4, "name": "유골함", "atk": 27, "spd": 9, "buff": {"magnet": 0.12, "kill_heal": 0.2, "xp": 0.08}},
+	{"id": "w_nec_5g", "cls": "necromancer", "type": "urn", "g": 5, "gpre": 5, "name": "유골함", "atk": 37, "spd": 13, "buff": {"magnet": 0.15, "kill_heal": 0.25, "xp": 0.1}},
+	{"id": "w_nec_1h", "cls": "necromancer", "type": "doll", "g": 1, "gpre": 1, "name": "저주 인형", "atk": 7, "spd": 3, "buff": {}},
+	{"id": "w_nec_2h", "cls": "necromancer", "type": "doll", "g": 2, "gpre": 2, "name": "저주 인형", "atk": 13, "spd": 5, "buff": {"crit": 0.018}},
+	{"id": "w_nec_3h", "cls": "necromancer", "type": "doll", "g": 3, "gpre": 3, "name": "저주 인형", "atk": 24, "spd": 7, "buff": {"crit": 0.024, "luck": 5}},
+	{"id": "w_nec_4h", "cls": "necromancer", "type": "doll", "g": 4, "gpre": 4, "name": "저주 인형", "atk": 33, "spd": 10, "buff": {"crit": 0.032, "luck": 6, "elite": 0.12}},
+	{"id": "w_nec_5h", "cls": "necromancer", "type": "doll", "g": 5, "gpre": 5, "name": "저주 인형", "atk": 46, "spd": 14, "buff": {"crit": 0.04, "luck": 8, "elite": 0.15}},
 ]
-## 무기 종류: 직업마다 4종. 종류 특성(buff)은 그 종류의 모든 무기에 붙는다(등급 하부터).
+## 무기 종류: 직업마다 8종. 종류 특성(buff)은 그 종류의 모든 무기에 붙는다(등급 하부터).
 ## 아이템의 buff와 더해 쓴다(Data.wbuff). shield만 더하지 않고 짧은 쪽을 쓴다.
 const WTYPES := {
 	"sword": {"name": "검", "buff": {"crit": 0.05, "crit_dmg": 0.25, "luck": 5}},
@@ -619,6 +726,27 @@ const WTYPES := {
 	"scythe": {"name": "낫", "buff": {"area": 0.08, "kill_heal": 0.2, "no_pierce": 0.3}},
 	"skullstaff": {"name": "해골 홀", "buff": {"scdr": 0.06, "res_gain": 0.15}},
 	"grimoire": {"name": "사령서", "buff": {"magnet": 0.15, "xp": 0.08, "pierce": 1}},
+	# 추가 종류: 그림이 없으면 icon[0] 종류의 같은 등급 그림에 icon[1] 색을 입힌다(Data.wicon_base)
+	"katana": {"name": "태도", "buff": {"crit": 0.04, "speed": 0.04, "luck": 4}, "icon": ["sword", Color(0.75, 0.95, 1.0)]},
+	"flail": {"name": "도리깨", "buff": {"stun": 0.05, "area": 0.06}, "icon": ["mace", Color(0.9, 0.75, 0.6)]},
+	"halberd": {"name": "미늘도끼", "buff": {"kb": 0.4, "elite": 0.1}, "icon": ["spear", Color(1.0, 0.8, 0.55)]},
+	"gauntlet": {"name": "건틀릿", "buff": {"res_gain": 0.1, "dodge": 0.04, "hp": 10}, "icon": ["axe", Color(0.85, 0.85, 0.95)]},
+	"rod": {"name": "뇌전봉", "buff": {"chain": 0.06}, "icon": ["wand", Color(1.0, 0.95, 0.5)]},
+	"crystal": {"name": "얼음 수정", "buff": {"frost": 0.06, "area": 0.05}, "icon": ["orb", Color(0.6, 0.9, 1.0)]},
+	"lantern": {"name": "불꽃 등불", "buff": {"burn": 0.05, "regen": 0.2}, "icon": ["staff", Color(1.0, 0.6, 0.35)]},
+	"scroll": {"name": "마법 두루마리", "buff": {"scdr": 0.05, "xp": 0.05}, "icon": ["tome", Color(1.0, 0.85, 0.6)]},
+	"recurve": {"name": "곡궁", "buff": {"crit": 0.03, "speed": 0.04}, "icon": ["shortbow", Color(1.0, 0.85, 0.6)]},
+	"javelin": {"name": "투창", "buff": {"kb": 0.4, "pierce": 1}, "icon": ["spear", Color(0.7, 1.0, 0.7)]},
+	"blowgun": {"name": "독침 대롱", "buff": {"kill_burst": 0.04, "res_gain": 0.1}, "icon": ["longbow", Color(0.6, 1.0, 0.45)]},
+	"chakram": {"name": "차크람", "buff": {"area": 0.06, "chain": 0.04}, "icon": ["twinblade", Color(0.6, 0.95, 1.0)]},
+	"morningstar": {"name": "모닝스타", "buff": {"stun": 0.04, "crit_dmg": 0.2}, "icon": ["mace", Color(1.0, 0.9, 0.55)]},
+	"towershield": {"name": "대방패", "buff": {"shield": 25, "thorns": 0.6, "hp": 15}, "icon": ["hammer", Color(0.8, 0.85, 1.0)]},
+	"censer": {"name": "향로", "buff": {"regen": 0.3, "res_gain": 0.1}, "icon": ["sceptre", Color(0.95, 0.8, 1.0)]},
+	"holysword": {"name": "성검", "buff": {"crit": 0.04, "elite": 0.12}, "icon": ["sword", Color(1.0, 0.95, 0.7)]},
+	"bonewand": {"name": "뼈 완드", "buff": {"pierce": 1, "res_gain": 0.1}, "icon": ["skullstaff", Color(0.95, 0.95, 0.85)]},
+	"soulchain": {"name": "영혼 사슬", "buff": {"kill_heal": 0.15, "kb": 0.3}, "icon": ["scythe", Color(0.6, 0.9, 1.0)]},
+	"urn": {"name": "유골함", "buff": {"magnet": 0.1, "kill_heal": 0.15}, "icon": ["grimoire", Color(0.75, 1.0, 0.75)]},
+	"doll": {"name": "저주 인형", "buff": {"crit": 0.03, "luck": 6}, "icon": ["dagger", Color(1.0, 0.6, 0.75)]},
 }
 ## 무기 기술: 장착한 무기 종류마다 저절로 나가는 기술(wtech.gd). cd 초, 무기 등급이 높을수록 세고 자주 나온다.
 const WTECH := {
@@ -642,13 +770,35 @@ const WTECH := {
 	"scythe": {"name": "영혼 수확", "cd": 5.0, "desc": "앞쪽 넓게 베고, 처치마다 영혼 +3"},
 	"skullstaff": {"name": "시체 폭발", "cd": 5.5, "desc": "주변 시체 셋을 터뜨린다(없으면 해골탄)"},
 	"grimoire": {"name": "생명 흡수", "cd": 6.0, "desc": "적 여섯의 생명을 빨아 체력을 회복한다"},
+	"katana": {"name": "발도", "cd": 3.5, "desc": "앞으로 빠르게 베고 지나간 자리의 적에게 출혈"},
+	"flail": {"name": "철구 회전", "cd": 6.0, "desc": "철구를 크게 두 바퀴 휘둘러 맞은 적을 기절시킨다"},
+	"halberd": {"name": "회오리 베기", "cd": 5.5, "desc": "몸을 돌려 주변을 크게 베고 멀리 밀어낸다"},
+	"gauntlet": {"name": "연타", "cd": 3.0, "desc": "가까운 적을 다섯 번 두들기고 마지막에 날려 보낸다"},
+	"rod": {"name": "연쇄 번개", "cd": 4.5, "desc": "번개가 적 사이를 일곱 번 튀어 다닌다"},
+	"crystal": {"name": "얼음 감옥", "cd": 7.0, "desc": "주변 적을 통째로 얼려 버린다"},
+	"lantern": {"name": "불꽃 고리", "cd": 6.0, "desc": "불꽃 고리가 세 겹으로 퍼져 나간다"},
+	"scroll": {"name": "운석 소환", "cd": 8.0, "desc": "적 무리 위로 운석을 떨어뜨린다"},
+	"recurve": {"name": "화살 회오리", "cd": 5.0, "desc": "사방으로 화살 열 발을 쏜다"},
+	"javelin": {"name": "꿰뚫는 투창", "cd": 6.0, "desc": "가장 센 적에게 창을 던져 꿰뚫고 묶어 둔다"},
+	"blowgun": {"name": "독침", "cd": 3.5, "desc": "가까운 적 여섯에게 독침을 꽂는다"},
+	"chakram": {"name": "차크람", "cd": 4.5, "desc": "날아갔다 돌아오는 원반으로 두 번 벤다"},
+	"morningstar": {"name": "별의 심판", "cd": 6.5, "desc": "주변 네 곳에 빛의 별이 떨어진다"},
+	"towershield": {"name": "방패 강타", "cd": 5.0, "desc": "앞쪽을 방패로 밀쳐 기절시킨다"},
+	"censer": {"name": "정화의 향", "cd": 7.0, "desc": "주변 적에게 저주를 걸고 체력을 회복한다"},
+	"holysword": {"name": "십자 베기", "cd": 5.0, "desc": "네 방향으로 빛의 검기를 날린다"},
+	"bonewand": {"name": "뼈 파편", "cd": 4.0, "desc": "앞으로 뼈 파편 일곱 갈래를 쏜다"},
+	"soulchain": {"name": "영혼 사슬", "cd": 6.0, "desc": "적 다섯을 사슬로 묶고 생명을 빼앗는다"},
+	"urn": {"name": "망령 해방", "cd": 7.0, "desc": "망령 여섯이 풀려나 적을 차례로 덮친다"},
+	"doll": {"name": "저주", "cd": 6.0, "desc": "주변 적 여덟에게 저주와 공포를 건다"},
 }
 
 ## 직업별 무기 종류 순서 (무기고 표시용)
 const CLASS_WTYPES := {
-	"warrior": ["sword", "axe", "spear", "greatsword"], "mage": ["staff", "wand", "orb", "tome"],
-	"elf": ["shortbow", "longbow", "crossbow", "twinblade"], "paladin": ["mace", "hammer", "lance", "sceptre"],
-	"necromancer": ["dagger", "scythe", "skullstaff", "grimoire"],
+	"warrior": ["sword", "axe", "spear", "greatsword", "katana", "flail", "halberd", "gauntlet"],
+	"mage": ["staff", "wand", "orb", "tome", "rod", "crystal", "lantern", "scroll"],
+	"elf": ["shortbow", "longbow", "crossbow", "twinblade", "recurve", "javelin", "blowgun", "chakram"],
+	"paladin": ["mace", "hammer", "lance", "sceptre", "morningstar", "towershield", "censer", "holysword"],
+	"necromancer": ["dagger", "scythe", "skullstaff", "grimoire", "bonewand", "soulchain", "urn", "doll"],
 }
 ## 특수 효과(★) 설명. 값 형식: p=백분율, f=소수 한 자리, s=초, n=값 없음
 const WEAPON_SP := {
@@ -668,7 +818,8 @@ const PIERCE_CLASSES := ["elf", "mage", "necromancer"]
 ## 무기 무게: 맞힐 때 진동 세기에 곱한다(무거울수록 묵직하게)
 const WTYPE_WEIGHT := {"greatsword": 1.4, "hammer": 1.4, "axe": 1.25, "mace": 1.25, "lance": 1.2, "scythe": 1.2, "crossbow": 1.15,
 	"spear": 1.1, "sword": 1.0, "longbow": 0.9, "staff": 0.9, "skullstaff": 0.9, "sceptre": 0.9, "twinblade": 0.85,
-	"shortbow": 0.75, "orb": 0.7, "tome": 0.7, "grimoire": 0.7, "wand": 0.65, "dagger": 0.7}
+	"shortbow": 0.75, "orb": 0.7, "tome": 0.7, "grimoire": 0.7, "wand": 0.65, "dagger": 0.7,
+	"katana": 1.0, "flail": 1.3, "halberd": 1.3, "gauntlet": 1.05, "rod": 0.85, "crystal": 0.7, "lantern": 0.75, "scroll": 0.65, "recurve": 0.8, "javelin": 1.15, "blowgun": 0.6, "chakram": 0.9, "morningstar": 1.25, "towershield": 1.2, "censer": 0.8, "holysword": 1.0, "bonewand": 0.65, "soulchain": 1.1, "urn": 0.7, "doll": 0.6}
 const STARTER_WEAPON := {"warrior": "w_war_1a", "mage": "w_mag_1a", "elf": "w_elf_1a", "paladin": "w_pal_1a", "necromancer": "w_nec_1a"}
 
 
@@ -728,9 +879,30 @@ static func wname(w: Dictionary) -> String:
 	if w.is_empty():
 		return ""
 	var nm := TranslationServer.translate(w["name"])
+	if w.has("gpre"):
+		nm = "%s %s" % [TranslationServer.translate(WGRADE_PRE[int(w["gpre"]) - 1]), nm]
 	if w.has("pre"):
 		nm = "%s %s" % [TranslationServer.translate(w["pre"]), nm]
 	return nm
+
+
+## 그림이 없는 추가 종류 무기가 빌려 쓸 그림: [같은 등급의 기본 종류 무기 id, 색]. 빌릴 것이 없으면 []
+static var _wicon_cache := {}
+static func wicon_base(w: Dictionary) -> Array:
+	var t := String(w.get("type", ""))
+	var ic: Array = WTYPES.get(t, {}).get("icon", [])
+	if ic.is_empty():
+		return []
+	var key := "%s:%d" % [t, int(w["g"])]
+	if not _wicon_cache.has(key):
+		var best := ""
+		for x in WEAPON_ITEMS:
+			if x["type"] == ic[0] and (best == "" or int(x["g"]) == int(w["g"])):
+				best = x["id"]
+				if int(x["g"]) == int(w["g"]):
+					break
+		_wicon_cache[key] = best
+	return [_wicon_cache[key], ic[1]]
 
 
 ## 무기 색: 변종 색, 아니면 등급 색
@@ -930,7 +1102,8 @@ const BAG_UPGRADE := 10
 ## 아이템 크기(칸): 무기는 종류, 장비는 부위마다. 낀 것은 가방을 차지하지 않는다
 const WEAPON_SIZE := {"sword": 2, "axe": 2, "spear": 3, "greatsword": 3, "staff": 2, "wand": 1, "orb": 1, "tome": 1,
 	"shortbow": 2, "longbow": 3, "crossbow": 2, "twinblade": 2, "mace": 2, "hammer": 3, "lance": 3, "sceptre": 2,
-	"dagger": 1, "scythe": 3, "skullstaff": 2, "grimoire": 1}
+	"dagger": 1, "scythe": 3, "skullstaff": 2, "grimoire": 1,
+	"katana": 2, "flail": 2, "halberd": 3, "gauntlet": 1, "rod": 2, "crystal": 1, "lantern": 1, "scroll": 1, "recurve": 2, "javelin": 3, "blowgun": 1, "chakram": 2, "morningstar": 2, "towershield": 3, "censer": 1, "holysword": 2, "bonewand": 1, "soulchain": 2, "urn": 1, "doll": 1}
 const GEAR_SIZE := {"armor": 3, "helm": 2, "boots": 2, "offhand": 2, "gloves": 1, "ring": 1, "neck": 1}
 
 

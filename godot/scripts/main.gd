@@ -1015,30 +1015,50 @@ func _witem_icon(w: Dictionary) -> Array:
 	if atlas.has_frame("witem_" + id):
 		# 변종은 같은 그림에 색만 입힌다
 		return ["witem_" + id, Color.WHITE.lerp(Data.wcolor(w), 0.65) if w.has("var") else Color.WHITE]
+	# 추가 종류: 비슷한 종류 그림을 빌려 종류 색을 입힌다 (변종이면 변종 색을 섞는다)
+	var bi := Data.wicon_base(w)
+	if not bi.is_empty() and atlas.has_frame("witem_" + String(bi[0])):
+		var c: Color = bi[1]
+		return ["witem_" + String(bi[0]), c.lerp(Data.wcolor(w), 0.5) if w.has("var") else c]
 	var cd := Data.char_def(w["cls"])
 	return [_weapon_icon(cd["weapon"]), Color.WHITE.lerp(Data.WGRADE_COLORS[int(w["g"]) - 1], 0.6)]
+
+
+## 무기고에서 고른 무기 id ("" = 장착 중인 무기)
+var wsel := ""
 
 
 func _open_weapons(cid: String, msg: String = "") -> void:
 	state = State.TITLE
 	at_main = false
 	bgm.play("title")  # 메뉴는 메인 곡을 끊지 않고 이어서 (상점만 상점 곡)
-	var cur := Data.witem(Save.weapon_of(cid))
-	var ic := _witem_icon(cur)
-	var eq := {"name": Data.wname(cur), "g": cur["g"], "stats": Data.weapon_stat_text(cur), "icon": ic[0], "icon_color": ic[1]}
-	var bag: Array = []
-	for bid in Save.bag_weapons(cid):
+	var tinfo := func(w: Dictionary, id: String, eq: bool) -> Dictionary:
+		var ic := _witem_icon(w)
+		return {"id": id, "name": Data.wname(w), "g": w["g"], "n": 1 if eq else Save.wcount(id), "stats": Data.weapon_stat_text(w),
+			"size": Data.item_size("w", id), "icon": ic[0], "icon_color": ic[1], "color": Data.wcolor(w), "equipped": eq,
+			"type": Data.wtype_name(w), "sell": Save.sell_value("w", id)}
+	var eid := Save.weapon_of(cid)
+	var items: Array = [tinfo.call(Data.witem(eid), eid, true)]
+	# 가방: 종류 순서(CLASS_WTYPES) → 높은 등급 순
+	var order: Array = Data.CLASS_WTYPES.get(cid, [])
+	var bag: Array = Save.bag_weapons(cid).duplicate()
+	bag.sort_custom(func(a, b):
+		var wa := Data.witem(a)
+		var wb := Data.witem(b)
+		var ta := order.find(wa["type"])
+		var tb := order.find(wb["type"])
+		return ta < tb if ta != tb else int(wa["g"]) > int(wb["g"]))
+	var cells: Array = []
+	var have := {}
+	have[Data.witem(eid)["type"]] = true
+	for bid in bag:
 		var w := Data.witem(bid)
-		var bic := _witem_icon(w)
-		bag.append({"id": bid, "name": Data.wname(w), "g": w["g"], "n": Save.wcount(bid), "stats": Data.weapon_stat_text(w), "size": Data.item_size("w", bid),
-			"icon": bic[0], "icon_color": bic[1], "color": Data.wcolor(w)})
-	var shop: Array = []
-	for id in Save.shop_offers(cid):
-		if id == "":
-			shop.append({"sold": true})
-			continue
-		var w := Data.witem(id)
-		shop.append({"name": Data.wname(w), "g": w["g"], "price": Data.wprice(w), "stats": Data.weapon_stat_text(w)})
+		items.append(tinfo.call(w, bid, false))
+		have[w["type"]] = true
+		for k in Save.wcount(bid):
+			cells.append([Data.wcolor(w), Data.item_size("w", bid)])
+	if wsel != "" and wsel != eid and not bag.has(wsel):
+		wsel = ""
 	var forge: Array = []
 	for g in range(1, Data.WGRADE_MAX):
 		forge.append({"g": g, "n": Save.wgrade_count(cid, g)})
@@ -1046,25 +1066,38 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 	for cd in Data.CHARACTERS:
 		ids.append(cd["id"])
 	var k := ids.find(cid)
+	var go := func(id: String, m: String = ""):
+		wsel = ""
+		sell_sel = ""
+		_open_weapons(id, m)
 	ui.weapon_screen({"cls_name": tr(Data.char_def(cid)["name"]), "gold": Save.gold, "msg": msg, "bag_load": Save.bag_load(cid), "bag_cap": Save.bag_cap(cid),
-		"equipped": eq, "bag": bag, "shop": shop, "forge": forge}, {
-		"prev_cls": func(): _open_weapons(ids[(k + ids.size() - 1) % ids.size()]),
-		"next_cls": func(): _open_weapons(ids[(k + 1) % ids.size()]),
+		"cells": cells, "types_text": tr("가진 종류 %d/%d") % [have.size(), order.size()], "sel": wsel if wsel != "" else eid,
+		"items": items, "forge": forge, "sell_hot": sell_sel.trim_prefix("wb:")}, {
+		"prev_cls": func(): go.call(ids[(k + ids.size() - 1) % ids.size()]),
+		"next_cls": func(): go.call(ids[(k + 1) % ids.size()]),
+		"select": func(id: String):
+			wsel = id
+			sell_sel = ""
+			_open_weapons(cid),
 		"equip": func(id: String):
 			if Save.equip_weapon(id):
 				sfx.skill("ui_equip", "chest", -4.0, 60)
+				wsel = ""
+				sell_sel = ""
 				_open_weapons(cid, tr("장착: %s") % Data.wname(Data.witem(id))),
-		"buy": func(i: int):
-			var offs: Array = Save.shop_offers(cid)
-			var oid: String = offs[i] if i < offs.size() else ""
-			var got := Save.buy_offer(cid, i)
-			if got != "":
-				pass  # 돈 소리는 _gold_sound가 골드 변화를 보고 낸다
-				_open_weapons(cid, tr("구매: %s") % Data.wname(Data.witem(got)))
-			elif oid != "" and not Save.bag_room(cid, "w", oid):
-				_open_weapons(cid, _bag_full_msg(cid))
+		"sell": func(id: String):
+			if sell_sel != "wb:" + id:
+				sell_sel = "wb:" + id
+				_open_weapons(cid, tr("한 번 더 누르면 판매합니다"))
+				return
+			sell_sel = ""
+			var v := Save.sell("w", id)
+			if v > 0:
+				if Save.wcount(id) <= 0:
+					wsel = ""
+				_open_weapons(cid, tr("판매: +%dG") % v)
 			else:
-				_open_weapons(cid, tr("골드가 부족합니다")),
+				_open_weapons(cid),
 		"combine": func(g: int):
 			var made := Save.combine_weapons(cid, g)
 			if made != "":
@@ -1072,11 +1105,19 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 				var mw := Data.witem(made)
 				if int(mw["g"]) >= 5:
 					Ach.unlock("unique_w")
+				wsel = made
 				_open_weapons(cid, tr("합성 성공! [%s] %s") % [tr(Data.WGRADE_NAMES[int(mw["g"]) - 1]), Data.wname(mw)]),
 		"fuse": func():
 			fuse_cls = cid
 			_open_fuse("w", "", func(): _open_weapons(cid)),
-		"back": _show_title,
+		"shop": func():
+			shop_wcls = cid
+			shop_back = func(): _open_weapons(cid)
+			_open_shop(3),
+		"back": func():
+			wsel = ""
+			sell_sel = ""
+			_show_title(),
 	})
 
 
@@ -1643,6 +1684,10 @@ const ITEM_ICONS := {"ult_scroll": ["icon_lightning", Color(1.0, 0.85, 0.4)], "p
 	"fuse_ward": ["icon_shield", Color(0.8, 1.0, 0.85)], "spirit_call": ["icon_aura", Color(0.55, 1.0, 0.9)]}
 ## 판매 탭에서 한 번 누른 칸(한 번 더 누르면 판다)
 var sell_sel := ""
+## 무기 탭에서 보는 직업 ("" = 고른 직업), 상점을 닫을 때 돌아갈 곳(무기고에서 왔으면 무기고)
+var shop_wcls := ""
+var shop_back := Callable()
+const SHOP_TAB_ICONS := ["icon_might", "icon_heal", "icon_shield", "icon_slash", "icon_gold", "icon_gold"]
 
 
 func _open_shop(tab: int = 0, msg: String = "") -> void:
@@ -1652,6 +1697,8 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 	var rows: Array = []
 	var foot: Array = []
 	var greet := ""
+	var head := ""
+	var head_btns: Array = []
 	var who := Save.hero_name if Save.hero_name != "" else tr("모험가")
 	match tab:
 		0:
@@ -1661,14 +1708,14 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 				var lv := Save.level(id)
 				var maxed: bool = lv >= int(d["max"])
 				var cost := Data.upgrade_cost(id, lv)
-				rows.append({"key": "up:" + id, "icon": UP_ICONS.get(id, "icon_chest"), "name": "%s  Lv %d/%d" % [tr(d["name"]), lv, int(d["max"])],
+				rows.append({"key": "up:" + id, "icon": UP_ICONS.get(id, "icon_chest"), "name": tr(d["name"]), "tag": "Lv %d/%d" % [lv, int(d["max"])],
 					"color": Color(0.95, 0.9, 0.75), "desc": tr(d["desc"]), "btn": "MAX" if maxed else "%dG" % cost, "disabled": maxed or Save.gold < cost})
 		1:
 			greet = tr("물약, 부적, 융합 재료까지. 대장간에 가기 전에 챙겨 가게.")
 			for id in Data.CONSUMABLE_IDS:
 				var d: Dictionary = Data.CONSUMABLES[id]
 				var ic: Array = ITEM_ICONS.get(id, ["icon_chest", Color.WHITE])
-				rows.append({"key": "item:" + id, "icon": ic[0], "icon_color": ic[1], "name": tr("%s  (보유 %d)") % [tr(d["name"]), Save.item_count(id)],
+				rows.append({"key": "item:" + id, "icon": ic[0], "icon_color": ic[1], "name": tr(d["name"]), "tag": tr("보유 %d") % Save.item_count(id),
 					"color": ic[1].lerp(Color.WHITE, 0.4), "desc": tr(d["desc"]), "btn": "%dG" % int(d["cost"]), "disabled": Save.gold < int(d["cost"])})
 		2:
 			greet = tr("%s에게 맞는 장비와 누구나 끼는 반지·목걸이야. 이름마다 힘이 다르지.") % tr(Data.char_def(Save.sel_char)["name"])
@@ -1686,22 +1733,26 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 					"desc": "%s\n★ %s" % [Data.equip_effect(u["kind"], Data.utier(gid)), Data.stats_text(u["st"])], "btn": "%dG" % price, "disabled": Save.gold < price})
 			foot.append({"key": "gear_reroll", "text": tr("진열 바꾸기 %dG") % Save.GSHOP_REROLL, "disabled": Save.gold < Save.GSHOP_REROLL})
 		3:
-			greet = tr("직업마다 다른 무기라네. 색이 다른 것은 특별한 힘이 깃든 변종이지.")
-			for cd in Data.CHARACTERS:
-				var cid: String = cd["id"]
-				if not Save.char_unlocked(cid):
+			greet = tr("직업마다 다른 무기라네. 색이 다른 것은 특별한 힘이 깃든 변종이지. 진열은 날마다 바뀐다네.")
+			var wcls := _shop_wcls()
+			var offers := Save.shop_offers(wcls)
+			for k in offers.size():
+				var wid: String = offers[k]
+				if wid == "":
+					rows.append({"name": tr("팔림"), "color": Color(1, 1, 1, 0.35), "btn": "-", "disabled": true})
 					continue
-				var offers := Save.shop_offers(cid)
-				for k in offers.size():
-					var wid: String = offers[k]
-					if wid == "":
-						continue
-					var w := Data.witem(wid)
-					var ic := _witem_icon(w)
-					var price := Data.wprice(w)
-					rows.append({"key": "w:%s:%d" % [cid, k], "icon": ic[0], "icon_color": ic[1],
-						"name": "[%s] %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), Data.wname(w)], "color": Data.wcolor(w),
-						"desc": "%s · %s" % [tr(cd["name"]), Data.weapon_stat_text(w)], "btn": "%dG" % price, "disabled": Save.gold < price})
+				var w := Data.witem(wid)
+				var ic := _witem_icon(w)
+				var price := Data.wprice(w)
+				var full := not Save.bag_room(wcls, "w", wid)
+				rows.append({"key": "w:%s:%d" % [wcls, k], "icon": ic[0], "icon_color": ic[1], "name": Data.wname(w), "color": Data.wcolor(w),
+					"tag": "[%s] %s · %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), tr(Data.wtype_name(w)), tr("%d칸") % Data.item_size("w", wid)],
+					"tag_color": Data.WGRADE_COLORS[int(w["g"]) - 1],
+					"desc": Data.weapon_stat_text(w), "btn": tr("가방 가득") if full else "%dG" % price, "disabled": full or Save.gold < price})
+			var now := Time.get_datetime_dict_from_system()
+			var left := 86400 - (int(now["hour"]) * 3600 + int(now["minute"]) * 60 + int(now["second"]))
+			head = tr("%s 무기 · 새 진열까지 %d시간 %d분") % [tr(Data.char_def(wcls)["name"]), left / 3600, (left % 3600) / 60]
+			head_btns = [{"key": "wcls_prev", "text": "◀", "left": true}, {"key": "wcls_next", "text": "▶"}]
 		4:
 			greet = tr("뭘 팔 텐가? 쓰던 물건이라 산 값의 15%밖에 못 쳐주네.")
 			rows = _sell_rows()
@@ -1715,9 +1766,14 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 					"name": tr("골드 %s") % Rewards._num(int(Iap.PRODUCTS[id])), "color": Color(1.0, 0.9, 0.55),
 					"desc": tr("앱을 지우면 기기에 저장된 골드도 사라집니다"), "btn": pr if pr != "" else "-", "disabled": not iap.available() or pr == ""})
 	if tab >= 2 and tab != SHOP_GOLD:
-		var bc := Save.sel_char
-		greet += "\n" + tr("가방 %d/%d칸") % [Save.bag_load(bc), Save.bag_cap(bc)]
-	ui.store({"gold": Save.gold, "tab": tab, "tabs": SHOP_TABS.map(func(t): return tr(t)), "greet": greet, "rows": rows, "foot": foot, "msg": msg,
+		var bc := _shop_wcls() if tab == 3 else Save.sel_char
+		var bag_t := tr("가방 %d/%d칸") % [Save.bag_load(bc), Save.bag_cap(bc)]
+		if head != "":
+			head += "  ·  " + bag_t
+		else:
+			greet += "\n" + bag_t
+	ui.store({"gold": Save.gold, "tab": tab, "tabs": SHOP_TABS.map(func(t): return tr(t)), "tab_icons": SHOP_TAB_ICONS, "greet": greet,
+		"head": head, "head_btns": head_btns, "rows": rows, "foot": foot, "msg": msg,
 		"empty": tr("팔 물건이 없다") if tab == 4 else tr("진열된 물건이 없다")}, {
 		"tab": func(t: int):
 			sell_sel = ""
@@ -1725,13 +1781,31 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 		"back": func():
 			sell_sel = ""
 			shop_tab = -1
-			_show_title(),
+			shop_wcls = ""
+			if shop_back.is_valid():
+				var bk := shop_back
+				shop_back = Callable()
+				bk.call()
+			else:
+				_show_title(),
 		"foot": func(key: String):
 			if key == "gear_reroll" and Save.pay_gshop_reroll():
 				pass  # 돈 소리는 _gold_sound가 골드 변화를 보고 낸다
+			if key == "wcls_prev" or key == "wcls_next":
+				var cl: Array = []
+				for cd in Data.CHARACTERS:
+					if Save.char_unlocked(cd["id"]):
+						cl.append(cd["id"])
+				var i := cl.find(_shop_wcls())
+				shop_wcls = cl[(i + (1 if key == "wcls_next" else cl.size() - 1)) % cl.size()]
 			_open_shop(tab),
 		"row": func(key: String): _shop_row(tab, key),
 	})
+
+
+## 무기 탭에서 보는 직업
+func _shop_wcls() -> String:
+	return shop_wcls if shop_wcls != "" and Save.char_unlocked(shop_wcls) else Save.sel_char
 
 
 func _shop_row(tab: int, key: String) -> void:
@@ -1793,17 +1867,18 @@ func _on_iap(msg: String) -> void:
 ## 판매 목록: 가방의 무기(모든 직업), 희귀·이름 장비, 일반 장비, 소모품. 장착 중인 것은 가방에 없어 나오지 않는다.
 func _sell_rows() -> Array:
 	var rows: Array = []
-	var add := func(kind: String, id: String, icon: String, icon_color: Color, name: String, color: Color, desc: String, n: int):
+	var add := func(kind: String, id: String, icon: String, icon_color: Color, name: String, color: Color, desc: String, n: int, tag: String = ""):
 		var key := "sell:%s:%s" % [kind, id]
 		var hot := key == sell_sel
 		var v := Save.sell_value(kind, id)
-		rows.append({"key": key, "icon": icon, "icon_color": icon_color, "name": "%s  x%d" % [name, n], "color": color, "desc": desc,
+		rows.append({"key": key, "icon": icon, "icon_color": icon_color, "name": name, "tag": ("%s · x%d" % [tag, n]) if tag != "" else "x%d" % n, "color": color, "desc": desc,
 			"btn": (tr("확인 %dG") if hot else tr("판매 %dG")) % v, "hot": hot})
 	for cd in Data.CHARACTERS:
 		for wid in Save.bag_weapons(cd["id"]):
 			var w := Data.witem(wid)
 			var ic := _witem_icon(w)
-			add.call("w", wid, ic[0], ic[1], "[%s] %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), Data.wname(w)], Data.wcolor(w), tr(cd["name"]), Save.wcount(wid))
+			add.call("w", wid, ic[0], ic[1], Data.wname(w), Data.wcolor(w), Data.weapon_stat_text(w), Save.wcount(wid),
+				"[%s] %s · %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), tr(cd["name"]), tr(Data.wtype_name(w))])
 	for uid in Save.ubag:
 		var u := Data.unique(uid)
 		var who: String = tr("공용") if str(u.get("cls", "any")) == "any" else tr(Data.char_def(u["cls"])["name"])
@@ -2157,7 +2232,6 @@ func _end_run(victory: bool) -> void:
 		if pm != "":
 			run_notes.append(pm)
 	Ach.check(_ach_ctx())
-	Save.reroll_shop(char_id)
 	Save.reroll_gshop(luck)
 	_bank_run()
 	if victory:

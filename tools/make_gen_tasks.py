@@ -184,6 +184,10 @@ TASKS_V2 = [
      "성전사 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/)"),
     ("64", "card_necromancer", "60_skill_cards.md", 4, "img/네크로맨서 기술 카드.png", ["img/픽셀 네크로맨서 애니메이션 스프라이트 시트.png"], "",
      "네크로맨서 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/)"),
+] + [
+    ("%02d" % (65 + k), "witem3_" + c, "61_weapon_items3.md", k, "img/무기 아이템3 %s.png" % n, ["img/무기 아이템 %s.png" % n], "witem3_" + c,
+     n + " 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다)")
+    for k, (c, n) in enumerate([("warrior", "전사"), ("mage", "마법사"), ("elf", "엘프"), ("paladin", "성전사"), ("necromancer", "네크로맨서")])
 ]
 
 BLOCK = re.compile(r"```([a-zA-Z]*)\n(.*?)```", re.S)
