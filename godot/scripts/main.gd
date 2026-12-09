@@ -647,12 +647,14 @@ func _ready() -> void:
 					fuse_pick.append(w["id"])
 					Save.wbag[w["id"]] = maxi(1, int(Save.wbag.get(w["id"], 0)))
 				_open_fuse("", tr("융합할 수 없다"))
-			"fuseanim":  # 확인용: 융합 연출 (unique)
-				_open_fuse("w")
-				var ids: Array = Data.witems("warrior").slice(0, 3).map(func(w): return w["id"])
-				fuse_mode = "w"
+			"fuseanim", "fuseanim_up", "fuseanim_similar", "fuseanim_nerf", "fuseanimg":  # 확인용: 융합 연출 (결과 종류, g = 장비, --mythic과 함께)
+				var gm := dbg_menu == "fuseanimg" and Save.ubag.size() >= 3
+				fuse_mode = "g" if gm else "w"
+				_open_fuse(fuse_mode)
+				var ids: Array = Save.ubag.keys().slice(0, 4) if gm else Data.witems("warrior").slice(0, 3).map(func(w): return w["id"])
 				var pk: Array = ids.map(func(id): return _fuse_info(id))
-				ui.fuse_anim(pk, pk[0], "unique", tr(FUSE_MSG["unique"][0]) % pk[0]["name"], _fuse_snd, Callable())
+				var fk := "unique" if dbg_menu == "fuseanim" or gm else dbg_menu.substr(9)
+				ui.fuse_anim(pk, pk[0], fk, tr(FUSE_MSG[fk][0]) % pk[0]["name"], _fuse_snd, Callable())
 
 
 ## 스테이지 배경음악: bgm_stage_<1~24> → 없으면 장소 공용 bgm_place_<1~6> → 없으면 bgm_dungeon
@@ -3763,10 +3765,29 @@ func _loadout_text() -> String:
 
 
 # ---------- 레벨업 ----------
+## 레벨 업 연출: 빛기둥 + 바닥 고리(그림), 금빛 충격파 두 겹, 위로 솟는 빛줄기, 발밑 반짝임. 흔들림은 없다(규칙).
+## 연달아 오를 때는 0.5초에 한 번만 크게 한다
+var lvfx_ms := -10000
 func _levelup_fx() -> void:
 	hero_play("levelup")
-	fx_over.play("fx_levelup_pillar", ppos + Vector2(0, HERO_FEET), 70.0, 1.3, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
-	fx_under.play("fx_levelup_ring", ppos + Vector2(0, HERO_FEET), 80.0, 1.3, 0.0, 1.0, Color.WHITE, 0.0, 0.05, 1, 1.0, true)
+	var feet := ppos + Vector2(0, HERO_FEET)
+	fx_over.play("fx_levelup_pillar", feet, 70.0, 1.3, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+	fx_under.play("fx_levelup_ring", feet, 80.0, 1.3, 0.0, 1.0, Color.WHITE, 0.0, 0.05, 1, 1.0, true)
+	var now := Time.get_ticks_msec()
+	if now - lvfx_ms < 500:
+		return
+	lvfx_ms = now
+	var gold := Color(1.0, 0.85, 0.35)
+	var rr = skills.rings
+	rr.add(feet, 16.0, 170.0, 0.45, gold, 7.0)
+	rr.add(feet, 10.0, 120.0, 0.5, Color(1.0, 1.0, 0.85), 3.0, 0.12)
+	rr.add(feet, 60.0, 8.0, 0.35, Color(1.0, 0.95, 0.6, 0.8), 4.0)  # 먼저 안으로 조였다가
+	for k in 9:
+		var x := randf_range(-46.0, 46.0)
+		var h := randf_range(90.0, 190.0)
+		var base := feet + Vector2(x, randf_range(-6.0, 6.0))
+		rr.add_line(base, base - Vector2(0.0, h), randf_range(0.35, 0.6), Color(1.0, randf_range(0.8, 0.95), 0.45, 0.85), randf_range(2.0, 4.0))
+	fx_play(true, [["fx_pick_flash", 2.2, gold]], ppos - Vector2(0, 20), 40.0)
 func _heal_fx() -> void:
 	fx_over.play("fx_heal", ppos - Vector2(0, 30), 80.0, 1.4, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
 ## 한 번만 재생하는 주인공 동작(atk, shoot, hurt, levelup, die). 사망 중에는 바꾸지 않는다.
@@ -3821,10 +3842,10 @@ func _on_level() -> void:
 		var d := int(floor(float(stats_now.get(k, 0.0)))) - int(floor(float(before.get(k, 0.0))))
 		if d > 0:
 			parts.append("%s +%d" % [tr(Data.STAT_NAMES[k]), d])
-	sfx.level_up()
+	sfx.skill("lvup", "levelup", -3.0, 700)  # 레벨 업 징글(Ovani), 연달아 오르면 0.7초에 한 번
 	_levelup_fx()
 	iframes = maxf(iframes, 0.3)
-	toast((TranslationServer.translate("레벨 %d!") % plevel) + ("  " + "  ".join(parts) if not parts.is_empty() else ""), Color(1.0, 0.9, 0.45))
+	ui.level_banner(plevel, "  ".join(parts))
 
 
 ## 떨어질 강화 하나를 고른다: {"kind": "tome"(직업 무기)|"charm"(패시브), "id"}. 더 올릴 것이 없으면 빈 사전.
@@ -4194,7 +4215,7 @@ func _simulate(dt: float) -> void:
 	if dbg_lv > 0 and time >= 1.0:
 		plevel = maxi(plevel, dbg_lv)
 		dbg_lv = 0
-		_recalc()
+		_on_level()  # 레벨 업 연출도 확인
 	if dbg_mid and time >= 3.0:
 		dbg_mid = false
 		var mt := Data.stage_mid(stage)

@@ -68,6 +68,8 @@ PICK = {
     "sfx_wt_soulchain": ("Steampunk/Crack Turn.wav", 0.6, 0.9, ""),
     "sfx_wt_urn": ("Magic/Necromantic Healing.wav", 0.8, 1.0, ""),
     "sfx_wt_doll": ("Horror/Pain Glitch.wav", 0.7, 1.0, ""),
+    # 판 중 레벨 업 징글 (예전 sfx_levelup 대신, main._on_level이 sfx.skill("lvup", "levelup")로 부른다)
+    "sfx_lvup": ("Jingles & Stingers/Level Up.wav", 2.0, 1.0, ""),
     # 기술 각성 여진
     "sfx_awk": ("Motions and Impacts/Whoosh Gong.wav", 1.0, 1.2, ""),
 }

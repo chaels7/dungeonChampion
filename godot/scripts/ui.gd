@@ -1073,6 +1073,64 @@ func set_loadout(bbcode: String) -> void:
 	loadout.text = bbcode
 
 
+## 레벨 업 글자: 화면 위쪽에 "LEVEL UP!"이 크게 튀어나왔다가 떠오르며 사라진다. 아래 줄에 새 레벨과 오른 능력치.
+var lv_banner: Control
+func level_banner(lv: int, stats: String) -> void:
+	if lv_banner and is_instance_valid(lv_banner):
+		lv_banner.queue_free()
+	var vs := get_viewport().get_visible_rect().size
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.size = Vector2(vs.x, 110)
+	root.position = Vector2(0, vs.y * 0.27)  # 알림(toast) 줄 아래
+	root.pivot_offset = Vector2(vs.x * 0.5, 40)
+	hud.add_child(root)
+	lv_banner = root
+	# 뒤 빛 띠
+	var band := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1.0, 0.8, 0.3, 0.0))
+	gr.set_color(1, Color(1.0, 0.8, 0.3, 0.0))
+	gr.add_point(0.5, Color(1.0, 0.85, 0.35, 1.0))
+	gt.gradient = gr
+	gt.width = 128
+	gt.height = 4
+	band.texture = gt
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.position = Vector2(vs.x * 0.5 - 260, 14)
+	band.size = Vector2(520, 50)
+	band.modulate.a = 0.0
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
+	var t := _label(tr("레벨 업!"), 40, root)
+	t.size = Vector2(vs.x, 60)
+	t.position = Vector2(0, 8)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	t.add_theme_color_override("font_outline_color", Color(0.35, 0.12, 0.02))
+	t.add_theme_constant_override("outline_size", 10)
+	var sub := _label(("Lv %d" % lv) + ("   " + stats if stats != "" else ""), 15, root)
+	sub.size = Vector2(vs.x, 30)
+	sub.position = Vector2(0, 70)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_color", Color(1.0, 0.96, 0.8))
+	sub.modulate.a = 0.0
+	root.scale = Vector2(1.7, 1.7)
+	root.modulate.a = 0.0
+	var tw := root.create_tween()
+	tw.tween_property(root, "modulate:a", 1.0, 0.1)
+	tw.parallel().tween_property(root, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(band, "modulate:a", 0.5, 0.12)
+	tw.tween_property(band, "modulate:a", 0.0, 0.6)
+	tw.parallel().tween_property(sub, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(0.7)
+	tw.tween_property(root, "position:y", root.position.y - 26.0, 0.45).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(root, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(root.queue_free)
+
+
 func toast(text: String, color: Color = Color.WHITE) -> void:
 	toast_label.text = text
 	toast_label.add_theme_color_override("font_color", color)
@@ -1112,7 +1170,17 @@ func set_joystick(active: bool, base: Vector2, knob: Vector2) -> void:
 
 # ---------- 오버레이 ----------
 ## menu_bg: 메뉴 화면은 메인과 같은 던전 배경(움직임 포함). 판 중 화면(일시정지, 레벨 업 등)은 false로 게임 위에 어둡게만 덮는다.
+## 같은 화면을 다시 그릴 때(menu_key가 같을 때) 목록 스크롤 위치를 지킨다. 화면이 key를 바꾸고 싶으면 _begin 전에 menu_key를 정한다
+var menu_key := ""
+var _last_key := ""
+
+
 func _begin(title: String, size: int, menu_bg: bool = true) -> VBoxContainer:
+	var key := menu_key if menu_key != "" else title
+	menu_key = ""
+	if key == _last_key and overlay.visible:
+		_keep_scroll.call_deferred(_scrolls(overlay).map(func(sc): return [sc.scroll_vertical, sc.scroll_horizontal]))
+	_last_key = key
 	for c in overlay.get_children():
 		c.queue_free()
 	cur_bg = null
@@ -1141,6 +1209,42 @@ func _begin(title: String, size: int, menu_bg: bool = true) -> VBoxContainer:
 	t.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
 	overlay.visible = true
 	return box
+
+
+func _scrolls(root: Node) -> Array:
+	var out: Array = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_front()
+		if n is ScrollContainer and not n.is_queued_for_deletion():
+			out.append(n)
+		for ch in n.get_children():
+			if not ch.is_queued_for_deletion():
+				stack.append(ch)
+	return out
+
+
+## 새로 그린 목록에 예전 스크롤 위치를 넣는다. 크기가 정해질 때(스크롤 막대 changed) 한 번 더 넣어 첫 프레임부터 그 자리다
+func _keep_scroll(vals: Array) -> void:
+	var cur := _scrolls(overlay)
+	for i in mini(vals.size(), cur.size()):
+		var sc: ScrollContainer = cur[i]
+		var v: int = vals[i][0]
+		var h: int = vals[i][1]
+		if v == 0 and h == 0:
+			continue
+		var apply := func():
+			if is_instance_valid(sc):
+				sc.scroll_vertical = v
+				sc.scroll_horizontal = h
+		apply.call()
+		sc.get_v_scroll_bar().changed.connect(apply, CONNECT_ONE_SHOT)
+		sc.get_h_scroll_bar().changed.connect(apply, CONNECT_ONE_SHOT)
+
+
+## 반복 트윈을 지금 시각에 맞춰 시작한다(화면을 다시 그려도 숨쉬기·빛이 처음부터 다시 시작하지 않는다)
+static func _sync_loop(tw: Tween, period: float) -> void:
+	tw.custom_step(fmod(Time.get_ticks_msec() / 1000.0, period))
 
 
 ## 메인 화면 그림: 파일이 있으면 배경(title_bg)을 깔고 글자 제목을 로고(title_logo)로 바꾼다
@@ -1420,12 +1524,34 @@ static func apply_button_theme(th: Theme) -> void:
 	th.set_constant("outline_size", "Button", 4)
 
 
-func _msg(box: Node, msg: String) -> void:
+## 안내 문구: 화면 맨 위 가운데에 떠 있는 띠(레이아웃 밖이라 문구가 생기거나 없어져도 화면이 밀리지 않는다). 2.4초 뒤 사라진다
+func _msg(_box: Node, msg: String) -> void:
 	if msg == "":
 		return
-	var m := _label(msg, 15, box)
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.04, 0.04, 0.92)
+	sb.border_color = Color(0.85, 0.45, 0.3, 0.9)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pc.offset_top = 6
+	var m := _label(msg, 15, pc)
 	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	m.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+	m.add_theme_color_override("font_color", Color(1.0, 0.7, 0.55))
+	overlay.add_child.call_deferred(pc)
+	# 2.4초 보인 뒤 서서히 사라진다(제목을 계속 가리지 않게)
+	pc.tree_entered.connect(func():
+		var tw := pc.create_tween()
+		tw.tween_interval(2.4)
+		tw.tween_property(pc, "modulate:a", 0.0, 0.5), CONNECT_ONE_SHOT)
 
 
 ## 메인 화면. info: {char_name, char_icon, char_color, spirit_name, spirit_color, gold, ach}
@@ -1484,6 +1610,7 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	var bt := hi.create_tween().set_loops()
 	bt.tween_property(hi, "scale", Vector2(1.0, 1.04), 1.1).set_trans(Tween.TRANS_SINE)
 	bt.tween_property(hi, "scale", Vector2(1.0, 1.0), 1.1).set_trans(Tween.TRANS_SINE)
+	_sync_loop(bt, 2.2)
 	var si := TextureRect.new()
 	var sicon: String = info.get("spirit_icon", "")
 	si.texture = _atlas_tex(sicon if sicon != "" else "fx_puff")
@@ -1540,6 +1667,7 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	var pt := sb.create_tween().set_loops()
 	pt.tween_property(sb, "modulate", Color(1.18, 1.1, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
 	pt.tween_property(sb, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
+	_sync_loop(pt, 1.8)
 	var hint := _label("이동: 화면 드래그 / WASD   공격: 자동   기술: Q E R   궁극기: Space", 12, box)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.45)
@@ -1629,6 +1757,7 @@ func _badge(b: Control) -> void:
 	var t := dot.create_tween().set_loops()
 	t.tween_property(dot, "modulate:a", 0.3, 0.5)
 	t.tween_property(dot, "modulate:a", 1.0, 0.5)
+	_sync_loop(t, 1.0)
 
 
 ## 직업 선택: 왼쪽 목록, 오른쪽 상세(정보 칸 + 기술 칸). rows: [{name, locked, sel, cost, icon, color, sub, detail, skills(BBCode)}]
@@ -2179,6 +2308,7 @@ func level_up(choices: Array, on_pick: Callable, title: String = "레벨 업!") 
 ## 상점. d: {gold, tab, tabs: [이름], greet: 상인 한마디, rows: [{key, icon, icon_color, name, color, desc, btn, disabled, hot}],
 ##   foot: [{key, text, disabled}], msg}. 진열 칸을 누르면 cb.row(key), 아래 단추는 cb.foot(key), 탭은 cb.tab(i), 뒤로 cb.back
 func store(d: Dictionary, cb: Dictionary) -> void:
+	menu_key = "store:%d:%s" % [int(d["tab"]), d.get("head", "").get_slice(" ", 0)]
 	var box := _begin(tr("상점"), 24)
 	box.add_theme_constant_override("separation", 5)
 	# 위: 상인 말풍선 + 골드
@@ -2932,7 +3062,8 @@ func _item_btn(parent: Node, kind: String, tier: int, corner: String, cb: Callab
 			gl.tree_entered.connect(func():
 				var tw := gl.create_tween().set_loops()
 				tw.tween_property(gl, "modulate:a", 1.0, 0.9)
-				tw.tween_property(gl, "modulate:a", 0.0, 0.9), CONNECT_ONE_SHOT)
+				tw.tween_property(gl, "modulate:a", 0.0, 0.9)
+				Ui._sync_loop(tw, 1.8), CONNECT_ONE_SHOT)
 	if corner != "":
 		var l := _label(corner, 15, b)
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3093,6 +3224,7 @@ class CapStrip:
 ##   items[{id, name, g, n, stats, size, icon, icon_color, color, equipped, type, sell}], forge[{g, n}], sell_hot}
 ## cb: prev_cls, next_cls, select(id), equip(id), sell(id), combine(g), fuse, shop, back
 func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
+	menu_key = "weapons:" + String(d["cls_name"])
 	var box := _begin(tr("무기고"), 24)
 	box.add_theme_constant_override("separation", 5)
 	var top := HBoxContainer.new()
@@ -3520,10 +3652,17 @@ class MenuBg extends Control:
 	var main := false
 	var t := 0.0
 	var parts: Array = []   # [x, y, vx, vy, 수명, 크기, 종류(0 불씨, 1 먼지)]
+	## 메뉴를 다시 그려도(무기 칸 누르기 등) 배경 움직임과 불씨가 처음부터 다시 시작하지 않게 이어 쓴다
+	static var clock := -1.0
+	static var shared_parts: Array = []
 	func _ready() -> void:
-		t = randf() * 30.0
-		for i in 46:
-			parts.append(_spawn(true))
+		if clock < 0.0:
+			clock = randf() * 30.0
+		t = clock
+		if shared_parts.is_empty():
+			for i in 46:
+				shared_parts.append(_spawn(true))
+		parts = shared_parts
 	func _spawn(any_y: bool) -> Array:
 		var ember := randf() < 0.6
 		var sz := get_viewport_rect().size
@@ -3534,6 +3673,7 @@ class MenuBg extends Control:
 		return [x, y, randf_range(4, 12), -randf_range(2, 7), randf_range(8, 16), randf_range(0.8, 1.6), 1]
 	func _process(dt: float) -> void:
 		t += dt
+		clock = t
 		var sz := size
 		for p in parts:
 			p[0] += (p[2] + sin(t * 1.3 + p[1] * 0.02) * 6.0) * dt
@@ -3591,10 +3731,14 @@ class MenuBg extends Control:
 ## 융합 연출: 재료가 원을 그리며 빨려 들어가고(점점 빨라지는 틱 소리 + 차오르는 소리), 번쩍인 뒤 결과가 나온다.
 ## 결과 색: 너프 빨강, 비슷 흰색, 상승 초록, 유니크 분홍(빛줄기). 결과가 나온 뒤 누르면 닫힌다.
 class FuseAnim extends Control:
+	## 융합 연출 (2026-12-09 화려하게): 차오르기(마법진 3겹 + 룬, 재료가 꼬리를 끌며 빨려 들고 빛줄기·번개, 마지막에 안으로 응축)
+	## → 공개(섬광, 충격파 3겹, 등급별: 상승 빛기둥과 별, 유니크 무지개 빛살·연속 폭죽·두 번째 섬광, 너프 금 간 결과와 회색 연기)
+	## → 결과 카드(색 테두리, 이름, 효과)
 	const CHARGE := 2.3
+	const IMPLODE := 0.22
 	var ui_ref
-	var picks: Array = []        # [{icon, icon_color, color}]
-	var res: Dictionary = {}     # {icon, icon_color, color, name}
+	var picks: Array = []        # [{icon, icon_color, color, name}]
+	var res: Dictionary = {}     # {icon, icon_color, color, name, desc}
 	var kind := "similar"
 	var msg := ""
 	var snd: Callable            # snd(key, alt, vol_db, pitch)
@@ -3603,8 +3747,11 @@ class FuseAnim extends Control:
 	var next_tick := 0.0
 	var ticks := 0
 	var revealed := false
-	var sparks: Array = []       # [pos, vel, life, col]
-	var shown_label := false
+	var sparks: Array = []       # [pos, vel, life, col, 크기, 모양(0 점, 1 별, 2 연기), 중력]
+	var bolts: Array = []        # 번개 선 [PackedVector2Array, life, col]
+	var bursts_left: Array = []  # 유니크 연속 폭죽 시각
+	var cracks: Array = []       # 너프 금 [PackedVector2Array]
+	var shake := 0.0
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		process_mode = Node.PROCESS_MODE_ALWAYS
@@ -3615,32 +3762,78 @@ class FuseAnim extends Control:
 			"up": return Color(0.45, 1.0, 0.5)
 			"nerf": return Color(1.0, 0.35, 0.3)
 		return Color(0.85, 0.9, 1.0)
+	func _center() -> Vector2:
+		return size * 0.5 + Vector2(0, -40)
+	func _spark(p: Vector2, v: Vector2, life: float, col: Color, sz: float = 2.5, shape: int = 0, grav: float = 0.0) -> void:
+		if sparks.size() < 420:
+			sparks.append([p, v, life, col, sz, shape, grav])
+	func _burst(c: Vector2, n: int, col: Color, spd: float, star: bool) -> void:
+		for i in n:
+			var a := randf() * TAU
+			var cc := col.lerp(Color.WHITE, randf() * 0.5)
+			if kind == "unique":
+				cc = Color.from_hsv(randf(), 0.55, 1.0)
+			_spark(c, Vector2.from_angle(a) * randf_range(spd * 0.3, spd), randf_range(0.7, 1.6), cc,
+				randf_range(2.0, 4.5), 1 if star and randf() < 0.5 else 0, 260.0 if star else 0.0)
+	func _bolt(a: Vector2, b: Vector2, col: Color) -> void:
+		var pts := PackedVector2Array([a])
+		var n := 7
+		for i in range(1, n):
+			var q := a.lerp(b, float(i) / n)
+			pts.append(q + (b - a).orthogonal().normalized() * randf_range(-14.0, 14.0))
+		pts.append(b)
+		bolts.append([pts, 0.12, col])
 	func _process(dt: float) -> void:
 		t += dt
-		var c := size * 0.5 + Vector2(0, -30)
+		var c := _center()
+		var k := clampf(t / CHARGE, 0.0, 1.0)
 		if not revealed:
 			# 틱 간격이 점점 짧아지고 음이 올라간다
 			if t >= next_tick and t < CHARGE - 0.1:
-				var k := t / CHARGE
 				snd.call("fuse_tick", "xp", -8.0, 0.8 + k * 1.1)
 				ticks += 1
 				next_tick = t + lerpf(0.32, 0.05, k)
-			# 가운데로 모이는 불티
-			if randf() < 0.7:
+			# 가운데로 모이는 불티 (점점 많이)
+			for j in (1 if k < 0.5 else 2):
 				var a := randf() * TAU
-				var r := randf_range(160.0, 260.0)
-				sparks.append([c + Vector2.from_angle(a) * r, -Vector2.from_angle(a) * randf_range(140.0, 260.0), 0.9, Color(1.0, 0.85, 0.5)])
+				var r := randf_range(170.0, 300.0)
+				_spark(c + Vector2.from_angle(a) * r, -Vector2.from_angle(a) * randf_range(160.0, 300.0) * (1.0 + k), 0.85,
+					Color(1.0, 0.85, 0.5).lerp(Color(0.75, 0.6, 1.0), randf()), randf_range(1.5, 3.0))
+			# 번개: 재료 → 가운데, 가운데 둘레
+			if k > 0.35 and randf() < 0.25 + 0.5 * k:
+				var a2 := randf() * TAU
+				_bolt(c + Vector2.from_angle(a2) * randf_range(30.0, 90.0) * (1.2 - k), c + Vector2.from_angle(a2 + randf_range(-1.0, 1.0)) * randf_range(60.0, 140.0) * (1.2 - k), Color(0.85, 0.8, 1.0))
+			shake = 7.0 * k * k
 			if t >= CHARGE:
 				_reveal(c)
+		else:
+			var rt := t - CHARGE
+			# 유니크: 연속 폭죽 + 두 번째 섬광
+			while not bursts_left.is_empty() and rt >= float(bursts_left[0]):
+				bursts_left.pop_front()
+				var p := c + Vector2(randf_range(-220.0, 220.0), randf_range(-150.0, 40.0))
+				_burst(p, 40, _kcol(), 320.0, true)
+				snd.call("fuse_tick", "xp", -6.0, 1.6 + randf() * 0.4)
+			# 상승·유니크: 위에서 별가루가 내린다
+			if (kind == "up" or kind == "unique") and rt < 3.0 and randf() < (0.6 if kind == "unique" else 0.35):
+				var col := _kcol() if kind == "up" else Color.from_hsv(randf(), 0.5, 1.0)
+				_spark(Vector2(randf() * size.x, -10.0), Vector2(randf_range(-20.0, 20.0), randf_range(60.0, 140.0)), 4.0, col, randf_range(2.0, 3.5), 1, 30.0)
+			# 너프: 회색 연기가 피어오른다
+			if kind == "nerf" and rt < 1.6 and randf() < 0.6:
+				_spark(c + Vector2(randf_range(-50.0, 50.0), randf_range(-10.0, 40.0)), Vector2(randf_range(-15.0, 15.0), randf_range(-60.0, -30.0)),
+					randf_range(1.0, 1.8), Color(0.5, 0.48, 0.5), randf_range(10.0, 18.0), 2, 0.0)
+			shake = maxf(0.0, shake - dt * (18.0 if kind == "unique" else 30.0))
 		for sp in sparks:
+			sp[1].y += float(sp[6]) * dt
 			sp[0] += sp[1] * dt
 			sp[2] -= dt
-			if revealed:
-				sp[1] *= 0.96
+			if revealed and int(sp[5]) != 2:
+				sp[1] *= 0.975
 		sparks = sparks.filter(func(sp): return sp[2] > 0.0)
-		# 차오를 때 흔들림
-		var k2 := clampf(t / CHARGE, 0.0, 1.0)
-		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (6.0 * k2 * k2 if not revealed else maxf(0.0, 8.0 - (t - CHARGE) * 30.0))
+		for b in bolts:
+			b[1] -= dt
+		bolts = bolts.filter(func(b): return b[1] > 0.0)
+		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake
 		queue_redraw()
 	func _reveal(c: Vector2) -> void:
 		revealed = true
@@ -3648,14 +3841,33 @@ class FuseAnim extends Control:
 		var alt: String = {"nerf": "dark", "similar": "chest", "up": "evolve", "unique": "evolve"}.get(kind, "chest")
 		snd.call(key, alt, -2.0, 1.0)
 		var col := _kcol()
-		var n := 70 if kind == "unique" else (45 if kind == "up" else 25)
-		for i in n:
-			var a := randf() * TAU
-			sparks.append([c, Vector2.from_angle(a) * randf_range(120.0, 420.0), randf_range(0.6, 1.4), col.lerp(Color.WHITE, randf() * 0.5)])
+		match kind:
+			"unique":
+				_burst(c, 110, col, 520.0, true)
+				bursts_left = [0.45, 0.75, 1.05, 1.4, 1.8]
+				shake = 16.0
+			"up":
+				_burst(c, 70, col, 440.0, true)
+				shake = 11.0
+			"nerf":
+				_burst(c, 18, Color(0.6, 0.55, 0.55), 220.0, false)
+				shake = 9.0
+				for i in 5:
+					var a := randf() * TAU
+					var pts := PackedVector2Array([c])
+					var p := c
+					for j in 4:
+						p += Vector2.from_angle(a + randf_range(-0.5, 0.5)) * randf_range(12.0, 22.0)
+						pts.append(p)
+					cracks.append(pts)
+			_:
+				_burst(c, 36, col, 340.0, false)
+				shake = 8.0
+		# 결과 카드 글자
 		var v := VBoxContainer.new()
 		v.set_anchors_preset(Control.PRESET_FULL_RECT)
 		v.alignment = BoxContainer.ALIGNMENT_END
-		v.add_theme_constant_override("separation", 6)
+		v.add_theme_constant_override("separation", 4)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(v)
 		var nl: Label = ui_ref._label(msg, 24, v)
@@ -3663,14 +3875,24 @@ class FuseAnim extends Control:
 		nl.add_theme_color_override("font_color", col.lightened(0.2))
 		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		nl.add_theme_constant_override("outline_size", 8)
+		var ds: String = res.get("desc", "")
+		if ds != "":
+			var dl: Label = ui_ref._label(ds, 12, v)
+			dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			dl.custom_minimum_size = Vector2(620, 0)
+			dl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			dl.max_lines_visible = 3
+			dl.modulate = Color(1, 1, 1, 0.85)
 		var tl: Label = ui_ref._label(tr("누르면 계속"), 14, v)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tl.modulate = Color(1, 1, 1, 0.6)
 		var pad := Control.new()
-		pad.custom_minimum_size = Vector2(0, 40)
+		pad.custom_minimum_size = Vector2(0, 26)
 		v.add_child(pad)
 		v.modulate.a = 0.0
-		create_tween().tween_property(v, "modulate:a", 1.0, 0.3).set_delay(0.25)
+		v.scale = Vector2(1, 1)
+		create_tween().tween_property(v, "modulate:a", 1.0, 0.3).set_delay(0.3)
 	func _gui_input(ev: InputEvent) -> void:
 		var press: bool = (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed)
 		if press and revealed and t > CHARGE + 0.5:
@@ -3697,67 +3919,154 @@ class FuseAnim extends Control:
 		var sc := sz / maxf(reg.size.x, reg.size.y)
 		var ds := reg.size * sc
 		draw_texture_rect_region(ui_ref.atlas.texture, Rect2(pos - ds * 0.5, ds), reg, col)
+	func _star(p: Vector2, r: float, col: Color, rot: float) -> void:
+		var pts := PackedVector2Array()
+		for i in 8:
+			var a := rot + TAU * i / 8.0
+			pts.append(p + Vector2.from_angle(a) * (r if i % 2 == 0 else r * 0.35))
+		draw_colored_polygon(pts, col)
+	func _ring_marks(c: Vector2, r: float, n: int, rot: float, col: Color, s: float) -> void:
+		for q in n:
+			var a := rot + TAU * q / n
+			var p := c + Vector2.from_angle(a) * r
+			var d := Vector2.from_angle(a)
+			var o := d.orthogonal()
+			draw_colored_polygon(PackedVector2Array([p + d * s, p + o * s * 0.6, p - d * s, p - o * s * 0.6]), col)
 	func _draw() -> void:
 		var sz := size
-		var c := sz * 0.5 + Vector2(0, -30)
+		var c := _center()
 		var k := clampf(t / CHARGE, 0.0, 1.0)
-		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.02, 0.01, 0.04, 0.55 + 0.3 * minf(t * 3.0, 1.0)))
-		# 마법진: 두 겹 고리가 반대로 돈다
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.02, 0.01, 0.04, 0.6 + 0.3 * minf(t * 3.0, 1.0)))
 		var rc := Color(0.7, 0.55, 1.0) if not revealed else _kcol()
-		for ring in 2:
-			var rr := 150.0 - ring * 40.0
-			var rot := t * (1.5 + k * 6.0) * (1.0 if ring == 0 else -1.0)
-			draw_arc(c, rr, 0.0, TAU, 64, Color(rc.r, rc.g, rc.b, 0.35 + 0.3 * k), 2.0)
-			for q in 6:
-				var a := rot + TAU * q / 6.0
-				draw_circle(c + Vector2.from_angle(a) * rr, 3.0 + 2.0 * k, Color(rc.r, rc.g, rc.b, 0.8))
-		# 가운데 빛이 커진다
+		var rt := t - CHARGE
+		# 가장자리 어둠이 숨 쉰다
+		var vig := 0.25 + 0.25 * k + 0.08 * sin(t * 8.0) * k
+		for e in 6:
+			var w := 30.0 + e * 22.0
+			draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, vig * 0.18), false, w)
+		# 마법진: 세 겹 고리 + 룬 + 안쪽 육망성 (공개 뒤에는 결과 색으로 천천히 퍼진다)
+		var grow := 1.0 if not revealed else 1.0 + minf(rt, 1.5) * 0.25
+		var fade := 1.0 if not revealed else maxf(0.25, 1.0 - rt * 0.5)
+		for ring in 3:
+			var rr := (190.0 - ring * 45.0) * grow
+			var dir := 1.0 if ring % 2 == 0 else -1.0
+			var rot := t * (1.2 + k * 6.0) * dir
+			var a0 := (0.3 + 0.35 * k) * fade
+			draw_arc(c, rr, 0.0, TAU, 72, Color(rc.r, rc.g, rc.b, a0), 2.0 + k)
+			draw_arc(c, rr - 7.0, 0.0, TAU, 72, Color(rc.r, rc.g, rc.b, a0 * 0.5), 1.0)
+			_ring_marks(c, rr - 3.5, 8 + ring * 4, rot, Color(rc.r, rc.g, rc.b, 0.75 * fade), 4.0 + 2.0 * k)
+		var hr := 95.0 * grow
+		var hrot := -t * (0.8 + k * 3.0)
+		for tri in 2:
+			var pts := PackedVector2Array()
+			for i in 4:
+				pts.append(c + Vector2.from_angle(hrot + tri * PI / 3.0 + TAU * i / 3.0) * hr)
+			draw_polyline(pts, Color(rc.r, rc.g, rc.b, (0.25 + 0.4 * k) * fade), 2.0)
+		# 가운데 빛
 		var glow := 20.0 + 70.0 * k * k
 		if revealed:
-			glow = 90.0 + 10.0 * sin(t * 6.0)
-		for g in 4:
-			draw_circle(c, glow * (1.0 - g * 0.2), Color(rc.r, rc.g, rc.b, 0.08 + 0.05 * g))
+			glow = 95.0 + 12.0 * sin(t * 6.0)
+		elif t > CHARGE - IMPLODE:
+			glow *= (CHARGE - t) / IMPLODE  # 마지막에 안으로 응축
+		for g in 5:
+			draw_circle(c, glow * (1.0 - g * 0.17), Color(rc.r, rc.g, rc.b, 0.06 + 0.05 * g))
 		if not revealed:
-			# 재료: 원을 돌며 점점 빨라지고 가운데로 빨려 든다
+			# 재료: 원을 돌며 빨라지고 꼬리를 끌며 가운데로 빨려 든다. 재료에서 가운데로 빛줄기
 			var n := picks.size()
-			var spin := t * 2.0 + k * k * 14.0
-			var rad := lerpf(170.0, 0.0, k * k)
 			var appear := clampf(t / 0.35, 0.0, 1.0)
 			for i in n:
 				var pk: Dictionary = picks[i]
-				var a := spin + TAU * i / maxf(n, 1)
-				var p := c + Vector2.from_angle(a) * rad * appear
-				var isz := lerpf(64.0, 26.0, k) * appear
 				var bc: Color = pk.get("color", Color.WHITE)
-				draw_circle(p, isz * 0.62, Color(bc.r, bc.g, bc.b, 0.25))
-				_icon(pk.get("icon", ""), p, isz, pk.get("icon_color", Color.WHITE))
-			# 물음표가 깜박인다
-			if k > 0.3:
+				for tr_ in range(5, -1, -1):
+					var tt := maxf(0.0, t - tr_ * 0.03)
+					var kk := clampf(tt / CHARGE, 0.0, 1.0)
+					var a := tt * 2.0 + kk * kk * 14.0 + TAU * i / maxf(n, 1)
+					var p := c + Vector2.from_angle(a) * lerpf(180.0, 0.0, kk * kk) * appear
+					if tr_ > 0:
+						draw_circle(p, (lerpf(26.0, 10.0, kk)) * (1.0 - tr_ * 0.15), Color(bc.r, bc.g, bc.b, 0.12 * (1.0 - tr_ * 0.15) * (0.4 + k)))
+					else:
+						var isz := lerpf(64.0, 22.0, kk) * appear
+						if k > 0.2:
+							draw_line(p, c, Color(bc.r, bc.g, bc.b, 0.35 * k), 2.0 + 4.0 * k)
+						draw_circle(p, isz * 0.66, Color(bc.r, bc.g, bc.b, 0.28))
+						draw_arc(p, isz * 0.66, 0.0, TAU, 24, Color(bc.r, bc.g, bc.b, 0.7), 2.0)
+						_icon(pk.get("icon", ""), p, isz, pk.get("icon_color", Color.WHITE))
+			if k > 0.3 and t < CHARGE - IMPLODE:
 				var qa := 0.4 + 0.4 * sin(t * 18.0)
 				draw_string(ThemeDB.fallback_font, c + Vector2(-12, 14), "?", HORIZONTAL_ALIGNMENT_CENTER, -1, 40, Color(1, 1, 1, qa * k))
 		else:
-			var rt := t - CHARGE
-			# 섬광
+			# 섬광 (유니크는 0.5초에 한 번 더)
 			if rt < 0.35:
 				draw_rect(Rect2(Vector2.ZERO, sz), Color(1, 1, 1, 0.9 * (1.0 - rt / 0.35)))
+			if kind == "unique" and rt > 0.5 and rt < 0.75:
+				var fc := Color.from_hsv(fmod(t, 1.0), 0.4, 1.0)
+				draw_rect(Rect2(Vector2.ZERO, sz), Color(fc.r, fc.g, fc.b, 0.45 * (1.0 - (rt - 0.5) / 0.25)))
+			if kind == "nerf" and rt < 0.6:
+				draw_rect(Rect2(Vector2.ZERO, sz), Color(0.6, 0.0, 0.0, 0.35 * (1.0 - rt / 0.6)))
+			# 충격파 세 겹
+			for w in 3:
+				var wt := rt - w * 0.12
+				if wt > 0.0 and wt < 0.7:
+					var wr := 40.0 + wt * 900.0
+					draw_arc(c, wr, 0.0, TAU, 96, Color(rc.r, rc.g, rc.b, 0.7 * (1.0 - wt / 0.7)), 10.0 * (1.0 - wt / 0.7) + 1.0)
 			var pop := minf(rt / 0.25, 1.0)
 			var s := (1.0 - pow(1.0 - pop, 3.0)) * (1.0 + 0.25 * maxf(0.0, 1.0 - rt * 3.0))
 			var bob := sin(t * 2.5) * 4.0
+			var ic := c + Vector2(0, bob)
 			if kind == "unique" or kind == "up":
 				var kc := _kcol()
+				# 빛기둥
+				var pw := (90.0 if kind == "unique" else 60.0) * pop * (1.0 + 0.08 * sin(t * 9.0))
+				for q in 4:
+					var ww := pw * (1.0 - q * 0.22)
+					draw_rect(Rect2(c.x - ww * 0.5, 0.0, ww, c.y + 40.0), Color(kc.r, kc.g, kc.b, 0.07 + 0.03 * q))
+				# 빛살
 				var rr := maxf(sz.x, sz.y)
-				var nr := 16 if kind == "unique" else 10
+				var nr := 18 if kind == "unique" else 10
 				for q in nr:
 					var a := t * 0.6 + TAU * q / nr
-					var w := 0.07
-					draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - w) * rr, c + Vector2.from_angle(a + w) * rr]),
-						Color(kc.r, kc.g, kc.b, (0.16 if q % 2 == 0 else 0.08) * pop))
+					var w2 := 0.07
+					var rcol := Color.from_hsv(fmod(float(q) / nr + t * 0.2, 1.0), 0.55, 1.0) if kind == "unique" else kc
+					draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - w2) * rr, c + Vector2.from_angle(a + w2) * rr]),
+						Color(rcol.r, rcol.g, rcol.b, (0.18 if q % 2 == 0 else 0.09) * pop))
+			# 결과 카드: 색 테두리 판
 			var bc2: Color = res.get("color", Color.WHITE)
-			draw_circle(c + Vector2(0, bob), 70.0 * s, Color(bc2.r, bc2.g, bc2.b, 0.22))
-			_icon(res.get("icon", ""), c + Vector2(0, bob), 130.0 * s, res.get("icon_color", Color.WHITE))
+			var cs := 150.0 * s
+			var card := Rect2(ic - Vector2(cs, cs) * 0.5, Vector2(cs, cs))
+			if cs > 4.0:
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = Color(0.08, 0.05, 0.1, 0.9)
+				sb.border_color = bc2
+				sb.set_border_width_all(4)
+				sb.set_corner_radius_all(14)
+				sb.shadow_color = Color(bc2.r, bc2.g, bc2.b, 0.6)
+				sb.shadow_size = int(14.0 + 6.0 * sin(t * 4.0))
+				draw_style_box(sb, card)
+			_icon(res.get("icon", ""), ic, 120.0 * s, res.get("icon_color", Color.WHITE) * (Color(0.75, 0.72, 0.75) if kind == "nerf" else Color.WHITE))
+			# 반짝이는 빛 줄이 카드 위를 지나간다
+			if kind != "nerf" and cs > 20.0:
+				var sx := fmod(rt * 0.8, 1.6) - 0.3
+				if sx > 0.0 and sx < 1.0:
+					var x := card.position.x + card.size.x * sx
+					draw_line(Vector2(x - 18.0, card.position.y + 6.0), Vector2(x + 18.0, card.end.y - 6.0), Color(1, 1, 1, 0.35), 8.0)
+			# 너프: 금
+			for cr in cracks:
+				draw_polyline(cr, Color(0.1, 0.05, 0.05, 0.9 * pop), 3.0)
+				draw_polyline(cr, Color(1.0, 0.5, 0.4, 0.5 * pop), 1.0)
+		for b in bolts:
+			var bcol: Color = b[2]
+			draw_polyline(b[0], Color(bcol.r, bcol.g, bcol.b, 0.4), 5.0)
+			draw_polyline(b[0], Color(1, 1, 1, 0.9), 1.5)
 		for sp in sparks:
 			var col: Color = sp[3]
-			draw_circle(sp[0], 2.5, Color(col.r, col.g, col.b, clampf(sp[2], 0.0, 1.0)))
+			var al := clampf(sp[2], 0.0, 1.0)
+			match int(sp[5]):
+				1:
+					_star(sp[0], float(sp[4]) * 1.6, Color(col.r, col.g, col.b, al), t * 3.0 + float(sp[4]))
+				2:
+					draw_circle(sp[0], float(sp[4]) * (1.6 - al * 0.6), Color(col.r, col.g, col.b, al * 0.25))
+				_:
+					draw_circle(sp[0], float(sp[4]), Color(col.r, col.g, col.b, al))
 
 
 class EpicRays extends Control:
