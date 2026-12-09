@@ -19,6 +19,21 @@ const ZONE_CAP := 24
 ## 사령술사가 부를 수 있는 몬스터 수 한도
 const SUMMON_CAP_LEFT := 300
 
+## 쏘는 몬스터 (임프, 해골 궁수, 어인, 서큐버스, 독두꺼비, 독거미, 얼음 정령, 불도마뱀, 악마 마법사)
+const SHOOTERS := [4, 7, 8, 9, 21, 22, 23, 25, 28]
+## 쏘는 몬스터 쿨타임 배율 (너무 많이 쏜다는 피드백, 2026-12-09)
+const SHOOT_CD := 1.5
+## 몬스터 전체가 1초에 쏠 수 있는 횟수: 처음 SHOT_RATE_START에서 SHOT_RATE_RAMP초에 걸쳐 SHOT_RATE_END로, 장마다 ×(1 + 0.15 × (장-1))
+const SHOT_RATE_START := 0.7
+const SHOT_RATE_END := 2.2
+const SHOT_RATE_RAMP := 600.0
+## 모아 둘 수 있는 횟수 (한꺼번에 쏘는 양)
+const SHOT_BURST := 3.0
+## 몬스터 탄환이 화면에 이만큼 있으면 더 쏘지 않는다
+const SHOT_LIVE_CAP := 30
+## 예산이 없어서 못 쏜 몬스터는 이만큼 뒤에 다시 본다
+const SHOT_RETRY := 0.6
+
 ## [쿨타임(초), 사거리] — 0이면 행동 없음
 const ACT := {
 	2: [2.6, 260.0],  # 박쥐: 파고들기
@@ -49,6 +64,8 @@ var extra_shot := 0
 var split_p := 0.0
 var blast_p := 0.0
 var zones_made := 0
+## 지금 쏠 수 있는 횟수 (초마다 차오른다)
+var shot_budget := 1.0
 
 
 func _init(game) -> void:
@@ -65,9 +82,16 @@ func setup(stage: int) -> void:
 	split_p = float(trt.get("split", 0.0))
 	blast_p = float(trt.get("blast", 0.0))
 	cur = 0
+	shot_budget = 1.0
 
 
-func update(_dt: float) -> void:
+func shot_rate() -> float:
+	var k := clampf(float(g.time) / SHOT_RATE_RAMP, 0.0, 1.0)
+	return lerpf(SHOT_RATE_START, SHOT_RATE_END, k) * (1.0 + 0.15 * (chapter - 1))
+
+
+func update(dt: float) -> void:
+	shot_budget = minf(shot_budget + shot_rate() * dt, SHOT_BURST)
 	var m: Monsters = g.monsters
 	var n := m.n
 	if n == 0:
@@ -93,7 +117,13 @@ func update(_dt: float) -> void:
 		if d2 > rng * rng:
 			continue
 		var el := m.elite[i] == 1
-		var cdv: float = float(a[0]) * cd_mult * randf_range(0.8, 1.25) * (0.7 if el else 1.0)
+		var shooter := SHOOTERS.has(t)
+		if shooter:
+			if shot_budget < 1.0 or g.eshots.n >= SHOT_LIVE_CAP:
+				m.act_at[i] = now + SHOT_RETRY * randf_range(0.7, 1.4)
+				continue
+			shot_budget -= 1.0
+		var cdv: float = float(a[0]) * (SHOOT_CD if shooter else 1.0) * cd_mult * randf_range(0.8, 1.25) * (0.7 if el else 1.0)
 		m.act_at[i] = now + cdv
 		_act(t, i, d, el)
 

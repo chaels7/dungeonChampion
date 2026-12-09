@@ -21,13 +21,19 @@ class RingNode:
 	var circles: Array = []  # 이번 프레임에만 그리는 원 [p, r, col, w]
 
 	var segs: Array = []  # 이번 프레임에만 그리는 선 [a, b, col, w]
+	var ells: Array = []  # 이번 프레임에만 그리는 납작한 타원 [p, rx, ry, col, w] (발밑 표시)
+	static var _unit := PackedVector2Array()
+
+	func ellipse(p: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
+		if ells.size() < 64:
+			ells.append([p, rx, ry, col, w])
 
 	func circle(p: Vector2, r: float, col: Color, w: float) -> void:
 		if circles.size() < 160:
 			circles.append([p, r, col, w])
 
 	func seg(a: Vector2, b: Vector2, col: Color, w: float) -> void:
-		if segs.size() < 32:
+		if segs.size() < 96:
 			segs.append([a, b, col, w])
 
 	func add_line(a: Vector2, b: Vector2, dur: float, col: Color, w: float) -> void:
@@ -62,6 +68,18 @@ class RingNode:
 		for sg in segs:
 			draw_line(sg[0], sg[1], sg[2], sg[3])
 		segs.clear()
+		if not ells.is_empty():
+			if _unit.is_empty():
+				for i in 21:
+					_unit.append(Vector2.from_angle(float(i) / 20.0 * TAU))
+			var pts := PackedVector2Array()
+			pts.resize(_unit.size())
+			for e in ells:
+				var c: Vector2 = e[0]
+				for i in _unit.size():
+					pts[i] = c + Vector2(_unit[i].x * e[1], _unit[i].y * e[2])
+				draw_polyline(pts, e[3], e[4])
+			ells.clear()
 		for l in lines:
 			var k: float = l["t"] / l["dur"]
 			var c: Color = l["col"]
@@ -1020,6 +1038,7 @@ func render() -> void:
 	g.actives.draw(self)
 	g.relics.draw(self)
 	g.loot.draw(self)
+	g.events.draw(self)
 	g.draw_magnet(self)
 	g.boss.draw(self)
 	for pair in [[ground, 0], [ground_c, 1], [air, 2], [air_c, 3]]:

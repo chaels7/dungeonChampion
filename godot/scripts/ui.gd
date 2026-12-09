@@ -42,8 +42,9 @@ var hud: Control
 var xp_bar: XpFlask
 var lvl_flash: ColorRect
 var lvl_flash_ms := -10000
-var hp_fill: ColorRect
+var hp_bar: HpBar
 var hp_label: Label
+var hp_ms := 0
 var lvl_label: Label
 var time_label: Label
 var kills_label: Label
@@ -51,6 +52,8 @@ var dbg_label: Label
 var overlay: Control
 var fade_rect: ColorRect
 var hurt_rect: ColorRect   # 피격 붉은 가장자리(main.hurt_fx)
+var low_layer: CanvasLayer  # 저체력 화면 전체 효과(게임 화면만, HUD 아래)
+var low_rect: ColorRect
 var banner: Label
 var banner_sub: Label
 var cur_bg: Control   # 지금 메뉴 배경(MenuBg)
@@ -108,6 +111,86 @@ const SK_OFF: Array[Vector2] = [Vector2(-130, 8), Vector2(-98, -94), Vector2(6, 
 
 
 ## 경험치 물약병 (오른쪽 위 레벨 자리). 경험치만큼 물약이 차오르고(물결, 거품), 가득 차면 번쩍이며 레벨 숫자가 커졌다 돌아온다
+## 체력바 (2026-12-09 "체력이 잘 안 보인다"): 하트, 체력에 따라 초록→노랑→빨강, 방금 잃은 체력은 밝은 띠로 남았다가 줄어든다,
+## 10% 눈금, 위쪽 광택, 두꺼운 테두리. 35% 아래면 깜빡이고 하트가 뛴다.
+class HpBar extends Control:
+	var ratio := 1.0
+	var trail := 1.0      # 방금 잃은 체력 띠 (천천히 ratio로 내려온다)
+	var trail_hold := 0.0
+	var heal_t := 0.0     # 회복하면 잠깐 초록빛
+	var pulse := 0.0
+	const HEART := 30.0
+
+	static func hp_color(r: float) -> Color:
+		if r > 0.6:
+			return Color(0.32, 0.86, 0.36).lerp(Color(0.95, 0.85, 0.25), clampf((0.85 - r) / 0.25, 0.0, 1.0))
+		if r > 0.3:
+			return Color(0.95, 0.85, 0.25).lerp(Color(1.0, 0.5, 0.18), (0.6 - r) / 0.3)
+		return Color(1.0, 0.5, 0.18).lerp(Color(0.95, 0.12, 0.12), clampf((0.3 - r) / 0.2, 0.0, 1.0))
+
+	func set_hp(r: float, dt: float) -> void:
+		if r < ratio - 0.0001:
+			trail = maxf(trail, ratio)
+			trail_hold = 0.45
+		elif r > ratio + 0.0001:
+			heal_t = 0.4
+		ratio = r
+		if trail_hold > 0.0:
+			trail_hold -= dt
+		else:
+			trail = maxf(ratio, trail - dt * 0.6)
+		heal_t = maxf(0.0, heal_t - dt)
+		pulse += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var hx := HEART + 4.0
+		var w := size.x - hx
+		var h := size.y
+		var bx := hx
+		# 테두리(검정 + 금빛 안선)와 바탕
+		draw_rect(Rect2(bx - 3, -3, w + 6, h + 6), Color(0.02, 0.01, 0.03, 0.95))
+		draw_rect(Rect2(bx - 1, -1, w + 2, h + 2), Color(0.85, 0.7, 0.4), false, 2.0)
+		draw_rect(Rect2(bx, 0, w, h), Color(0.16, 0.05, 0.07))
+		var low := ratio < 0.35 and ratio > 0.0
+		var col := hp_color(ratio)
+		if low:
+			var bl := 0.5 + 0.5 * sin(pulse * (8.0 + 10.0 * (1.0 - ratio / 0.35)))
+			col = col.lerp(Color(1.0, 0.85, 0.8), bl * 0.6)
+		if heal_t > 0.0:
+			col = col.lerp(Color(0.6, 1.0, 0.6), heal_t / 0.4 * 0.6)
+		# 잃은 체력 띠
+		if trail > ratio:
+			draw_rect(Rect2(bx + w * ratio, 0, w * (trail - ratio), h), Color(1.0, 0.95, 0.75, 0.9))
+		draw_rect(Rect2(bx, 0, w * ratio, h), col)
+		# 광택(위)과 그늘(아래)
+		draw_rect(Rect2(bx, 1, w * ratio, h * 0.3), Color(1, 1, 1, 0.28))
+		draw_rect(Rect2(bx, h * 0.75, w * ratio, h * 0.25), Color(0, 0, 0, 0.22))
+		# 10% 눈금
+		for k in range(1, 10):
+			var x := bx + w * k / 10.0
+			draw_line(Vector2(x, h * (0.55 if k != 5 else 0.3)), Vector2(x, h), Color(0, 0, 0, 0.45), 1.5)
+		# 하트 (낮을수록 크게 뛴다)
+		var beat := 1.0
+		if low:
+			var ph := fmod(pulse * lerpf(1.0, 2.0, 1.0 - ratio / 0.35), 1.0)
+			beat = 1.0 + 0.22 * exp(-ph * 8.0)
+		var c := Vector2(HEART / 2.0, h / 2.0)
+		var s := HEART * 0.5 * beat
+		var pts := PackedVector2Array()
+		for i in 24:
+			var t := float(i) / 24.0 * TAU
+			var x := 16.0 * pow(sin(t), 3)
+			var y := -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))
+			pts.append(c + Vector2(x, y) * s / 17.0)
+		var outline := PackedVector2Array()
+		for p in pts:
+			outline.append(c + (p - c) * 1.18)
+		draw_colored_polygon(outline, Color(0.02, 0.01, 0.03))
+		draw_colored_polygon(pts, Color(0.95, 0.15, 0.2) if ratio > 0.0 else Color(0.3, 0.3, 0.3))
+		draw_circle(c + Vector2(-s * 0.35, -s * 0.3), s * 0.18, Color(1, 1, 1, 0.6))
+
+
 class XpFlask extends Control:
 	const SZ := 74.0
 	var font: Font
@@ -249,18 +332,18 @@ func setup(a: AtlasData) -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
 
-	var hp_bg := ColorRect.new()
-	hp_bg.color = Color(0.19, 0.06, 0.09)
-	hp_bg.position = Vector2(12, 18)
-	hp_bg.size = Vector2(HP_W, 24)
-	hud.add_child(hp_bg)
-	hp_fill = ColorRect.new()
-	hp_fill.color = Color(0.75, 0.16, 0.16)
-	hp_fill.size = Vector2(HP_W, 24)
-	hp_bg.add_child(hp_fill)
-	hp_label = _label("", 11, hp_bg)
-	hp_label.size = Vector2(HP_W, 24)
+	hp_bar = HpBar.new()
+	hp_bar.position = Vector2(10, 14)
+	hp_bar.size = Vector2(HP_W + HpBar.HEART + 4.0, 30)
+	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(hp_bar)
+	hp_label = _label("", 14, hp_bar)
+	hp_label.position = Vector2(HpBar.HEART + 4.0, -2)
+	hp_label.size = Vector2(HP_W, 34)
 	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_label.add_theme_color_override("font_color", Color.WHITE)
+	hp_label.add_theme_constant_override("outline_size", 6)
 
 	lvl_label = _label("Lv 1", 15, hud)   # 예전 글자 레벨(숨김, 물약병이 대신한다)
 	lvl_label.visible = false
@@ -341,12 +424,12 @@ func setup(a: AtlasData) -> void:
 	loadout.fit_content = true
 	loadout.scroll_active = false
 	loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	loadout.position = Vector2(12, 86)
+	loadout.position = Vector2(12, 92)
 	# 판 중 왼쪽 무기·기술 글자 목록은 숨긴다(사용자 요청). 장비·아이템 창에서 본다
 	loadout.visible = false
 	# 직업 고유 게이지 (체력바 아래)
 	cg_box = Control.new()
-	cg_box.position = Vector2(12, 46)
+	cg_box.position = Vector2(12 + HpBar.HEART + 4.0, 52)
 	cg_box.size = Vector2(HP_W, 18)
 	cg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cg_box.visible = false
@@ -388,7 +471,7 @@ func setup(a: AtlasData) -> void:
 		cg_frame.visible = true
 	cg_box.add_child(cg_frame)
 	rs_box = Control.new()
-	rs_box.position = Vector2(12, 67)
+	rs_box.position = Vector2(12 + HpBar.HEART + 4.0, 73)
 	rs_box.size = Vector2(HP_W, 15)
 	rs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rs_box.visible = false
@@ -610,6 +693,36 @@ void fragment() {
 	hurt_rect.visible = false
 	add_child(hurt_rect)
 
+	# 저체력: 게임 화면 전체가 색이 빠지고 어두워지며 붉게 물든다(심장 박동에 맞춰 출렁임). HUD는 그대로 보이게 UI 아래 층
+	layer = 2
+	low_layer = CanvasLayer.new()
+	low_layer.layer = 1
+	add_child(low_layer)
+	low_rect = ColorRect.new()
+	low_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	low_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ls := Shader.new()
+	ls.code = """shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform float low = 0.0;
+uniform float beat = 0.0;
+void fragment() {
+	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+	float g = dot(c, vec3(0.3, 0.59, 0.11));
+	vec3 grey = mix(c, vec3(g), 0.35 + 0.45 * low);
+	vec3 red = grey * vec3(1.0, 0.55, 0.55) + vec3(0.12, 0.0, 0.0) * g;
+	vec3 o = mix(grey, red, 0.35 + 0.4 * low);
+	vec2 d = (UV - 0.5) * vec2(1.0, 0.8);
+	float dark = 0.12 + 0.25 * low + 0.12 * beat;
+	o *= 1.0 - dark * (0.55 + 0.9 * dot(d, d) * 2.0);
+	COLOR = vec4(o, 1.0);
+}"""
+	var lm := ShaderMaterial.new()
+	lm.shader = ls
+	low_rect.material = lm
+	low_rect.visible = false
+	low_layer.add_child(low_rect)
+
 	# 죽음 연출용 어둠(게임 화면과 HUD 위, 메뉴 아래)과 클리어 글자
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -672,13 +785,11 @@ func show_hud(v: bool) -> void:
 func update_hud(hp: float, max_hp: float, xp: float, need: float, level: int, t: float, kills: int, gold: int) -> void:
 	max_hp = maxf(max_hp, 1.0)
 	var hpr := clampf(hp / max_hp, 0.0, 1.0)
-	hp_fill.size.x = HP_W * hpr
-	# 체력 35% 아래: 체력바가 밝은 빨강 ↔ 흰빛으로 깜빡인다(낮을수록 빠르게)
-	if hpr < 0.35 and hpr > 0.0:
-		var bl := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * (8.0 + 10.0 * (1.0 - hpr / 0.35)))
-		hp_fill.color = Color(0.75, 0.16, 0.16).lerp(Color(1.0, 0.75, 0.7), bl * 0.7)
-	else:
-		hp_fill.color = Color(0.75, 0.16, 0.16)
+	var now := Time.get_ticks_msec()
+	var hdt := clampf((now - hp_ms) / 1000.0, 0.0, 0.1)
+	hp_ms = now
+	# 체력에 따라 초록→노랑→빨강, 35% 아래면 깜빡임(HpBar)
+	hp_bar.set_hp(hpr, hdt)
 	hp_label.text = "%d/%d" % [ceili(maxf(hp, 0.0)), int(max_hp)]
 	xp_bar.set_xp(clampf(xp / maxf(need, 1.0), 0.0, 1.0), level)
 	lvl_label.text = "Lv %d" % level
@@ -715,8 +826,9 @@ func set_skills(defs: Array, cds: PackedFloat32Array, act, time: float) -> void:
 	var evo: Array = []
 	for k in defs.size():
 		var ev: bool = act.evo[k] if k < act.evo.size() else false
-		evo.append(ev)
-		ids += String(defs[k]["id"]) + ("+" if ev else "") + ","
+		var aw: bool = act.awk[k] if k < act.awk.size() else false
+		evo.append(2 if aw else (1 if ev else 0))
+		ids += String(defs[k]["id"]) + ("+" if ev else "") + ("*" if aw else "") + ","
 	if ids != sk_ids:
 		sk_ids = ids
 		_build_skills(defs, evo)
@@ -774,9 +886,15 @@ func _build_skills(defs: Array, evo: Array = []) -> void:
 		st.set_border_width_all(3)
 		st.border_color = Color(col.r * 0.6, col.g * 0.6, col.b * 0.6)
 		# 진화한 기술: 금색 두꺼운 테두리
-		if k < evo.size() and evo[k]:
+		if k < evo.size() and int(evo[k]) >= 1:
 			st.set_border_width_all(5)
 			st.border_color = Color(1.0, 0.82, 0.3)
+		# 각성한 기술: 보라빛 더 두꺼운 테두리 + 금색 그림자
+		if k < evo.size() and int(evo[k]) >= 2:
+			st.set_border_width_all(6)
+			st.border_color = Color(0.8, 0.55, 1.0)
+			st.shadow_color = Color(1.0, 0.8, 0.3, 0.7)
+			st.shadow_size = 6
 		st.set_corner_radius_all(int(SK_SIZE / 2.0))
 		for s in ["normal", "hover", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(s, st)
@@ -2400,6 +2518,15 @@ func set_hurt(a: float) -> void:
 	hurt_rect.visible = v > 0.01
 	if hurt_rect.visible:
 		(hurt_rect.material as ShaderMaterial).set_shader_parameter("amt", v)
+
+
+## 저체력 화면 전체 효과. lv: 0(체력 35%)~1(0%), 0 미만이면 끔. beat: 심장 박동 0~1
+func set_low(lv: float, beat: float) -> void:
+	low_rect.visible = lv >= 0.0
+	if low_rect.visible:
+		var mat := low_rect.material as ShaderMaterial
+		mat.set_shader_parameter("low", clampf(lv, 0.0, 1.0))
+		mat.set_shader_parameter("beat", clampf(beat, 0.0, 1.0))
 
 
 ## 화면 가운데 큰 글자 (스테이지 클리어). 튀어나오며 커진다

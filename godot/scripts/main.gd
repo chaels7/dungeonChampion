@@ -28,6 +28,9 @@ var wtech: WTech
 var loot: Loot
 var mobai: MobAI
 var midboss: MidBoss
+var events: Events
+var dbg_goblin := false
+var dbg_altar := false
 ## _recalc()가 계산한 기본값. 매 프레임 직업 시스템 배율(분노, 달리기 등)을 곱해 might/cdr/haste를 만든다
 var base_might := 1.0
 var base_cdr := 1.0
@@ -294,6 +297,7 @@ var dbg_stage := 0
 var dbg_evo := false
 var dbg_time := 0.0
 var die_at := 0.0
+var dbg_hp := -1.0  # --hp=퍼센트: 체력을 그 비율로 고정(저체력 화면 확인)
 var open_shop_at_start := false
 ## 시작할 때 열 상점 탭 (--shop-tab=N)
 var shop_tab_start := 0
@@ -411,6 +415,7 @@ func _ready() -> void:
 	loot = Loot.new(self)
 	mobai = MobAI.new(self)
 	midboss = MidBoss.new(self)
+	events = Events.new(self)
 	eshots = EnemyShots.new(atlas, mat)
 	boss = Boss.new(self, eshots)
 	fx = Fx.new(atlas, mat)
@@ -581,6 +586,12 @@ func _ready() -> void:
 			dbg_stage = int(a.substr(8))
 		elif a.begins_with("--loadout="):  # 밸런스 측정: 그 진행 단계에 있을 법한 장비·강화 (메모리에만)
 			dbg_loadout = int(a.substr(10))
+		elif a == "--goblin":  # 보물 고블린 3초 뒤
+			dbg_goblin = true
+		elif a == "--altar":  # 저주 제단 2초 뒤
+			dbg_altar = true
+		elif a.begins_with("--hp="):
+			dbg_hp = float(a.substr(5)) / 100.0
 		elif a.begins_with("--die-at="):
 			die_at = float(a.substr(9))
 		elif a.begins_with("--time="):
@@ -1900,6 +1911,7 @@ func start(weapon: String) -> void:
 	at_main = false
 	ui.set_fade(0.0)
 	ui.set_hurt(0.0)
+	ui.set_low(-1.0, 0.0)
 	ui.hide_banner()
 	dying_t = 0.0
 	cele_t = 0.0
@@ -2023,6 +2035,7 @@ func start(weapon: String) -> void:
 	pflash = 0.0
 	hurt_fx = 0.0
 	ui.set_hurt(0.0)
+	ui.set_low(-1.0, 0.0)
 	mag_cd = 4.0
 	mag_t = 0.0
 	mag_full = false
@@ -2064,6 +2077,11 @@ func start(weapon: String) -> void:
 	monsters.set_stage(Data.stage_mod(stage, "spd"), Data.CHAPTER_TINT[int(Data.STAGES[stage - 1]["chapter"])])
 	mobai.setup(stage)
 	midboss.reset()
+	events.reset()
+	if dbg_goblin:
+		events.gob_times = [3.0, 40.0]
+	if dbg_altar:
+		events.altar_at = 2.0
 	if stress > 0:
 		for w in Data.WEAPON_IDS:
 			for i in 5:
@@ -2107,6 +2125,7 @@ func _end_run(victory: bool) -> void:
 		hero_play("die")
 	bgm.set_low_hp(false)
 	ui.set_hurt(0.0)
+	ui.set_low(-1.0, 0.0)
 	bgm.play("")
 	if victory:
 		# 승리하면 열지 못한 상자(보스 상자)를 열고 바닥 동전을 모두 줍는다
@@ -2842,6 +2861,8 @@ func _contact() -> void:
 
 func _on_death(i: int) -> void:
 	var m := monsters
+	if events.on_death(i):
+		return
 	var t := m.type[i]
 	var p := m.pos[i]
 	fx.on_kill()
@@ -3597,6 +3618,13 @@ func _open_skill_card(card: Dictionary) -> void:
 		cards.append({"kind": "skill_evo", "id": d["id"], "k": k, "icon": _skill_icon(d), "color": _skill_icon_color(d), "tag": "evo",
 			"art": "res://assets/skillart/%s.png" % d["id"], "title": "%s → ★ %s" % [tr(d["name"]), tr(d["evo"])],
 			"desc": tr(d["desc"]) + "\n↓\n" + tr(d["evo_desc"]), "foot": tr("쿨타임 %d초") % int(d["cd"])})
+	elif kind == "awk":
+		var k: int = card["k"]
+		var d: Dictionary = actives.defs[k]
+		title = tr("기술 각성!")
+		cards.append({"kind": "skill_awk", "id": d["id"], "k": k, "icon": _skill_icon(d), "color": _skill_icon_color(d), "tag": "evo",
+			"art": "res://assets/skillart/%s.png" % d["id"], "title": "★ %s → ★★ %s" % [tr(d["evo"]), actives.awk_name(k)],
+			"desc": tr(d["evo_desc"]) + "\n↓\n" + tr("위력 +35%, 쿨타임 -25%, 쓸 때마다 각성 여진(주변 충격파 2번)")})
 	else:
 		var u: String = skills.ult
 		var ud: Dictionary = Data.ULTS[u]
@@ -3615,6 +3643,8 @@ func _open_skill_card(card: Dictionary) -> void:
 				actives.choose(int(c["k"]), String(c["id"]))
 			"skill_evo":
 				actives.evolve(int(c["k"]))
+			"skill_awk":
+				actives.awaken(int(c["k"]))
 			"ult_evo":
 				actives.evolve_ult()
 		fx_over.play("fx_evolve", ppos - Vector2(0, 14), 90.0, 1.8, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
@@ -3802,7 +3832,7 @@ const DIFF_DMG_K := 1.5
 ## 일반 몬스터 체력 배율. 후반 플레이어 성장이 직선보다 빨라서, 시간에 따라 가파르게 늘린다(5분 약 5배, 8분 약 15배, 10분 약 39배, 12분 약 95배).
 func hp_mult() -> float:
 	var late := maxf(0.0, time - DIFF_LATE_START) / 60.0
-	return (1.0 + time / 200.0 + pow(time / DIFF_HP_T, 3.0) + DIFF_LATE_K * late * late) * float(Data.STAGES[stage - 1]["hp"])
+	return (1.0 + time / 200.0 + pow(time / DIFF_HP_T, 3.0) + DIFF_LATE_K * late * late) * float(Data.STAGES[stage - 1]["hp"]) * events.hp_k()
 
 
 ## 보스 체력 추가 배율 (2026-12-09 난이도 개편: 보스가 너무 빨리 죽었다)
@@ -3865,7 +3895,7 @@ const SPD_RAMP := 480.0
 
 func _director(dt: float) -> void:
 	monsters.set_speed_k(lerpf(SPD_START, SPD_END, clampf(time / SPD_RAMP, 0.0, 1.0)))
-	var rate := Data.stage_mod(stage, "rate")
+	var rate := Data.stage_mod(stage, "rate") * events.spawn_k()
 	var target := stress if stress > 0 else mini(Cfg.MAX_MONSTERS - 60, int((SPAWN_BASE + SPAWN_LIN * time + SPAWN_SQ * time * time) * rate))
 	var need := target - monsters.n
 	if need > 0:
@@ -4000,6 +4030,8 @@ func _process(delta: float) -> void:
 		if bi >= 0:
 			ws += "boss=%d%% d=%d " % [int(100.0 * monsters.hp[bi] / boss.max_hp), int((monsters.pos[bi] - ppos).length())]
 		print("t=%4ds lv=%2d hp=%3d/%3d kills=%5d mon=%4d gold=%4d eq=%d w=%s pot=%d/%d" % [int(time), plevel, int(php), int(max_hp), kills, monsters.n, run_gold, equip.size(), ws, loot.heals_got, loot.potions_got])
+	if dbg_hp > 0.0 and state == State.PLAYING:
+		php = max_hp * dbg_hp
 	if die_at > 0.0 and frames > 60 and state == State.PLAYING:
 		die_at = 0.0
 		_start_dying()
@@ -4047,12 +4079,16 @@ func _simulate(dt: float) -> void:
 	# 피격 붉은 가장자리: 빠르게 사라진다. 체력 35% 아래면 심장처럼 고동치고(낮을수록 진하고 빠르게) 박동 진동
 	hurt_fx = maxf(0.0, hurt_fx - dt * 1.6)
 	var low := 0.0
-	if php < max_hp * 0.35 and php > 0.0:
+	var low_lv := -1.0
+	var low_beat := 0.0
+	if php < max_hp * 0.35 and php > 0.0 and state == State.PLAYING:
 		var d := 1.0 - php / (max_hp * 0.35)   # 0(35%) ~ 1(0%)
 		var period := lerpf(1.0, 0.5, d)
 		var ph := fmod(time, period) / period
 		var pulse := exp(-ph * 9.0) + 0.6 * exp(-absf(ph - 0.22) * 30.0)   # 두 번 뛰는 심장
 		low = 0.18 + 0.15 * d + (0.2 + 0.15 * d) * minf(pulse, 1.0)
+		low_lv = d
+		low_beat = minf(pulse, 1.0)
 		beat_t -= dt
 		if beat_t <= 0.0:
 			beat_t = period
@@ -4060,6 +4096,7 @@ func _simulate(dt: float) -> void:
 	else:
 		beat_t = 0.0
 	ui.set_hurt(maxf(hurt_fx, low))
+	ui.set_low(low_lv, low_beat)
 	if iframes > 0.0:
 		iframes -= dt
 	pslow_t -= dt
@@ -4071,6 +4108,7 @@ func _simulate(dt: float) -> void:
 	monsters.move(dt, ppos, view_radius())
 	mobai.update(dt)
 	midboss.update(dt)
+	events.update(dt)
 	_lap("move")
 	boss.update(dt)
 	weapons.update(dt)
@@ -4205,9 +4243,29 @@ func _render(raw_dt: float) -> void:
 	_render_gems()
 
 
+## 주인공 발밑 체력바: 넓고 두껍게, 체력에 따라 색(Ui.HpBar.hp_color), 방금 잃은 체력은 밝은 띠
+var bar_trail := 1.0
+var bar_hold := 0.0
 func _draw_bars() -> void:
-	bar_node.draw_rect(Rect2(-22, 26, 44, 7), Color(0.08, 0.06, 0.11))
-	bar_node.draw_rect(Rect2(-20, 28, 40.0 * clampf(php / maxf(max_hp, 1.0), 0.0, 1.0), 3), Color(0.75, 0.16, 0.16))
+	var r := clampf(php / maxf(max_hp, 1.0), 0.0, 1.0)
+	if r < bar_trail - 0.0001 and bar_hold <= 0.0:
+		bar_hold = 0.45
+	if bar_hold > 0.0:
+		bar_hold -= get_process_delta_time()
+	else:
+		bar_trail = maxf(r, bar_trail - get_process_delta_time() * 0.6)
+	bar_trail = maxf(bar_trail, r)
+	var w := 52.0
+	var x0 := -w / 2.0
+	var col := Ui.HpBar.hp_color(r)
+	if r < 0.35:
+		col = col.lerp(Color(1.0, 0.85, 0.8), (0.5 + 0.5 * sin(time * 12.0)) * 0.5)
+	bar_node.draw_rect(Rect2(x0 - 2, 25, w + 4, 9), Color(0.02, 0.01, 0.03, 0.9))
+	bar_node.draw_rect(Rect2(x0, 27, w, 5), Color(0.2, 0.06, 0.08))
+	if bar_trail > r:
+		bar_node.draw_rect(Rect2(x0 + w * r, 27, w * (bar_trail - r), 5), Color(1.0, 0.95, 0.75, 0.9))
+	bar_node.draw_rect(Rect2(x0, 27, w * r, 5), col)
+	bar_node.draw_rect(Rect2(x0, 27, w * r, 1.5), Color(1, 1, 1, 0.35))
 
 
 ## 일일 임무와 직업 숙련도에 이번 판 진행을 반영한다 (이미 반영한 양은 빼고)

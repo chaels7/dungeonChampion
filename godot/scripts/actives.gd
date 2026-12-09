@@ -26,6 +26,12 @@ var id := ""
 var defs: Array = []  # 칸마다 고른 기술 정의 (안 골랐으면 LOCKED)
 var slots: Array = []  # 칸마다 후보 id 목록
 var evo := [false, false, false]
+## 각성(2단계 진화, 2026-12-09 사용자 요청): 진화한 기술이 SKILL_LV.awk 레벨에 한 번 더 깨어난다.
+## 위력 AWK_POW배, 쿨타임 AWK_CD배, 쓸 때마다 각성 여진(주인공 둘레 충격파 두 번, 기술 색)
+var awk := [false, false, false]
+const AWK_POW := 1.35
+const AWK_CD := 0.75
+const AWK_COL := Color(0.75, 0.55, 1.0)
 var ult_evo := false
 var lv: Dictionary = {}
 var asking := false
@@ -112,6 +118,7 @@ func reset(char_id: String) -> void:
 			slots.append(list)
 			defs.append(LOCKED)
 	evo = [false, false, false]
+	awk = [false, false, false]
 	ult_evo = false
 	asking = false
 	cd.resize(defs.size())
@@ -159,6 +166,7 @@ func reset(char_id: String) -> void:
 			choose(k, slots[k][rng.randi() % (slots[k] as Array).size()], true)
 		if g.dbg_skevo and defs[k]["id"] != "":
 			evo[k] = true
+			awk[k] = true
 	if g.dbg_skevo:
 		ult_evo = true
 	g.skills.ult_evo = ult_evo
@@ -180,6 +188,10 @@ func next_card() -> Dictionary:
 	for k in defs.size():
 		if defs[k]["id"] != "" and not evo[k] and pl >= int(ev[k]):
 			return {"kind": "evo", "k": k}
+	var aw: Array = lv.get("awk", [])
+	for k in mini(defs.size(), aw.size()):
+		if defs[k]["id"] != "" and evo[k] and not awk[k] and pl >= int(aw[k]):
+			return {"kind": "awk", "k": k}
 	if not ult_evo and g.skills.ult != "" and pl >= int(lv["ult"]):
 		return {"kind": "uevo"}
 	return {}
@@ -202,6 +214,20 @@ func evolve(k: int) -> void:
 	g.sfx.skill("evo", "levelup", -2.0)
 
 
+func awaken(k: int) -> void:
+	awk[k] = true
+	cd[k] = 0.0
+	if g.log_on:
+		print("  AWAKEN %s t=%ds" % [defs[k]["id"], int(g.time)])
+	g.toast(TranslationServer.translate("기술 각성! %s") % awk_name(k), AWK_COL)
+	g.sfx.skill("evo", "levelup", -1.0)
+
+
+## 각성한 기술 이름: "각성 <진화 이름>"
+func awk_name(k: int) -> String:
+	return TranslationServer.translate("각성 %s") % TranslationServer.translate(defs[k]["evo"])
+
+
 func evolve_ult() -> void:
 	ult_evo = true
 	g.skills.ult_evo = true
@@ -219,6 +245,8 @@ func is_evo(sid: String) -> bool:
 
 func skill_name(k: int) -> String:
 	var d: Dictionary = defs[k]
+	if awk[k]:
+		return awk_name(k)
 	return String(d["evo"]) if evo[k] else String(d["name"])
 
 
@@ -514,6 +542,9 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 	boost = FULL_BOOST if empowered else 1.0
 	var sid := String(defs[k]["id"])
 	var e: bool = evo[k]
+	var aw: bool = awk[k]
+	if aw:
+		boost *= AWK_POW
 	var ok: bool = _cast(sid, e)
 	if not ok:
 		boost = 1.0
@@ -525,6 +556,8 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 	res -= need
 	casts += 1
 	g.sfx.cast()
+	if CAST_SND.has(sid):
+		g.sfx.skill("sk_" + sid, CAST_SND[sid], -2.0)
 	if g.log_on:
 		print("  SKILL %s%s t=%ds" % [sid, "+" if e else "", int(g.time)])
 	var base := float(defs[k]["cd"])
@@ -536,14 +569,32 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 		cd_max[k] = 0.6
 	else:
 		second[k] = false
-		cd_max[k] = base * g.scdr
+		cd_max[k] = base * g.scdr * (AWK_CD if aw else 1.0)
 	cd[k] = cd_max[k]
+	if aw:
+		_awk_shock(k)
 	var feel: Array = SKILL_FEEL.get(sid, FEEL_LIGHT)
-	var fk := 1.25 if e else 1.0
+	var fk := (1.45 if aw else 1.25) if e else 1.0
 	g.vibrate(int(float(feel[1]) * fk), minf(1.0, float(feel[2]) * fk))
 	if float(feel[0]) > 0.0:
 		g.fx.skill_shake(float(feel[0]) * fk)
 	return true
+
+
+## 각성 여진: 주인공 둘레로 기술 색 충격파 두 번(0.0초, 0.35초). 피해는 기술 위력에 비례
+func _awk_shock(k: int) -> void:
+	var col: Color = defs[k].get("color", AWK_COL)
+	var dmg: float = (18.0 + 1.8 * _lv()) * g.might * POWER
+	for j in 2:
+		var dl := 0.35 * j
+		var r: float = (130.0 + 40.0 * j) * g.area
+		later.append({"t": t + dl, "f": func():
+			var pp: Vector2 = g.ppos
+			g.skills._aoe(pp, r, dmg, 260.0)
+			g.skills.rings.add(pp, 14.0, r, 0.4, col, 7.0)
+			g.skills.rings.add(pp, 10.0, r * 0.7, 0.35, AWK_COL, 4.0, 0.05)
+			g.fx_play(false, [["fx_levelup_ring", 1.6, col], ["fx_hit_ring", 2.0, col]], pp + Vector2(0, 14), 40.0)})
+	g.sfx.skill("awk", "magic", -6.0)
 
 
 func _cast(sid: String, e: bool) -> bool:
@@ -808,9 +859,12 @@ func _sx(sid: String, p: Vector2, sc: float = 1.0, rot: float = 0.0, alt: Array 
 
 
 ## 오라를 두르는 버프 기술 공용: 지속 시간, 오라(그림 후보 2개), 자세, 소리
-const BUFF_SND := {"bloodlust": ["au_rage", "roar"], "berserk": ["au_rage", "roar"], "manashield": ["au_shield", "magic"],
-	"overload": ["au_power", "magic"], "poisonarrow": ["st_poison", "wind"], "hawkeye": ["au_power", "snipe"],
-	"reflect": ["au_shield", "holy"], "guardian": ["au_heal", "holy"], "lich": ["sk_lich", "dark"]}
+## 고유 소리를 시전 순간에 내는 기술 (기술 함수 안에서 따로 소리를 내지 않던 것): id → 대체 키
+const CAST_SND := {"slam": "slam", "release": "holy", "pillar": "fire", "martyr": "holy", "corpseboom": "explode", "bonevolley": "dark"}
+## 자기 강화 기술 소리: 고유 소리(sk_<id>, tools/make_sfx_ovani.py) + 받침 소리. 고유 파일이 없으면 대체 키
+const BUFF_SND := {"bloodlust": ["sk_bloodlust", "roar", "au_rage"], "berserk": ["sk_berserk", "roar", "au_rage"], "manashield": ["sk_manashield", "magic", "au_shield"],
+	"overload": ["sk_overload", "magic", ""], "poisonarrow": ["sk_poisonarrow", "wind", ""], "hawkeye": ["sk_hawkeye", "snipe", ""],
+	"reflect": ["sk_reflect", "holy", "au_shield"], "guardian": ["sk_guardian", "holy", ""], "lich": ["sk_lich", "dark", ""]}
 
 
 func _self_buff(b: String, dur: float, aura: String, alt: String, pose: String) -> bool:
@@ -818,10 +872,10 @@ func _self_buff(b: String, dur: float, aura: String, alt: String, pose: String) 
 	_pose(pose)
 	g.fx_play(true, [[aura, 1.3], [alt, 1.3], ["fx_hit_ring", 1.8, Color.WHITE]], g.ppos - Vector2(0, 16), 50.0)
 	_sx(b, g.ppos - Vector2(0, 10), 1.0)
-	var s: Array = BUFF_SND.get(b, ["au_power", "magic"])
-	g.sfx.skill(s[0], s[1], -3.0)
-	if b == "lich":
-		g.sfx.skill("sk_lich", "dark", -2.0)
+	var s: Array = BUFF_SND.get(b, ["au_power", "magic", ""])
+	g.sfx.skill(s[0], s[1], -2.0)
+	if String(s[2]) != "":
+		g.sfx.skill(s[2], s[1], -8.0)
 	return true
 
 
@@ -987,7 +1041,7 @@ func _rift(e: bool) -> bool:
 				zones.append({"kind": "crack", "pos": q, "r": 34.0 * g.area, "life": 2.0, "tick": 0.0, "gap": 0.4,
 					"dmg": dmg * 0.15, "col": Color(1.0, 0.55, 0.3)})
 	_pose("power")
-	g.sfx.skill("hit_heavy", "slam", -2.0)
+	g.sfx.skill("sk_rift", "slam", -2.0)
 	return true
 
 
@@ -997,7 +1051,7 @@ func _parry(e: bool) -> bool:
 	g.cls._add_rage(15.0)
 	_pose("guard")
 	g.fx_play(true, [["sx_parry", 1.0], ["au_shield", 1.2], ["fx_guard", 1.6, Color(0.9, 0.9, 1.0)]], g.ppos - Vector2(0, 14), 60.0, 0.0, g.pface)
-	g.sfx.skill("au_shield", "heavy", -3.0)
+	g.sfx.skill("sk_parry", "heavy", -2.0)
 	return true
 
 
@@ -1141,7 +1195,7 @@ func _banner(e: bool) -> bool:
 		"dmg": 0.0, "col": Color(1.0, 0.5, 0.3), "evo": e})
 	_sx("banner", p - Vector2(0, 20), 1.2, 0.0, [["fx_levelup_pillar", 1.2, RAGE]])
 	_pose("power")
-	g.sfx.skill("au_power", "roar", -3.0)
+	g.sfx.skill("sk_banner", "roar", -2.0)
 	return true
 
 
@@ -1208,7 +1262,7 @@ func _iceslide(e: bool) -> bool:
 	_start_move("iceslide", g.ppos + dir * 260.0, 0.35)
 	g.iframes = maxf(g.iframes, 0.45)
 	_pose("dash")
-	g.sfx.skill("mv_dash", "ice", -4.0)
+	g.sfx.skill("sk_iceslide", "ice", -3.0)
 	return true
 
 
@@ -1426,7 +1480,7 @@ func _windwalk(e: bool) -> bool:
 	g._apply_cls_mods()
 	g.fx_play(true, [["sx_windwalk", 1.0], ["au_wind", 1.2], ["fx_run_dust", 1.6, Color(0.8, 1.0, 0.9)]], g.ppos - Vector2(0, 10), 50.0)
 	_pose("dash")
-	g.sfx.skill("mv_dash", "wind", -3.0)
+	g.sfx.skill("sk_windwalk", "wind", -3.0)
 	return true
 
 
@@ -1452,7 +1506,7 @@ func _shadowroll(e: bool) -> bool:
 	g.iframes = maxf(g.iframes, 0.45)
 	g.fx_play(false, [["sx_shadowroll", 1.0], ["mv_roll", 1.2], ["fx_run_dust", 1.2, ARCANE]], pp, 45.0, dir.angle())
 	_pose("dash")
-	g.sfx.skill("mv_roll", "wind", -3.0)
+	g.sfx.skill("sk_shadowroll", "wind", -3.0)
 	return true
 
 
@@ -1524,7 +1578,8 @@ func _bigarrow(e: bool) -> bool:
 	_shot("bigarrow", a, aim * 620.0, (45.0 + 4.5 * _lv()) * _pow(), 1.2, false, {"r": 34.0 * (2.0 if e else 1.0), "evo": e, "pierce": 999})
 	g.fx_play(true, [["hx_pierce_trail", 1.4], ["fx_arrow_muzzle", 2.0]], a + aim * 30.0, 40.0, aim.angle())
 	_pose("cast")
-	g.sfx.skill("hit_pierce", "snipe", -2.0)
+	g.sfx.skill("sk_bigarrow", "snipe", -2.0)
+	g.sfx.skill("hit_pierce", "snipe", -6.0)
 	return true
 
 
@@ -1596,7 +1651,7 @@ func _holydash(e: bool) -> bool:
 	g.pface = 1.0 if dir.x >= 0.0 else -1.0
 	g.fx_play(false, [["mv_dash", 1.2, GOLD], ["fx_dash_trail", 1.4, GOLD]], g.ppos, 40.0, dir.angle())
 	_pose("dash")
-	g.sfx.skill("mv_dash", "holy", -3.0)
+	g.sfx.skill("sk_holydash", "holy", -2.0)
 	return true
 
 
@@ -1619,7 +1674,7 @@ func _lightchain(e: bool) -> bool:
 		if k < 5:
 			_sx("lightchain", m.pos[i] - Vector2(0, 8), 0.7)
 	_pose("cast")
-	g.sfx.skill("sk_chain", "holy", -3.0)
+	g.sfx.skill("sk_lightchain", "holy", -2.0)
 	return true
 
 
@@ -1719,7 +1774,7 @@ func _purge(e: bool) -> bool:
 		"dmg": (10.0 + 1.0 * _lv()) * _pow(), "col": GOLD, "follow_hero": true, "heal": g.max_hp * 0.008 * (2.0 if e else 1.0)})
 	_sx("purge", g.ppos - Vector2(0, 10), 1.3)
 	_pose("power")
-	g.sfx.skill("au_heal", "holy", -3.0)
+	g.sfx.skill("sk_purge", "holy", -2.0)
 	return true
 
 
@@ -1758,7 +1813,7 @@ func _sanctum(e: bool) -> bool:
 		"heal": g.max_hp * 0.01 if e else 0.0})
 	_sx("sanctum", g.ppos, 1.4, 0.0, [], false)
 	_pose("power")
-	g.sfx.skill("au_power", "holy", -3.0)
+	g.sfx.skill("sk_sanctum", "holy", -2.0)
 	return true
 
 
@@ -1884,7 +1939,7 @@ func _corpsestep(e: bool) -> bool:
 	if e:
 		g.skills._aoe(to, 110.0 * g.area, (30.0 + 3.0 * _lv()) * _pow(), 360.0)
 		g.fx_play(true, [["fx_death_soul", 1.6], ["fx_hit_ring", 1.8, SOULC]], to, 45.0)
-	g.sfx.skill("mv_blink", "dark", -3.0)
+	g.sfx.skill("sk_corpsestep", "dark", -2.0)
 	return true
 
 
@@ -1983,7 +2038,7 @@ func _curse(e: bool) -> bool:
 	_sx("curse", pp - Vector2(0, 10), 1.4, 0.0, [["fx_hit_ring", 2.4, ARCANE]])
 	g.skills.rings.add(pp, 20.0, 260.0 * g.area, 0.45, ARCANE, 8.0)
 	_pose("cast")
-	g.sfx.skill("st_curse", "dark", -2.0)
+	g.sfx.skill("sk_curse", "dark", -2.0)
 	return true
 
 

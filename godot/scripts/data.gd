@@ -1342,12 +1342,13 @@ const SKILL_SLOTS := {
 }
 ## 직업마다 칸이 열리는 레벨(open), 진화 레벨(evo), 궁극기 진화 레벨(ult)
 const SKILL_LV := {
-	"warrior": {"open": [2, 7, 15], "evo": [12, 20, 28], "ult": 38},
-	"mage": {"open": [4, 9, 16], "evo": [14, 22, 30], "ult": 42},
-	"elf": {"open": [3, 7, 14], "evo": [12, 19, 26], "ult": 36},
-	"paladin": {"open": [2, 8, 14], "evo": [11, 20, 26], "ult": 36},
-	"necromancer": {"open": [3, 8, 13], "evo": [13, 20, 25], "ult": 35},
+	"warrior": {"open": [2, 7, 15], "evo": [12, 20, 28], "ult": 38, "awk": [26, 34, 42]},
+	"mage": {"open": [4, 9, 16], "evo": [14, 22, 30], "ult": 42, "awk": [28, 36, 44]},
+	"elf": {"open": [3, 7, 14], "evo": [12, 19, 26], "ult": 36, "awk": [25, 32, 40]},
+	"paladin": {"open": [2, 8, 14], "evo": [11, 20, 26], "ult": 36, "awk": [24, 33, 40]},
+	"necromancer": {"open": [3, 8, 13], "evo": [13, 20, 25], "ult": 35, "awk": [26, 33, 40]},
 }
+## 각성 레벨(awk): 진화한 기술이 한 번 더 깨어난다(actives.awaken).
 ## 궁극기 진화 (한 번, SKILL_LV.ult 레벨). 궁극기 그림 아이콘: ult_icon_<icon>
 const ULT_EVO := {
 	"quake": {"name": "세계 분쇄", "icon": "worldbreak", "desc": "세 번 연달아 내리찍는다(점점 넓게). 갈라진 땅에서 3초간 용암이 솟아 계속 피해"},

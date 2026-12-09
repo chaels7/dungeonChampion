@@ -71,6 +71,10 @@ var anim_t := 0.0
 var shown := PackedByteArray()
 
 var mm: MM
+## 보물 고블린 uid (Events). 이 몬스터만 금빛으로 그린다
+var gold_uid := -1
+## 흰 실루엣 그림(#w)에 금색을 입혀 금 조각상처럼 그린다(반짝임)
+const GOLD_TINT := Color(1.0, 0.78, 0.22)
 var t_speed := PackedFloat32Array()
 var t_r := PackedFloat32Array()
 ## 종류별 프레임 테이블. 종류 t, 프레임 f의 칸 = t * MF + f. 엘리트는 e* 테이블.
@@ -593,6 +597,23 @@ func render(px: float, dt: float = 0.0) -> void:
 					cy -= mh * 0.5 + h * 0.15
 				smm.put(sc, p.x, cy, w, h, 0.0, uvs[sf], Color(1, 1, 1, minf(1.0, st_t[i] * 4.0)))
 				sc += 1
+		if uid[i] == gold_uid:
+			var gti := k * 4
+			var gsz := esz_tab[k] if el else sz_tab[k]
+			var guw := euvw_tab if el else uvw_tab
+			var gl := 0.85 + 0.25 * sin(at * 12.0) + (0.4 if fl == 8 else 0.0)
+			b[o] = gsz.x if face == 16 else -gsz.x
+			b[o + 5] = gsz.y
+			b[o + 8] = GOLD_TINT.r * gl
+			b[o + 9] = GOLD_TINT.g * gl
+			b[o + 10] = GOLD_TINT.b * gl
+			b[o + 11] = 1.0
+			b[o + 12] = guw[gti]
+			b[o + 13] = guw[gti + 1]
+			b[o + 14] = guw[gti + 2]
+			b[o + 15] = guw[gti + 3]
+			shown[i] = 255
+			continue
 		if sv == shown[i]:
 			continue
 		shown[i] = sv

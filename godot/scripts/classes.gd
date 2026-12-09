@@ -534,6 +534,8 @@ func _summon(l: int, evo: bool) -> void:
 		return
 	var cp := _remove_corpse(k)
 	g.fx_play(true, [["fx_soul_wisp"]], cp - Vector2(0, 10), 80.0)
+	# 주인이 영혼을 불어넣는다: 네크로맨서 손에서 시체로 초록 빛줄기
+	g.skills.rings.add_line(g.ppos - Vector2(0, 14), cp - Vector2(0, 8), 0.35, SOUL, 3.0)
 	_raise(cp, evo, 18.0)
 
 
@@ -559,6 +561,9 @@ func _explode_corpses(l: int) -> void:
 ## 따라갈 때는 주인공 뒤에 무리 지어 서고, 적 앞에서는 팔을 뒤로 젖혔다가(0.15초) 내려친다. 서로 겹치지 않게 밀어낸다.
 const SKEL_RISE_T := 0.5
 const SKEL_WIND_T := 0.15
+## 일어난 뒤 주인에게 인사하는 시간
+const SKEL_BOW_T := 0.45
+
 var _sk_pp := Vector2.ZERO
 var _sk_pv := Vector2.ZERO
 var _sk_back := Vector2.LEFT
@@ -583,6 +588,9 @@ func _update_minions(dt: float, l: int) -> void:
 		if mn["life"] <= 0.0:
 			# 무너지며 뼈가 흩어진다
 			g.fx_play(true, [["ally_skeleton_lord_die" if lord else "ally_skeleton_die", 1.0], ["fx_death_bone", 0.6]], mn["pos"], 40.0)
+			# 영혼이 주인에게 돌아간다
+			if ((mn["pos"] as Vector2) - pp).length() < 500.0:
+				g.skills.rings.add_line(mn["pos"] - Vector2(0, 12), pp - Vector2(0, 14), 0.3, SOUL, 2.0)
 			continue
 		mn["age"] = float(mn.get("age", 9.0)) + dt
 		var p: Vector2 = mn["pos"]
@@ -850,6 +858,34 @@ func draw(sk) -> void:
 		for s in spears:
 			var p: Vector2 = s["pos"]
 			sk._air(ss, p.x, p.y, 1.0, 1.0, (s["vel"] as Vector2).angle(), ss.fi(t, 10.0))
+	# 내 해골 표시(2026-12-09 사용자 요청): 발밑 영혼 고리, 주인과 잇는 영혼 실, 일어나면 주인에게 인사, 쉴 때 주인을 바라본다
+	var rr: Skills.RingNode = sk.rings
+	var pp: Vector2 = g.ppos
+	var tethers := 0
+	for mn in minions:
+		if float(mn.get("age", 9.0)) < SKEL_RISE_T * 0.8:
+			continue
+		var p0: Vector2 = mn["pos"]
+		var s0 := 1.8 if mn.get("golem", false) else (1.25 if mn["lord"] else 1.0)
+		var a0 := 1.0 if mn["life"] > 1.0 else float(mn["life"])
+		# 발밑 영혼 고리(납작한 타원, 천천히 숨쉬듯)
+		var br := 1.0 + 0.08 * sin(t * 4.0 + float(mn["ph"]))
+		rr.ellipse(p0 + Vector2(0, 22.0 * s0), 14.0 * s0 * br, 5.0 * s0 * br, Color(SOUL, 0.75 * a0), 2.0)
+		# 영혼 실: 주인 가까운 해골만(최대 14), 가는 물결선 + 흐르는 빛
+		var d0 := p0 - pp
+		if tethers < 14 and d0.length() < 360.0 and d0.length() > 24.0:
+			tethers += 1
+			var a := pp - Vector2(0, 14)
+			var b := p0 - Vector2(0, 14.0 * s0)
+			var side := Vector2(-(b - a).y, (b - a).x).normalized() * 5.0
+			var w := sin(t * 5.0 + float(mn["ph"]))
+			var mid := (a + b) * 0.5 + side * w
+			var tc := Color(SOUL, 0.22 * a0)
+			rr.seg(a, mid, tc, 1.5)
+			rr.seg(mid, b, tc, 1.5)
+			var k := fmod(t * 0.9 + float(mn["ph"]) * 0.25, 1.0)
+			var q := a.lerp(mid, k * 2.0) if k < 0.5 else mid.lerp(b, k * 2.0 - 1.0)
+			rr.circle(q, 1.5, Color(0.8, 1.0, 0.8, 0.7 * a0), 2.5)
 	for mn in minions:
 		var lord: bool = mn["lord"]
 		var sp: Skills.Spr = sk.spr["skel_lord" if lord else "skel"]
@@ -866,6 +902,16 @@ func draw(sk) -> void:
 		var ph: float = mn["ph"]
 		var spd: float = (mn["vel"] as Vector2).length()
 		var y := p.y - 4.0 * s
+		var age: float = float(mn.get("age", 9.0))
+		var bow_t := age - SKEL_RISE_T
+		if spd < 14.0 and int(mn.get("tgt", -1)) < 0:
+			fc = 1.0 if pp.x > p.x else -1.0  # 쉴 때는 주인을 바라본다
+		if bow_t >= 0.0 and bow_t < SKEL_BOW_T:
+			# 일어나자마자 주인 쪽으로 고개 숙여 인사
+			var bk := sin(bow_t / SKEL_BOW_T * PI)
+			var fm := 1.0 if pp.x > p.x else -1.0
+			sk._air(sp, p.x, y + 2.0 * bk, fm * s, s * (1.0 - 0.12 * bk), fm * 0.45 * bk, 0, a)
+			continue
 		if float(mn.get("wind", 0.0)) > 0.0:
 			# 팔을 뒤로 젖힌다: 뒤로 기울고 몸을 편다
 			sk._air(sp, p.x, y - 1.0, fc * s, s * 1.04, -fc * 0.18, 0, a)

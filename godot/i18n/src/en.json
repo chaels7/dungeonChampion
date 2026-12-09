@@ -1688,5 +1688,15 @@
  "자석 범위 +10%": "Magnet range +10%",
  "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +60": "Marksman: Crit +10%, move speed +12%, magnet range +30%, max health +60",
  "사령: 공격력 -10%, 자석 범위 +20%, 최대 체력 +15": "Necromancy: Attack -10%, magnet range +20%, max health +15",
- "자석! 모든 보석을 끌어온다": "Magnet! Pulling in every gem"
+ "자석! 모든 보석을 끌어온다": "Magnet! Pulling in every gem",
+ "보물 고블린 출현! 도망치기 전에 잡아라": "Treasure Goblin! Catch it before it escapes",
+ "보물 고블린이 도망쳤다...": "The Treasure Goblin got away...",
+ "보물 고블린을 잡았다! 동전을 주워라": "Treasure Goblin slain! Grab the coins",
+ "저주 제단이 나타났다. 시험을 받으면 큰 보상": "A Cursed Altar appeared. Take the trial for a big reward",
+ "저주 시험! %d초를 버텨라": "Curse Trial! Survive %d seconds",
+ "저주 시험 통과! 보상을 받아라": "Trial passed! Claim your reward",
+ "기술 각성! %s": "Skill Awakened! %s",
+ "각성 %s": "Awakened %s",
+ "기술 각성!": "Skill Awakening!",
+ "위력 +35%, 쿨타임 -25%, 쓸 때마다 각성 여진(주변 충격파 2번)": "Power +35%, cooldown -25%, each cast unleashes an awakening aftershock (2 shockwaves around you)"
 }
