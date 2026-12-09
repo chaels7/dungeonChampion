@@ -25,7 +25,7 @@ class RingNode:
 	static var _unit := PackedVector2Array()
 
 	func ellipse(p: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
-		if ells.size() < 64:
+		if ells.size() < 128:
 			ells.append([p, rx, ry, col, w])
 
 	func circle(p: Vector2, r: float, col: Color, w: float) -> void:

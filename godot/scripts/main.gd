@@ -3888,8 +3888,8 @@ const SPAWN_BASE := 8.0
 const SPAWN_LIN := 0.15
 const SPAWN_SQ := 0.0024
 ## 일반 몬스터 속도: 처음 SPD_START배에서 SPD_RAMP초에 걸쳐 SPD_END배로(빨라서 어렵다는 피드백, 2026-12-09)
-const SPD_START := 0.72
-const SPD_END := 0.9
+const SPD_START := 0.63  # 2026-12-09: 0.72 → 0.63 (×0.88)
+const SPD_END := 0.79  # 0.9 → 0.79
 const SPD_RAMP := 480.0
 
 

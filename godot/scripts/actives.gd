@@ -119,6 +119,7 @@ func reset(char_id: String) -> void:
 			defs.append(LOCKED)
 	evo = [false, false, false]
 	awk = [false, false, false]
+	bone_armor_t = 0.0
 	ult_evo = false
 	asking = false
 	cd.resize(defs.size())
@@ -282,8 +283,9 @@ func on_kill(p: Vector2, elite: bool, i: int = -1) -> void:
 				fury_budget -= v
 			gain(v)
 		"soul":
-			if (p - g.ppos).length_squared() < 280.0 * 280.0 or cursed:
-				gain((12.0 if elite else 1.5) * (2.0 if cursed else 1.0))
+			# 2026-12-09: 1스테이지 네크로맨서가 3~4분에 죽었다(기술을 40초에 한 번꼴로만 씀). 1.5 → 2.5, 반경 280 → 340
+			if (p - g.ppos).length_squared() < SOUL_R * SOUL_R or cursed:
+				gain((14.0 if elite else SOUL_KILL) * (2.0 if cursed else 1.0))
 	if i < 0:
 		return
 	var u: int = m.uid[i]
@@ -350,6 +352,8 @@ func _buff(b: String, dur: float) -> void:
 # ---------- main.gd가 부르는 연결 지점 ----------
 func taken_mult() -> float:
 	var k := guard_k if guard_t > 0.0 else 1.0
+	if bone_armor_t > 0.0:
+		k *= BONE_ARMOR_K
 	if has("berserk") and not is_evo("berserk"):
 		k *= 1.2
 	if has("lich"):
@@ -556,6 +560,9 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 	res -= need
 	casts += 1
 	g.sfx.cast()
+	if id == "necromancer":
+		bone_armor_t = BONE_ARMOR_T
+		g.fx_play(true, [["fx_death_bone", 0.9], ["fx_hit_ring", 1.4, BONE]], g.ppos - Vector2(0, 12), 40.0)
 	if CAST_SND.has(sid):
 		g.sfx.skill("sk_" + sid, CAST_SND[sid], -2.0)
 	if g.log_on:
@@ -664,6 +671,8 @@ func _cast(sid: String, e: bool) -> bool:
 
 func update(dt: float) -> void:
 	t += dt
+	if bone_armor_t > 0.0:
+		bone_armor_t -= dt
 	for k in cd.size():
 		if cd[k] > 0.0:
 			cd[k] = maxf(0.0, cd[k] - dt)
@@ -744,10 +753,19 @@ func _lv() -> float:
 
 
 const POWER := 1.5
+## 직업마다 기술 위력 배율 (네크로맨서는 초반 생존이 약해서 올림, 2026-12-09)
+const CLASS_POW := {"necromancer": 1.25}
+## 네크로맨서 영혼: 가까이 죽은 적 하나에 얻는 양, 거두는 반경
+const SOUL_KILL := 2.5
+const SOUL_R := 340.0
+## 네크로맨서 뼈 갑옷: 기술을 쓰면 BONE_ARMOR_T초 동안 받는 피해 ×BONE_ARMOR_K (뼈가 몸을 감싼다)
+const BONE_ARMOR_T := 4.0
+const BONE_ARMOR_K := 0.65
+var bone_armor_t := 0.0
 
 
 func _pow() -> float:
-	return g.might * POWER * boost
+	return g.might * POWER * boost * float(CLASS_POW.get(id, 1.0))
 
 
 func _list(p: Vector2, r: float) -> PackedInt32Array:
@@ -2459,6 +2477,11 @@ const AURA_SC := 0.9
 func draw(sk) -> void:
 	var r: Skills.RingNode = sk.rings
 	var pp: Vector2 = g.ppos
+	# 뼈 갑옷: 몸 둘레를 도는 뼈빛 고리 두 겹(끝나 갈수록 옅어짐)
+	if bone_armor_t > 0.0:
+		var ba := minf(1.0, bone_armor_t / 1.0)
+		r.ellipse(pp + Vector2(0, -4), 22.0, 26.0, Color(BONE, 0.55 * ba), 2.5)
+		r.ellipse(pp + Vector2(0, -4), 26.0 + 2.0 * sin(t * 6.0), 30.0, Color(SOULC, 0.3 * ba), 1.5)
 	# 지속 지역
 	for z in zones:
 		var a: float = minf(1.0, float(z["life"]) * 2.0)
