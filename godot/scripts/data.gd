@@ -346,7 +346,7 @@ const PASSIVES := {
 	"might": {"name": "전사의 힘", "desc": "모든 공격력 +12%", "max": 5, "color": Color(1.0, 0.45, 0.3)},
 	"haste": {"name": "신속의 장화", "desc": "이동속도 +8%", "max": 5, "color": Color(0.6, 0.9, 0.5)},
 	"vitality": {"name": "생명의 심장", "desc": "최대 체력 +25, 체력 회복", "max": 5, "color": Color(1.0, 0.3, 0.4)},
-	"magnet": {"name": "자석 반지", "desc": "경험치 획득 범위 +35%", "max": 5, "color": Color(0.4, 0.7, 1.0)},
+	"magnet": {"name": "자석 반지", "desc": "자석 능력 +35%: 쿨타임마다 넓게 보석을 끌어온다", "max": 5, "color": Color(0.4, 0.7, 1.0)},
 	"swift": {"name": "질풍의 장갑", "desc": "무기 쿨다운 -8%", "max": 5, "color": Color(1.0, 0.85, 0.3)},
 	"area": {"name": "확장의 투구", "desc": "공격 범위 +10%", "max": 5, "color": Color(0.8, 0.6, 1.0)},
 	"crit": {"name": "살육의 부적", "desc": "치명타 확률 +6%", "max": 5, "color": Color(1.0, 0.6, 0.2)},
@@ -447,7 +447,7 @@ static func gear_summary(gear: Dictionary, gu: Dictionary = {}, cls: String = ""
 	if r["area"] > 0.0: parts.append(TranslationServer.translate("범위 +%d%%") % roundi(r["area"] * 100.0))
 	if r["crit"] > 0.0: parts.append(TranslationServer.translate("치명타 +%d%%") % roundi(r["crit"] * 100.0))
 	if r["speed"] > 0.0: parts.append(TranslationServer.translate("이동속도 +%d%%") % roundi(r["speed"] * 100.0))
-	if r["magnet"] > 0.0: parts.append(TranslationServer.translate("획득 범위 +%d%%") % roundi(r["magnet"] * 100.0))
+	if r["magnet"] > 0.0: parts.append(TranslationServer.translate("자석 +%d%%") % roundi(r["magnet"] * 100.0))
 	if r["luck"] > 0.0: parts.append(TranslationServer.translate("행운 +%d") % int(r["luck"]))
 	for k in r["sp"]:
 		parts.append(_sp_text(k, float(r["sp"][k])) if WEAPON_SP.has(k) else k)
@@ -462,7 +462,7 @@ static func equip_effect(kind: String, tier: int) -> String:
 		"boots": return TranslationServer.translate("이동속도 +%d%%") % (6 * tier)
 		"offhand": return TranslationServer.translate("최대 체력 +%d, 기술 쿨타임 -%.1f%%") % [10 * tier, 1.5 * tier]
 		"neck": return TranslationServer.translate("행운 +%d, 치명타 +%d%%") % [2 * tier, tier]
-		_: return TranslationServer.translate("획득 범위 +%d%%, 치명타 +%d%%, 행운 +%d") % [15 * tier, 3 * tier, 3 * tier]
+		_: return TranslationServer.translate("자석 +%d%%, 치명타 +%d%%, 행운 +%d") % [15 * tier, 3 * tier, 3 * tier]
 
 
 # ---------- 직업 무기 아이템 (영구 가방 + 장착) ----------
@@ -470,7 +470,7 @@ static func equip_effect(kind: String, tier: int) -> String:
 ## 직업마다 자기 무기만 낀다(Save.wequip[직업]). 처음에는 하 등급 기본 무기(STARTER_WEAPON)를 낀다.
 ## 직업마다 종류 4개 × 등급 5개 + 전설 2개 = 22개. type: 무기 종류(WTYPES, 종류 특성)
 ## atk: 공격력 +%, spd: 공격 속도 +%(무기 쿨다운 감소), buff: 능력치와 특수 효과(종류 특성과 더해진다)
-##   능력치: crit(치명타 확률), area(범위), hp(최대 체력), speed(이동속도), magnet(획득 범위), scdr(기술 쿨타임 감소), regen(초당 회복)
+##   능력치: crit(치명타 확률), area(범위), hp(최대 체력), speed(이동속도), magnet(자석 능력), scdr(기술 쿨타임 감소), regen(초당 회복)
 ##   특수 효과(★, WEAPON_SP): crit_dmg, elite, kb, execute, burn, chain, stun, frost, crit_heal, rage, kill_heal,
 ##   kill_burst, kill_scd, xp, gold, dodge, thorns, shield(초)
 const WGRADE_NAMES: Array[String] = ["하", "중", "상", "레어", "유니크", "전설"]
@@ -889,7 +889,7 @@ static func weapon_stat_text(w: Dictionary) -> String:
 	if b.has("area"): parts.append(tr_.translate("범위 +%d%%") % roundi(float(b["area"]) * 100.0))
 	if b.has("hp"): parts.append(tr_.translate("체력 +%d") % int(b["hp"]))
 	if b.has("speed"): parts.append(tr_.translate("이동속도 +%d%%") % roundi(float(b["speed"]) * 100.0))
-	if b.has("magnet"): parts.append(tr_.translate("획득 범위 +%d%%") % roundi(float(b["magnet"]) * 100.0))
+	if b.has("magnet"): parts.append(tr_.translate("자석 +%d%%") % roundi(float(b["magnet"]) * 100.0))
 	if b.has("scdr"): parts.append(tr_.translate("기술 쿨타임 -%d%%") % roundi(float(b["scdr"]) * 100.0))
 	if b.has("regen"): parts.append(tr_.translate("초당 회복 +%.1f") % float(b["regen"]))
 	var tn := wtype_name(w)
@@ -913,7 +913,7 @@ const UPGRADES := {
 	"hp": {"name": "강인한 체력", "desc": "시작 체력 +10", "max": 5, "base": 200},
 	"might": {"name": "단련된 근력", "desc": "공격력 +5%", "max": 5, "base": 300},
 	"speed": {"name": "가벼운 발", "desc": "이동속도 +3%", "max": 5, "base": 240},
-	"magnet": {"name": "탐욕", "desc": "획득 범위 +10%", "max": 3, "base": 200},
+	"magnet": {"name": "탐욕", "desc": "자석 범위 +10%", "max": 3, "base": 200},
 	"xp": {"name": "배움의 속도", "desc": "경험치 획득 +8%", "max": 5, "base": 300},
 	"revive": {"name": "불사의 서약", "desc": "사망 시 체력 50%로 1회 부활", "max": 1, "base": 1200},
 	"ult_cap": {"name": "궁극 수련", "desc": "판마다 궁극기 사용 +1회", "max": 3, "base": 1200},
@@ -1042,13 +1042,13 @@ const CHARACTERS: Array[Dictionary] = [
 	{"id": "mage", "name": "마법사", "desc": "넓은 범위를 휩쓰는 원소술사", "trait": "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -20",
 		"weapon": "orb", "cost": 800, "sprite": "hero_mage", "tint": Color(0.78, 0.62, 1.0),
 		"hp": -20.0, "might": 0.1, "speed": 0.0, "area": 0.1, "magnet": 0.0, "cdr": 0.95, "crit": 0.0, "taken": 1.0},
-	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 획득 범위 +30%, 최대 체력 +60",
+	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +60",
 		"weapon": "arrow", "cost": 1200, "sprite": "hero_elf", "tint": Color(0.62, 1.0, 0.62),
 		"hp": 60.0, "might": 0.0, "speed": 0.12, "area": 0.0, "magnet": 0.3, "cdr": 1.0, "crit": 0.1, "taken": 1.0},
 	{"id": "paladin", "name": "성전사", "desc": "불굴의 수호자. 버티며 반격한다", "trait": "수호: 최대 체력 +50, 받는 피해 -10%, 공격력 +25%, 이동속도 -10%",
 		"weapon": "hammer", "cost": 1600, "sprite": "hero_paladin", "tint": Color(1.0, 0.92, 0.65),
 		"hp": 50.0, "might": 0.25, "speed": -0.1, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.9},
-	{"id": "necromancer", "name": "네크로맨서", "desc": "군단을 부리는 사령술사. 혼자는 약하다", "trait": "사령: 공격력 -10%, 획득 범위 +20%, 최대 체력 +15",
+	{"id": "necromancer", "name": "네크로맨서", "desc": "군단을 부리는 사령술사. 혼자는 약하다", "trait": "사령: 공격력 -10%, 자석 범위 +20%, 최대 체력 +15",
 		"weapon": "bonespear", "cost": 2000, "sprite": "hero_necromancer", "tint": Color(0.62, 0.95, 0.68),
 		"hp": 15.0, "might": -0.1, "speed": 0.0, "area": 0.0, "magnet": 0.2, "cdr": 1.0, "crit": 0.0, "taken": 1.0}
 ]
@@ -2149,7 +2149,7 @@ static func _stat_line(k: String, v: float) -> String:
 		"hp": return tr_.translate("체력 +%d") % int(v)
 		"speed": return tr_.translate("이동속도 +%d%%") % roundi(v * 100.0)
 		"area": return tr_.translate("범위 +%d%%") % roundi(v * 100.0)
-		"magnet": return tr_.translate("획득 범위 +%d%%") % roundi(v * 100.0)
+		"magnet": return tr_.translate("자석 +%d%%") % roundi(v * 100.0)
 		"luck": return tr_.translate("행운 +%d") % int(v)
 		"scdr": return tr_.translate("기술 쿨타임 -%d%%") % roundi(v * 100.0)
 		"str": return tr_.translate("힘 +%d") % int(v)

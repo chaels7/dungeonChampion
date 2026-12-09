@@ -1020,6 +1020,7 @@ func render() -> void:
 	g.actives.draw(self)
 	g.relics.draw(self)
 	g.loot.draw(self)
+	g.draw_magnet(self)
 	g.boss.draw(self)
 	for pair in [[ground, 0], [ground_c, 1], [air, 2], [air_c, 3]]:
 		var mm: MM = pair[0]

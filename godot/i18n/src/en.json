@@ -1681,5 +1681,12 @@
  "정령이 부름에 답했다!": "Your spirit answered the call!",
  "정령의 부름 +1": "Spirit Call +1",
  "무료 3판 뒤에도 정령과 한 판 더. 판 중에 주우면 바로 돌아온다": "One more run with your spirit after the 3 free runs. Picked up mid-run, it returns at once",
- "뭘 팔 텐가? 쓰던 물건이라 산 값의 15%밖에 못 쳐주네.": "Selling? Used goods fetch only 15% of the price."
+ "뭘 팔 텐가? 쓰던 물건이라 산 값의 15%밖에 못 쳐주네.": "Selling? Used goods fetch only 15% of the price.",
+ "자석 +%d%%": "Magnet +%d%%",
+ "자석 +%d%%, 치명타 +%d%%, 행운 +%d": "Magnet +%d%%, Crit +%d%%, Luck +%d",
+ "자석 능력 +35%: 쿨타임마다 넓게 보석을 끌어온다": "Magnet +35%: periodically pulls in gems from far away",
+ "자석 범위 +10%": "Magnet range +10%",
+ "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +60": "Marksman: Crit +10%, move speed +12%, magnet range +30%, max health +60",
+ "사령: 공격력 -10%, 자석 범위 +20%, 최대 체력 +15": "Necromancy: Attack -10%, magnet range +20%, max health +15",
+ "자석! 모든 보석을 끌어온다": "Magnet! Pulling in every gem"
 }

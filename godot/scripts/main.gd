@@ -191,7 +191,17 @@ var cdr := 1.0
 ## 기술 가속: 직업 기술과 궁극기 쿨타임 배율 (모래시계 패시브, 투구, 명상 강화)
 var scdr := 1.0
 var area := 1.0
-var magnet := 90.0
+var magnet := 56.0   # 지금 끌어오는 반경(자석이 꺼져 있으면 MAG_BASE = 발밑)
+## 자석은 특수 능력(사용자 요청 2026-12-09): 기본은 발밑에서만 줍는다.
+## 장비·무기·자석 반지(mag_power > 0)가 있으면 쿨타임마다 mag_t초 동안 넓게 끌어온다. 자석 아이템은 3초 동안 화면 전체.
+const MAG_BASE := 56.0
+const MAG_ITEM_SEC := 3.0
+var mag_power := 0.0   # 자석 능력 합(0이면 자석 없음)
+var mag_range := 1.0   # 범위 배율(탐욕 강화, 직업)
+var mag_cd := 0.0      # 다음 발동까지
+var mag_t := 0.0       # 남은 발동 시간
+var mag_full := false  # 아이템 자석(화면 전체)
+var mag_fx_t := 0.0
 var crit_chance := 0.08
 var max_hp := 0.0
 var xp_mult := 1.0
@@ -2013,6 +2023,10 @@ func start(weapon: String) -> void:
 	pflash = 0.0
 	hurt_fx = 0.0
 	ui.set_hurt(0.0)
+	mag_cd = 4.0
+	mag_t = 0.0
+	mag_full = false
+	magnet = MAG_BASE
 	monsters.clear()
 	weapons.reset()
 	fx.reset()
@@ -2405,10 +2419,12 @@ func _recalc() -> void:
 	cdr = pow(0.92, ps) * e_cdr
 	scdr = pow(Data.SCDR_PASSIVE, pt_) * float(gs["scdr"]) * (1.0 - Data.SCDR_SHOP * Save.level("cooldown"))
 	area = 1.0 + 0.1 * pa + e_area
-	magnet = 90.0 * pow(1.35, pg) * (1.0 + e_magnet) * (1.0 + 0.1 * Save.level("magnet"))
+	mag_power = 0.35 * pg + e_magnet
+	mag_range = 1.0 + 0.1 * Save.level("magnet")
 	crit_chance = 0.08 + 0.06 * pc + e_crit
 	luck = 12.0 * int(passives.get("luck", 0)) + 5.0 * Save.level("luck") + float(gs["luck"]) + run_luck + dbg_luck
-	xp_mult = 1.0 + 0.08 * Save.level("xp")
+	# 자석이 기본이 아니게 되면서(2026-12-09) 못 줍는 보석이 많아 보석 경험치를 1.5배로 보충
+	xp_mult = 1.5 * (1.0 + 0.08 * Save.level("xp"))
 	var cd := Data.char_def(char_id)
 	# 직업 무기 아이템: 공격력, 공격 속도(무기 쿨다운), 추가 능력치
 	var wb := Data.wbuff(wpn)
@@ -2424,7 +2440,7 @@ func _recalc() -> void:
 	crit_chance += float(wb.get("crit", 0.0))
 	area += float(wb.get("area", 0.0))
 	haste *= 1.0 + float(wb.get("speed", 0.0))
-	magnet *= 1.0 + float(wb.get("magnet", 0.0))
+	mag_power += float(wb.get("magnet", 0.0))
 	scdr *= 1.0 - float(wb.get("scdr", 0.0))
 	wregen = float(wb.get("regen", 0.0))
 	w_crit_dmg = 2.0 + float(wb.get("crit_dmg", 0.0))
@@ -2472,7 +2488,7 @@ func _recalc() -> void:
 	area += float(cd["area"])
 	cdr *= float(cd["cdr"])
 	crit_chance += float(cd["crit"])
-	magnet *= 1.0 + float(cd["magnet"])
+	mag_range *= 1.0 + float(cd["magnet"])
 	dmg_taken = float(cd["taken"]) * spirit.damage_taken_mult()
 	var new_max := Cfg.PLAYER_MAX_HP + 10.0 * Save.level("hp") + 25.0 * pv + e_hp + float(cd["hp"]) + float(wb.get("hp", 0.0)) + float(se["hp"])
 	if new_max > max_hp:
@@ -3302,7 +3318,68 @@ func _drop_gem(p: Vector2, v: float) -> void:
 	gs[i] = 0.0
 
 
+## 자석 쿨타임(능력이 클수록 짧다), 지속 시간, 반경
+func mag_cool() -> float:
+	return clampf(20.0 / (1.0 + 2.0 * mag_power), 6.0, 20.0)
+
+
+func mag_dur() -> float:
+	return clampf(2.0 + 2.0 * mag_power, 2.0, 5.0)
+
+
+func mag_radius() -> float:
+	return 260.0 * (1.0 + mag_power) * mag_range
+
+
+## 자석 장비가 있으면 발밑에 파란 고리: 충전될수록 밝아지고, 켜지면 굵게 빛난다(skills.draw가 부른다)
+func draw_magnet(sk) -> void:
+	if mag_power <= 0.0 and mag_t <= 0.0:
+		return
+	var r: Skills.RingNode = sk.rings
+	var feet := ppos + Vector2(0, HERO_FEET - 2.0)
+	if mag_t > 0.0:
+		var pl := 0.8 + 0.2 * sin(time * 14.0)
+		r.circle(feet, 20.0 * pl, Color(0.5, 0.82, 1.0, 0.9), 3.0)
+		r.circle(feet, 30.0 * pl, Color(0.5, 0.82, 1.0, 0.45), 2.0)
+	else:
+		var ch := 1.0 - clampf(mag_cd / mag_cool(), 0.0, 1.0)
+		r.circle(feet, 16.0, Color(0.45, 0.75, 1.0, 0.15 + 0.45 * ch), 2.0)
+
+
+## 자석 아이템을 주웠을 때(Loot._take): 3초 동안 화면 전체를 끌어온다
+func take_magnet() -> void:
+	mag_full = true
+	mag_t = maxf(mag_t, MAG_ITEM_SEC)
+	mag_fx_t = 0.0
+	sfx.play("magic", -4.0)
+	vibrate(60, 0.6)
+	toast(tr("자석! 모든 보석을 끌어온다"), Color(0.55, 0.8, 1.0))
+
+
+func _update_magnet(dt: float) -> void:
+	if mag_t > 0.0:
+		mag_t -= dt
+		mag_fx_t -= dt
+		if mag_fx_t <= 0.0:
+			# 안쪽으로 조여 드는 파란 자기장 고리
+			mag_fx_t = 0.3
+			var r := minf(magnet, 420.0)
+			skills.rings.add(ppos, r, 26.0, 0.45, Color(0.45, 0.78, 1.0, 0.75 if mag_full else 0.55), 3.0)
+		if mag_t <= 0.0:
+			mag_full = false
+	elif mag_power > 0.0:
+		mag_cd -= dt
+		if mag_cd <= 0.0 and gn > 0:
+			mag_t = mag_dur()
+			mag_cd = mag_cool()
+			mag_fx_t = 0.0
+			sfx.play("magic", -10.0)
+			vibrate(25, 0.3)
+	magnet = MAG_BASE if mag_t <= 0.0 else (2400.0 if mag_full else mag_radius())
+
+
 func _update_gems(dt: float) -> void:
+	_update_magnet(dt)
 	var mr2 := magnet * magnet
 	var i := 0
 	while i < gn:
@@ -3354,8 +3431,10 @@ func _render_gems() -> void:
 		b[o + 5] = sz.y
 		b[o + 3] = gpos[i].x
 		b[o + 7] = gpos[i].y
-		b[o + 8] = 1.0
-		b[o + 9] = 1.0
+		# 자석으로 끌려오는 보석은 파란 빛을 띤다
+		var mg := gp[i] == 1 and mag_t > 0.0
+		b[o + 8] = 0.65 if mg else 1.0
+		b[o + 9] = 0.85 if mg else 1.0
 		b[o + 10] = 1.0
 		b[o + 11] = 1.0
 		b[o + 12] = u.x
@@ -3400,6 +3479,8 @@ func _update_chests() -> void:
 			ctier[i] = ctier[cn]
 			_give_equipment(tier)
 			loot.chest_gold(cp, tier)
+			if randf() < Loot.MAG_CHEST * Data.luck_mult(luck):
+				loot.drop("magnet", cp + Vector2(0, 24))
 			continue
 		i += 1
 

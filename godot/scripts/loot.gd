@@ -1,7 +1,7 @@
 class_name Loot
 extends RefCounted
 ## 판 중에 줍는 소모 아이템: 회복 물약(모든 직업, 최대 체력 25%), 기술 물약(그 직업 자원: 마나·투기·신성력·기력·영혼), 궁극의 결정(궁극기 +1회).
-## 개수가 적어서(많아야 수십 개) 배열로 둔다. 획득 범위(g.magnet) 안에 들어오면 끌려온다.
+## 개수가 적어서(많아야 수십 개) 배열로 둔다. 자석 반경(g.magnet, 꺼져 있으면 발밑) 안에 들어오면 끌려온다.
 ## 드롭 확률은 행운(g.luck)을 곱한다. 확률 표는 아래 상수.
 
 const CAP := 40
@@ -26,6 +26,9 @@ const CALL_BOSS := 0.35
 const COIN_CAP := 60
 ## 상자에서 튄 동전은 이 시간 안에 줍지 않으면 사라진다(마지막 COIN_BLINK초는 깜빡임). 골드 모으기를 어렵게(사용자 요청).
 const COIN_LIFE := 12.0
+## 자석 아이템(줍으면 3초 동안 화면 전체를 끌어온다): 정예 3%, 상자 6%, 보스 반드시. 행운 적용
+const MAG_ELITE := 0.03
+const MAG_CHEST := 0.06
 const COIN_BLINK := 3.0
 ## 기술서(직업 무기 배우기/레벨업)·부적(패시브 레벨업): 레벨업 카드 대신 이것으로 강해진다(2026-12-09).
 ## 정예는 반드시 하나, 보스는 둘. 일반 처치는 게이지: n번째 강화에 처치 UP_BASE × UP_GROW^n (행운이 높으면 빨리 찬다).
@@ -128,6 +131,8 @@ func on_kill(p: Vector2, elite: bool) -> void:
 		drop("heal", p + Vector2(randf() - 0.5, randf() - 0.5) * 30.0)
 	if g.skills.ult != "" and randf() < (CRYSTAL_ELITE if elite else CRYSTAL_NORMAL) * lm:
 		drop("crystal", p + Vector2(0, -20))
+	if elite and randf() < MAG_ELITE * lm:
+		drop("magnet", p + Vector2(-20, -10))
 	if elite and _has_spirit() and randf() < CALL_ELITE * lm:
 		drop("call", p + Vector2(20, -10))
 	# 골드는 처치로 떨어지지 않는다. 상자를 열 때만 나온다(chest_gold).
@@ -143,6 +148,7 @@ func on_boss(p: Vector2) -> void:
 		drop("heal", p + Vector2(-30 + 60 * k, 100))
 	if g.skills.ult != "":
 		drop("crystal", p + Vector2(0, -50))
+	drop("magnet", p + Vector2(-60, -40))
 	if _has_spirit() and randf() < CALL_BOSS * Data.luck_mult(g.luck):
 		drop("call", p + Vector2(60, -40))
 
@@ -213,6 +219,8 @@ func _take(kind: String, v: int = 0, id: String = "") -> void:
 	match kind:
 		"tome", "charm":
 			g._apply_upgrade(kind, id)
+		"magnet":
+			g.take_magnet()
 		"coin", "pouch":
 			# 골드는 판 골드에 더한다. 소리는 main._gold_sound가 판 골드가 늘 때 낸다
 			g.run_gold += v
@@ -291,6 +299,16 @@ func draw(sk) -> void:
 			var sc: Skills.Spr = icon_spr["call"]
 			if sc.ok():
 				sk._air(sc, p.x, p.y - 12.0 + bob, 1.0, 1.0, 0.0, 0)
+		elif e["k"] == "magnet":
+			# 자석: 파란 고리가 안쪽으로 조여 들고 자석 아이콘
+			var mp := fmod(t * 1.6, 1.0)
+			r.circle(p, 26.0 - 14.0 * mp, Color(0.5, 0.8, 1.0, 0.8 * (1.0 - mp)), 2.0)
+			r.circle(p, 18.0, Color(0.5, 0.8, 1.0, 0.6), 3.0)
+			if not icon_spr.has("magnet"):
+				icon_spr["magnet"] = sk._resolve([["icon_magnet", 0.55], ["icon_chest", 0.55, Color(0.6, 0.85, 1.0)]])
+			var sm: Skills.Spr = icon_spr["magnet"]
+			if sm.ok():
+				sk._air(sm, p.x, p.y - 12.0 + bob, 1.0, 1.0, 0.0, 0)
 		else:
 			var pulse := 1.0 + 0.2 * sin(t * 7.0)
 			r.circle(p, 22.0 * pulse, Color(1.0, 0.75, 0.3, 0.75), 3.0)
