@@ -1141,8 +1141,11 @@ const CONSUMABLES := {
 	"fuse_star": {"name": "별빛 촉매", "desc": "융합할 때 넣으면 등급 상승 +15%, 너프 -10%", "cost": 400, "fuse": true},
 	"fuse_fate": {"name": "운명의 촉매", "desc": "융합할 때 넣으면 유니크 확률 3배", "cost": 900, "fuse": true},
 	"fuse_ward": {"name": "보호 부적", "desc": "융합할 때 넣으면 너프가 나오지 않는다", "cost": 600, "fuse": true},
+	"spirit_call": {"name": "정령의 부름", "desc": "무료 3판 뒤에도 정령과 한 판 더. 판 중에 주우면 바로 돌아온다", "cost": 300},
 }
-const CONSUMABLE_IDS: Array[String] = ["ult_scroll", "potion", "luck_charm", "fuse_stone", "fuse_star", "fuse_fate", "fuse_ward"]
+## 정령은 하루에 SPIRIT_DAILY판까지 무료로 데려간다. 그 뒤로는 판마다 정령의 부름 1개(상점, 정예·보스 드롭)
+const SPIRIT_DAILY := 3
+const CONSUMABLE_IDS: Array[String] = ["ult_scroll", "potion", "luck_charm", "spirit_call", "fuse_stone", "fuse_star", "fuse_fate", "fuse_ward"]
 ## 직업 기술 후보: 직업마다 칸(Q, E, R)마다 4개, 모두 60개. 칸이 열리면 후보 4개 중 무작위 3장을 보여 주고 하나를 고른다.
 ## 기술마다 진화가 한 번 있다(evo, evo_desc). 고른 기술·진화는 그 판에서만 유지된다. 설계: docs/plans/2026-12-09-class-skills-list.md
 ## 아이콘: 정식 그림 `skill_icon_<id>`, 없으면 tmp 그림에 color. 카드 장면 그림: res://assets/skillart/<id>.png

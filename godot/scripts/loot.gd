@@ -18,6 +18,9 @@ const HEAL_ELITE := 0.3
 const RES_NORMAL := 0.001
 const RES_ELITE := 0.2
 const CRYSTAL_ELITE := 0.03
+## 정령의 부름(정령 하루 횟수 +1): 정예 4%, 보스 35%. 정령과 계약한 적이 있을 때만
+const CALL_ELITE := 0.04
+const CALL_BOSS := 0.35
 ## 골드(싸우는 중에 떨어진다, 주워야 판 골드에 더해진다): 일반 처치 2%로 동전(1~4G, 뒤 스테이지일수록 큼),
 ## 0.1%로 금화 주머니(10G + 스테이지 × 2), 정예는 동전 여러 개(15G + 스테이지 × 2), 보스는 동전이 쏟아진다. 행운을 곱한다.
 const COIN_NORMAL := 0.02
@@ -120,6 +123,8 @@ func on_kill(p: Vector2, elite: bool) -> void:
 		drop("heal", p + Vector2(randf() - 0.5, randf() - 0.5) * 30.0)
 	if g.skills.ult != "" and randf() < (CRYSTAL_ELITE if elite else CRYSTAL_NORMAL) * lm:
 		drop("crystal", p + Vector2(0, -20))
+	if elite and _has_spirit() and randf() < CALL_ELITE * lm:
+		drop("call", p + Vector2(20, -10))
 	var st: int = g.stage
 	if elite:
 		coins(p, 15 + 2 * st, 4 + randi() % 3)
@@ -140,6 +145,12 @@ func on_boss(p: Vector2) -> void:
 		drop("heal", p + Vector2(-30 + 60 * k, 100))
 	if g.skills.ult != "":
 		drop("crystal", p + Vector2(0, -50))
+	if _has_spirit() and randf() < CALL_BOSS * Data.luck_mult(g.luck):
+		drop("call", p + Vector2(60, -40))
+
+
+func _has_spirit() -> bool:
+	return Save.sel_spirit != "" or g.spirit_tired != ""
 
 
 ## 보스 골드: 동전과 주머니가 쏟아진다
@@ -191,6 +202,8 @@ func _take(kind: String, v: int = 0, id: String = "") -> void:
 			g.php = minf(g.max_hp, g.php + g.max_hp * Data.POTION_HEAL)
 			g._heal_fx()
 			g.sfx.play("magic", -6.0)
+		"call":
+			g.take_spirit_call()
 		"crystal":
 			crystals_got += 1
 			g.skills.add_charge(1, "궁극의 결정! 궁극기 +1회")
@@ -241,6 +254,16 @@ func draw(sk) -> void:
 			r.circle(p, 15.0, Color(1.0, 0.35, 0.35, 0.6), 2.0)
 			if sp_h.ok():
 				sk._air(sp_h, p.x, p.y - 8.0 + bob, 1.0, 1.0, 0.0, sp_h.fi(t, 6.0))
+		elif e["k"] == "call":
+			# 정령의 부름: 청록 고리 두 겹 + 오라 아이콘
+			var pc := 1.0 + 0.2 * sin(t * 5.0)
+			r.circle(p, 20.0 * pc, Color(0.55, 1.0, 0.9, 0.75), 3.0)
+			r.circle(p, 11.0, Color(1.0, 1.0, 1.0, 0.45), 2.0)
+			if not icon_spr.has("call"):
+				icon_spr["call"] = sk._resolve([["icon_aura", 0.55], ["icon_chest", 0.55]])
+			var sc: Skills.Spr = icon_spr["call"]
+			if sc.ok():
+				sk._air(sc, p.x, p.y - 12.0 + bob, 1.0, 1.0, 0.0, 0)
 		else:
 			var pulse := 1.0 + 0.2 * sin(t * 7.0)
 			r.circle(p, 22.0 * pulse, Color(1.0, 0.75, 0.3, 0.75), 3.0)

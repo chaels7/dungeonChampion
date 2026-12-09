@@ -66,6 +66,8 @@ static var sel_stage := 1
 static var items := {}
 ## 일일 임무 {date, list:[{key, n, gold}], prog:{key: 값}, got:[bool], bonus:bool}
 static var daily := {}
+## 정령 하루 사용: {date, used} (무료 Data.SPIRIT_DAILY판, 넘으면 정령의 부름을 쓴다)
+static var spirit_day := {}
 ## 출석 {last: 날짜, days: 받은 날 수}
 static var attend := {}
 ## 직업 숙련도 {직업: {lv, xp}}
@@ -281,6 +283,8 @@ static func _apply(d: Dictionary) -> void:
 				items[str(k)] = int(it[k])
 	var dl: Variant = d.get("daily", {})
 	daily = dl if dl is Dictionary and dl.get("list") is Array and dl.get("got") is Array and dl.get("prog") is Dictionary else {}
+	var sdy: Variant = d.get("spirit_day", {})
+	spirit_day = sdy if sdy is Dictionary else {}
 	var at: Variant = d.get("attend", {})
 	attend = at if at is Dictionary else {}
 	mastery = {}
@@ -362,7 +366,7 @@ static func save_data() -> bool:
 		"sel_char": sel_char, "sel_spirit": sel_spirit, "chars": chars, "spirits": spirits, "spirit_xp": spirit_xp, "settings": settings,
 		"gearsets": _all_gearsets(), "wbag": wbag, "wequip": wequip, "wshop": wshop,
 		"stage_clear": stage_clear, "sel_stage": sel_stage,
-		"items": items, "daily": daily, "attend": attend, "mastery": mastery, "first_clear": first_clear,
+		"items": items, "daily": daily, "spirit_day": spirit_day, "attend": attend, "mastery": mastery, "first_clear": first_clear,
 		"ubags": _all_ubags(), "gshop": gshop, "hero_name": hero_name, "start_char": start_char,
 	}
 	var f := FileAccess.open(TMP, FileAccess.WRITE)
@@ -919,6 +923,26 @@ static func grant(r: Dictionary, cls: String) -> String:
 
 static func today() -> String:
 	return Time.get_date_string_from_system()
+
+
+# ---------- 정령 하루 사용 ----------
+## 오늘 남은 무료 횟수 (날짜가 바뀌면 다시 찬다)
+static func spirit_free_left() -> int:
+	if str(spirit_day.get("date", "")) != today():
+		return Data.SPIRIT_DAILY
+	return maxi(0, Data.SPIRIT_DAILY - int(spirit_day.get("used", 0)))
+
+
+## 판 시작에 정령을 데려가며 1회 쓴다. 무료가 남았으면 "free", 정령의 부름을 썼으면 "call", 못 데려가면 ""
+static func spirit_use() -> String:
+	if spirit_free_left() > 0:
+		if str(spirit_day.get("date", "")) != today():
+			spirit_day = {"date": today(), "used": 0}
+		spirit_day["used"] = int(spirit_day.get("used", 0)) + 1
+		return "free"
+	if use_consumable("spirit_call") > 0:
+		return "call"
+	return ""
 
 
 # ---------- 일일 임무 ----------

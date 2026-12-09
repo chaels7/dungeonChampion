@@ -109,6 +109,7 @@ var meet_auto_t := 0.0
 ## 이번 판에 "행운이 정령을 부른다" 알림을 했는지
 var luck_hint := false
 var dbg_meet := false
+var dbg_tired := false
 var dbg_epic := false
 ## --mid: 3초 뒤 이 스테이지의 중간 보스(없으면 장소 1의 무덤지기)
 var dbg_mid := false
@@ -121,6 +122,8 @@ var dbg_spirit := ""
 var dbg_spirit_lv := 0
 ## 정령 시련 알림을 이번 판에 했는지
 var spirit_gate_told := false
+## 하루 횟수를 다 써서 정령 없이 시작한 판(정령의 부름을 주우면 돌아온다)
+var spirit_tired := ""
 var dbg_menu := ""
 var dbg_loadout := -1
 ## 진행 단계별 예상 장비 [무기 등급, 변종, 장비 등급, 영구 강화 레벨]. 밸런스 측정(--loadout=N, tools/balance_stages.sh)용
@@ -505,6 +508,8 @@ func _ready() -> void:
 		elif a.begins_with("--lang="):  # 확인용 언어: ko, en, ja, zh_CN
 			Save.settings["lang"] = a.substr(7)
 			apply_lang()
+		elif a == "--spirit-tired":  # 확인용: 정령 하루 횟수를 다 쓴 상태로 시작, 옆에 정령의 부름
+			dbg_tired = true
 		elif a == "--meet":  # 확인용: 3초 뒤 정령을 반드시 만난다
 			dbg_meet = true
 		elif a == "--bagview":
@@ -608,6 +613,12 @@ func _ready() -> void:
 			"sell": _open_shop(4)
 			"fuse": _open_fuse("w")
 			"fuseg": _open_fuse("g")
+			"fusefull":  # 확인용: 융합 칸 5개 + 메시지 (버튼이 잘리지 않는지)
+				fuse_mode = "w"
+				for w in Data.witems("warrior").slice(0, Data.FUSE_MAX):
+					fuse_pick.append(w["id"])
+					Save.wbag[w["id"]] = maxi(1, int(Save.wbag.get(w["id"], 0)))
+				_open_fuse("", tr("융합할 수 없다"))
 			"fuseanim":  # 확인용: 융합 연출 (unique)
 				_open_fuse("w")
 				var ids: Array = Data.witems("warrior").slice(0, 3).map(func(w): return w["id"])
@@ -673,7 +684,7 @@ func _show_title() -> void:
 	ui.main_menu({
 		"hero": Save.hero_name, "daily_ready": Save.daily_ready(), "mastery": Save.mastery_level(Save.sel_char), "notice": notice,
 		"char_name": TranslationServer.translate(cd["name"]), "char_icon": _char_icon(cd), "char_color": _char_tint(cd) * _look(Save.gear, Save.gear_u, Data.witem(Save.weapon_of(Save.sel_char)))[0],
-		"spirit_name": ("%s Lv%d" % [tr(sd["name"]), Save.spirit_level(sd["id"])]) if Save.sel_spirit != "" else tr("없음"),
+		"spirit_name": ("%s Lv%d  %s" % [tr(sd["name"]), Save.spirit_level(sd["id"]), _spirit_uses_text()]) if Save.sel_spirit != "" else tr("없음"),
 		"spirit_color": sd["color"] if Save.sel_spirit != "" else Color(0.7, 0.7, 0.75), "no_spirit": Save.sel_spirit == "",
 		"spirit_icon": ("icon_spirit_" + sd["id"]) if atlas.has_frame("icon_spirit_" + sd["id"]) else "",
 		"spirit_unknown": Save.spirits.is_empty(),
@@ -925,9 +936,19 @@ func _open_spirits(_start_mode: bool, msg: String = "", view: int = -1) -> void:
 			"extra": ["데려가지 않기", func(): _pick_spirit(-1), Save.sel_spirit == ""]})
 
 
+## 정령 하루 횟수 글자: "무료 2/3 + 부름 1"
+func _spirit_uses_text() -> String:
+	var s := tr("무료 %d/%d") % [Save.spirit_free_left(), Data.SPIRIT_DAILY]
+	var c := Save.item_count("spirit_call")
+	if c > 0:
+		s += " + " + tr("부름 %d") % c
+	return s
+
+
 ## 정령 카드 설명: 유대 진행(또는 시련), 기술 목록(● 열림 ○ 잠김), 다음 기술
 func _spirit_info(id: String, lv: int) -> String:
-	var out := tr("마법: %s") % tr(Data.SPIRIT_MAGIC[id][Data.spirit_form(lv)]) + "\n"
+	var out := tr("오늘 함께할 수 있는 판: %s") % _spirit_uses_text() + "\n"
+	out += tr("마법: %s") % tr(Data.SPIRIT_MAGIC[id][Data.spirit_form(lv)]) + "\n"
 	out += tr("소환 %d초 / 대기 %d초") % [int(Data.SPIRIT_ACTIVE[lv - 1]), int(Data.SPIRIT_REST[lv - 1])] + "\n"
 	if lv >= Data.SPIRIT_MAX:
 		out += tr("각성 완료") + "\n"
@@ -1591,7 +1612,7 @@ const UP_ICONS := {"hp": "icon_vitality", "might": "icon_might", "speed": "icon_
 const ITEM_ICONS := {"ult_scroll": ["icon_lightning", Color(1.0, 0.85, 0.4)], "potion": ["icon_heal", Color(0.45, 0.65, 1.0)],
 	"luck_charm": ["icon_crit", Color(0.4, 1.0, 0.55)], "fuse_stone": ["icon_orb", Color(0.6, 0.9, 1.0)],
 	"fuse_star": ["icon_orb_evo", Color(1.0, 0.95, 0.5)], "fuse_fate": ["icon_fireball_evo", Color(0.8, 0.5, 1.0)],
-	"fuse_ward": ["icon_shield", Color(0.8, 1.0, 0.85)]}
+	"fuse_ward": ["icon_shield", Color(0.8, 1.0, 0.85)], "spirit_call": ["icon_aura", Color(0.55, 1.0, 0.9)]}
 ## 판매 탭에서 한 번 누른 칸(한 번 더 누르면 판다)
 var sell_sel := ""
 
@@ -1907,6 +1928,25 @@ func start(weapon: String) -> void:
 	if Save.use_consumable("luck_charm") > 0:
 		run_luck = 25.0
 		run_notes.append(tr("행운의 부적 사용: 행운 +25"))
+	# 정령 하루 사용: 무료 Data.SPIRIT_DAILY판, 넘으면 정령의 부름 1개, 없으면 정령 없이
+	spirit_tired = ""
+	if dbg_tired:
+		Save.spirit_day = {"date": Save.today(), "used": Data.SPIRIT_DAILY}
+		Save.items.erase("spirit_call")
+	if spirit_id != "" and (dbg_spirit == "" or dbg_tired):
+		match Save.spirit_use():
+			"free":
+				run_notes.append(tr("정령과 함께: 오늘 무료 %d회 남음") % Save.spirit_free_left())
+			"call":
+				run_notes.append(tr("정령의 부름 사용: 정령과 함께 (남은 부름 %d)") % Save.item_count("spirit_call"))
+			_:
+				spirit_tired = spirit_id
+				spirit_id = ""
+				spirit.setup("", 1, atlas)
+				run_notes.append(tr("정령이 지쳐 쉬고 있다 (오늘 %d회 다 씀). 정령의 부름을 주우면 돌아온다") % Data.SPIRIT_DAILY)
+				if dbg_tired:
+					loot.drop("call", Vector2(40, 0))
+		Save.save_data()
 	if actives.res_kind == "mana":
 		actives.potions = Save.use_consumable("potion", Data.POTION_BELT)
 	if dbg_relic:
@@ -2799,7 +2839,7 @@ func _on_death(i: int) -> void:
 	fx.death_burst(p.x, p.y, BONE_COL if Data.MON_BONE[t] else BLOOD, el)
 	_death_visual(i, el)
 	_drop_gem(p, 30.0 if el else float(Data.MON_XP[t]))
-	sfx.kill()
+	sfx.kill(el)
 	_weapon_on_kill(p)
 	mobai.on_death(t, p, el)
 	relics.on_kill(p)
@@ -3079,6 +3119,21 @@ func _refuse_meet() -> void:
 ## 무기 드롭 확률: 정예 6%, 일반 처치 0.03%(한 판 수천 마리라 1~2개), 보스는 반드시(좋은 쪽으로)
 const WDROP_ELITE := 0.06
 const WDROP_NORMAL := 0.0003
+
+
+## 정령의 부름을 주웠다: 지쳐 쉬던 정령이면 바로 돌아오고, 아니면 가방(소모품)에 넣는다
+func take_spirit_call() -> void:
+	if spirit_tired != "" and spirit_id == "":
+		spirit_id = spirit_tired
+		spirit_tired = ""
+		spirit.setup(spirit_id, maxi(1, Save.spirit_level(spirit_id)), atlas)
+		spirit.rest_t = 0.0  # 바로 나타난다(나타나는 연출은 spirit._manifest)
+		var col: Color = Data.spirit_def(spirit_id)["color"]
+		toast(tr("정령이 부름에 답했다!"), col)
+		sfx.play("magic", -4.0)
+		return
+	Save.add_consumable("spirit_call", 1)
+	toast(tr("정령의 부름 +1"), Color(0.55, 1.0, 0.9))
 
 
 ## 융합석: 대장간 융합 재료. 바로 영구 소모품으로 넣는다(저장은 자동 저장·판 끝)

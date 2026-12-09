@@ -19,7 +19,7 @@ Claude Code가 이 저장소에서 작업할 때 읽는 안내서. 게임 규칙
 - **타격감 유지**: 히트스톱, 숫자, 파편(`fx.gd`). 화면 흔들림은 정예·보스 치명타(`fx.crit_shake`, 1초에 한 번)와 대규모 학살(`fx.on_kill` 처치 열기 18 이상)에서만 난다(사용자 요청, 2026-12). 다른 곳에서 흔들림을 넣지 않는다. 일반 몬스터 체력을 더 올려 "쓸어 버리는 맛"을 없애지 않는다.
 - **폰**: 설치는 사용자가 요청할 때만 한다. 폰 화면에 탭/스와이프 입력(`adb shell input`)을 **절대 보내지 않는다**(예전에 홈 화면을 잘못 눌렀다). 스크린샷(`adb exec-out screencap`)과 로그만 본다.
 - **남이 동시에 고치는 파일이 있다**: `art/atlas_src`, 오디오 파일, `bgm.gd`, `sfx.gd`, `docs/atlas/00~23`. 고치기 전에 다시 읽고, 덮어쓰지 않는다.
-- git에 커밋이 아직 하나도 없다. 커밋, 브랜치, reset은 사용자에게 물어본 뒤에 한다.
+- git 저장소: https://github.com/chaels7/dungeonChampion (공개, main). 커밋, push, 브랜치, reset은 사용자에게 물어본 뒤에 한다. 작성자는 저장소 로컬 설정(chaels7 + noreply 주소). 설치 페이지는 `site/`(push하면 `.github/workflows/pages.yml`이 https://chaels7.github.io/dungeonChampion/ 에 올림), APK는 Release에 `DungeonChampion.apk` 이름으로 올린다(페이지 버튼이 latest를 가리킴).
 
 ## 4. 명령
 ```sh
@@ -30,6 +30,7 @@ tools/balance_sim.sh 4 /tmp/bal                    # 5직업 × 4판 봇 밸런�
 tools/balance_stages.sh "1 6 12" 1 /tmp/balst      # 스테이지 곡선: 스테이지마다 그때 장비(--loadout)로 5직업. 백그라운드로
 godot --headless --path godot -s res://tests/test_gear.gd   # 장비/대장간 로직 테스트 (RESULT fails=0)
 godot --headless --path godot -s res://tests/test_save_guard.gd   # 저장 서명, 골드 금고, 영수증 확인, 결제 처리 테스트
+godot --headless --path godot -s res://tests/test_spirit_day.gd   # 정령 하루 사용 횟수(무료 3판 + 정령의 부름)
 cd godot && godot --headless --export-debug "Android Debug" ../build/DungeonChampion-debug.apk
 tools/android_install.sh --no-build                # 연결된 폰에 설치 + 실행 (입력은 안 보냄)
 tools/android_release.sh                           # 플레이 업로드용 서명 AAB (키는 ~/keys, 저장소 밖). iap.gd LICENSE_KEY가 비면 멈춘다
@@ -38,7 +39,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 ### 디버그 인자 (`godot --path godot -- <인자>`)
 - 자원·궁극: `--free-skill`(기술 자원 안 씀), `--luck=N`, `--ult`는 궁극 횟수도 무제한
 - 기술: `--skills`(칸마다 무작위로 바로 열기), `--sk=hook,slam,execute`(그 기술로), `--skevo`(모든 기술·궁극기 진화), `--lv=N`(1초 뒤 판 레벨 N, 카드 확인)
-- 진행: `--auto`(타이틀 건너뜀), `--bot`(자동 회피/줍기, 기술·궁극기 자동 사용), `--god`, `--evo`(무기 Lv8 + 진화 조건), `--ult`(궁극기 쿨타임 0), `--autopick`(진화 카드), `--time=초`, `--stage=1~6`, `--boss=0~5`(그 보스의 스테이지), `--die-at=프레임`, `--walk`, `--meet`(정령 만남 3초), `--epic`(유니크 획득 연출 3초), `--mid`(중간 보스 3초), `--relic`(유물 지급), `--skills`(기술 잠금 해제), `--spirit-lv=N`(정령 레벨, 메모리에만)
+- 진행: `--auto`(타이틀 건너뜀), `--bot`(자동 회피/줍기, 기술·궁극기 자동 사용), `--god`, `--evo`(무기 Lv8 + 진화 조건), `--ult`(궁극기 쿨타임 0), `--autopick`(진화 카드), `--time=초`, `--stage=1~6`, `--boss=0~5`(그 보스의 스테이지), `--die-at=프레임`, `--walk`, `--meet`(정령 만남 3초), `--spirit-tired`(정령 하루 횟수 다 씀 + 옆에 정령의 부름), `--epic`(유니크 획득 연출 3초), `--mid`(중간 보스 3초), `--relic`(유물 지급), `--skills`(기술 잠금 해제), `--spirit-lv=N`(정령 레벨, 메모리에만)
 - 선택: `--char=warrior|mage|elf|paladin|necromancer`, `--spirit=fire|water|wind|earth`, `--weapon=id`, `--witem=w_war_6b`(무기 아이템)
 - 메뉴: `--attend=N`(연속 출석 N일 상태, 메모리에만), `--bagview`(판 2초 뒤 장비·아이템 창), `--menu=chars|stages|weapons|spirits|settings|gear|forge|daily|items|gshop`, `--uniques`(희귀 장비 전부, 메모리에만), `--lang=ko|en|ja|zh_CN`, `--shop`, `--ach`, `--mythic`(가방에 신화 장비, 메모리에만), `--loadout=0~6`(그 스테이지쯤 있을 장비·무기 등급, 메모리에만. `main.LOADOUTS`)
 - 결제: `--iap-mock`(가짜 결제, 개발 빌드만), `--shop-tab=N`(상점 탭, 5 = 골드 충전)
@@ -73,7 +74,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 | `rewards.gd` (`Rewards`) | 끝없는 보상 공식: 출석(`attend_reward`, 연속 이정표 `streak_reward`, 칭호 `title`), 연속 플레이(`play_reward`), 단계 업적 13그룹(`ACH_GROUPS`, `tier_goal`, `check_tiers`, id `g:<그룹>:<단계>`). 출석 계산은 `Save.attend_step`(보호권, 시계 되돌림), 판 끝 `Save.play_mark`. 설계 `docs/plans/2026-12-08-attendance-achievements-design.md` |
 | `save.gd`, `achievements.gd` | 원자적 저장, 가방/대장간, 무기 아이템 가방·장착·합성·상점(`wbag`, `wequip`, `wshop`), 스테이지 진행(`stage_clear`, `sel_stage`), 정령 계약, 업적, 소모품(`items`), 일일 임무(`daily`), 출석(`attend`), 직업 숙련도(`mastery`), 첫 클리어(`first_clear`). 보상은 `Save.grant` |
 | `fx.gd`, `effects.gd`, `mm.gd`, `atlas.gd` | 타격감, 프레임 이펙트, MultiMesh 래퍼(`custom_aabb` 필수), 아틀라스 |
-| `sfx.gd`, `bgm.gd` | 효과음(Sonniss 실제 녹음, `tools/make_sfx_real.py`, 공용 이름은 `play(key)`. 기술마다 다른 소리 45개는 `tools/make_sfx_skills.py` + `skill(키, 대체 키)`/`ult_skill`), 배경음악(메인 Lament, 전투 Steel_Against_The_Dark, 상점 Crown). 메뉴 화면은 모두 `title`(상점 화면만 `shop`), 두 곡은 멈춘 자리부터 이어 튼다(`Bgm.RESUME`, `pos_mem`). 클리어·게임 오버 짧은 곡 `Bgm.jingle(이름)`(`jingle_<이름>`, 지금 곡은 -18 dB로 낮춤, 없으면 음악만 끔). 스테이지 곡 `bgm_stage_N`/`bgm_place_N`은 `main.stage_bgm()`, 프롬프트 `docs/BGM_STAGE_PROMPTS.md`, 곡마다 작업 파일 `art/generate_bgm/`(`python3 tools/make_bgm_tasks.py`로 만들고 상태 갱신) |
+| `sfx.gd`, `bgm.gd` | 효과음(Sonniss 실제 녹음, `tools/make_sfx_real.py`, 공용 이름은 `play(key)`. 기술마다 다른 소리 45개는 `tools/make_sfx_skills.py` + `skill(키, 대체 키)`/`ult_skill`. 처치·대량 처치(`kill(elite)`, `kill_big`)·기술 시전 타격(`cast`)·궁극기는 `tools/make_sfx_punch.py`가 여러 소리를 겹쳐 만들고, 기술 소리 `sfx_sk_*`도 이 스크립트가 세게 만든다(원본 `art/sfx_punch_src/`). 기술 소리를 다시 뽑으면 이 스크립트도 다시 돌린다), 배경음악(메인 Lament, 전투 Steel_Against_The_Dark, 상점 Crown). 메뉴 화면은 모두 `title`(상점 화면만 `shop`), 두 곡은 멈춘 자리부터 이어 튼다(`Bgm.RESUME`, `pos_mem`). 클리어·게임 오버 짧은 곡 `Bgm.jingle(이름)`(`jingle_<이름>`, 지금 곡은 -18 dB로 낮춤, 없으면 음악만 끔). 스테이지 곡 `bgm_stage_N`/`bgm_place_N`은 `main.stage_bgm()`, 프롬프트 `docs/BGM_STAGE_PROMPTS.md`, 곡마다 작업 파일 `art/generate_bgm/`(`python3 tools/make_bgm_tasks.py`로 만들고 상태 갱신) |
 
 ### 스테이지, 무기 아이템, 언어
 - 스테이지: `Data.STAGES`(장소, 몬스터 목록, 보스, 처치 목표 `kills`, 안전 시각 `boss_t`(+`BOSS_LATE`), 체력/공격 배율, 바닥 색, `place` 1~6, `chapter`, 보스 기술 `bkit`, 변이 `mods`). 1장 던전, 2장 악몽, 3장 지옥, 4장 심연 × 6 = 24개. 새 그림 없이 장을 늘린다: 보스 기술은 풀 `Data.BOSS_SKILL_DEFS`(boss.gd `_cast`)에서 고르고, 변이 `Data.STAGE_MODS`(`stage_mod`), 몬스터 색 `CHAPTER_TINT`(`monsters.set_stage`). 스테이지를 늘리면 `BOSS_HP`도 같은 길이로 늘린다(테스트가 확인). 보스는 처치 목표를 채우면 나온다(`_director`).
@@ -159,4 +160,4 @@ tools/android_release.sh                           # 플레이 업로드용 서�
   - 구글 플레이 출시 진행 중(2026-12-08): gradle 빌드 + 안드로이드 빌드 템플릿(`godot/android/build`, 대상 API 36, 16KB 정렬 OK), 출시 프리셋은 AAB. 골드 인앱 결제 4종 + 저장 서명 완료. 남은 일은 `docs/release_play.md`(개발자 계정 인증 대기 중, 패키지 ID 미정, 라이선스 공개키 → `iap.gd LICENSE_KEY`, 비공개 테스트 12명 × 14일, 개인정보처리방침 주소).
   - iOS: 기기 테스트 못 함(Xcode `devicectl` 없음). iOS 내보내기 설정 필요.
   - 유료 상점(나중), Game Center/Play Games 연동은 선택(로컬 기록이 기준).
-  - git 첫 커밋 아직 없음.
+  - 지인 테스트 배포: 새 APK는 `gh release create vX.Y.Z build/DungeonChampion.apk`(파일 이름 유지).

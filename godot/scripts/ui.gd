@@ -3009,10 +3009,10 @@ func fuse_screen(d: Dictionary, cb: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
 	# 왼쪽: 가방 (누르면 넣기)
-	var left := _wpanel(row, Vector2(460, 330))
+	var left := _wpanel(row, Vector2(460, 318))
 	_label(tr("가방 (누르면 융합 칸에 넣는다)"), 12, left).modulate = Color(1, 1, 1, 0.6)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(450, 300)
+	scroll.custom_minimum_size = Vector2(450, 288)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(scroll)
 	var list := VBoxContainer.new()
@@ -3023,7 +3023,8 @@ func fuse_screen(d: Dictionary, cb: Dictionary) -> void:
 	for it in d["items"]:
 		list.add_child(_store_row(it, cb["add"]))
 	# 오른쪽: 융합 칸, 재료, 확률
-	var right := _wpanel(row, Vector2(400, 330))
+	var right := _wpanel(row, Vector2(400, 318))
+	right.add_theme_constant_override("separation", 5)
 	_label(tr("융합 칸 (%d~%d개, 누르면 빼기)") % [Data.FUSE_MIN, Data.FUSE_MAX], 12, right).modulate = Color(1, 1, 1, 0.6)
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 6)
@@ -3031,7 +3032,7 @@ func fuse_screen(d: Dictionary, cb: Dictionary) -> void:
 	var picked: Array = d["picked"]
 	for i in Data.FUSE_MAX:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(68, 68)
+		b.custom_minimum_size = Vector2(56, 56)
 		b.focus_mode = Control.FOCUS_NONE
 		b.expand_icon = true
 		var sb := StyleBoxFlat.new()
@@ -3058,8 +3059,8 @@ func fuse_screen(d: Dictionary, cb: Dictionary) -> void:
 	var names := _label(", ".join(picked.map(func(x): return x["name"])) if not picked.is_empty() else tr("비어 있음"), 11, right)
 	names.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	names.custom_minimum_size = Vector2(380, 0)
-	names.max_lines_visible = 3
-	_label(tr("촉매 (선택)"), 12, right).modulate = Color(1, 1, 1, 0.6)
+	names.max_lines_visible = 2
+	names.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var mrow := HBoxContainer.new()
 	mrow.add_theme_constant_override("separation", 6)
 	right.add_child(mrow)
@@ -3067,15 +3068,18 @@ func fuse_screen(d: Dictionary, cb: Dictionary) -> void:
 		var mb := Button.new()
 		mb.toggle_mode = true
 		mb.button_pressed = m["on"]
-		mb.text = "%s\n%d" % [m["name"], int(m["have"])]
-		mb.custom_minimum_size = Vector2(122, 50)
+		mb.text = "%d · %s" % [int(m["have"]), m["name"]]
+		mb.custom_minimum_size = Vector2(122, 38)
+		mb.clip_text = true
+		mb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		mb.tooltip_text = mb.text
 		mb.focus_mode = Control.FOCUS_NONE
 		mb.add_theme_font_size_override("font_size", fs(11))
 		mb.disabled = int(m["have"]) <= 0 and not m["on"]
 		var mid: String = m["id"]
 		mb.pressed.connect(func(): cb["mat"].call(mid))
 		mrow.add_child(mb)
-	var od := _label(d["odds"], 13, right)
+	var od := _label(d["odds"], 12, right)
 	od.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	od.custom_minimum_size = Vector2(380, 0)
 	var fb := _menu_btn(right, "융합하기", cb["fuse"], true, 380)

@@ -478,6 +478,7 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 		g.fx_play(true, [["fx_hit_ring", 2.2, Data.RESOURCES[res_kind]["color"]]], g.ppos - Vector2(0, 20), 40.0)
 	res -= need
 	casts += 1
+	g.sfx.cast()
 	if g.log_on:
 		print("  SKILL %s%s t=%ds" % [sid, "+" if e else "", int(g.time)])
 	var base := float(defs[k]["cd"])

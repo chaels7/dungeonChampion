@@ -16,11 +16,13 @@ const FILES := {
 	"heavy": "sfx_heavy", "slam": "sfx_slam", "boom": "sfx_boom", "explode": "sfx_explode",
 	"fire": "sfx_fire", "ice": "sfx_ice", "magic": "sfx_magic", "holy": "sfx_holy",
 	"dark": "sfx_dark", "roar": "sfx_roar", "wind": "sfx_wind", "snipe": "sfx_snipe", "ult": "sfx_ult",
+	# 대량·정예 처치, 기술 시전 타격 (tools/make_sfx_punch.py)
+	"kill_big": "sfx_kill_big", "cast": "sfx_cast",
 }
 const FALLBACK := {
 	"heavy": "swing", "slam": "boss", "boom": "boss", "explode": "kill", "fire": "arrow",
 	"ice": "zap", "magic": "zap", "holy": "evolve", "dark": "kill", "roar": "boss",
-	"wind": "swing", "snipe": "arrow", "ult": "boss",
+	"wind": "swing", "snipe": "arrow", "ult": "boss", "kill_big": "explode", "cast": "heavy",
 }
 const DUCK_DB := -9.0
 var streams := {}
@@ -32,6 +34,9 @@ var xp_step := 0
 var muted := false
 var combo := 0
 var combo_t := 0.0
+## 짧은 시간 안의 처치 수(대량 처치 소리)
+var kill_n := 0
+var kill_t := 0.0
 ## SFX/BGM 버스를 만든다. 여러 번 불러도 한 번만 만든다. SFX 버스에는 컴프레서와 리미터를 건다.
 static func setup_buses() -> void:
 	if AudioServer.get_bus_index("SFX") >= 0:
@@ -248,9 +253,24 @@ func hit(crit: bool, bone: bool) -> void:
 		_play("bone" if bone else "hit", -4.0, 0.9 + randf() * 0.25 + up, -1, true)
 		if not bone:
 			_play("thump", -9.0, 0.9 + randf() * 0.2, -1, true)
-func kill() -> void:
-	if _gate("kill", 50):
-		_play("kill", -8.0)
+## 처치: 으깨지는 소리(4종 무작위). 0.25초 안에 5마리 이상이거나 정예면 큰 폭발음을 겹친다.
+func kill(elite: bool = false) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - kill_t > 0.25:
+		kill_n = 0
+		kill_t = now
+	kill_n += 1
+	if elite or kill_n == 5:
+		if _gate("kill_big", 500):
+			_play("kill_big", -1.0 if elite else -2.0, 0.92 + randf() * 0.16)
+	if _gate("kill", 45):
+		_play("kill", -3.0, 0.9 + randf() * 0.22)
+
+
+## 직업 기술을 쓸 때 겹치는 저음 타격 (기술 고유 소리와 함께)
+func cast() -> void:
+	if _gate("cast", 120):
+		_play("cast", -3.0, 0.95 + randf() * 0.1)
 
 
 func swing() -> void:
@@ -298,10 +318,10 @@ func _ensure(key: String, alt: String) -> bool:
 func ult(key: String) -> void:
 	if muted:
 		return
-	_play("ult", -2.0)
+	_play("ult", 0.0)
 	if key != "":
-		_play(key, -2.0)
-	duck_bgm(1.6)
+		_play(key, 0.0)
+	duck_bgm(2.0)
 
 
 func duck_bgm(hold: float) -> void:
