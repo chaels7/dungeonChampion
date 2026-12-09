@@ -2038,7 +2038,7 @@ func start(weapon: String) -> void:
 	boss.reset()
 	gn = 0
 	cn = 0
-	wave_timer = 30.0
+	wave_timer = 60.0
 	elite_timer = 60.0
 	purge_pending = false
 	purging = false
@@ -3852,21 +3852,28 @@ func _ult_ready_for_boss() -> void:
 	skills.add_charge(1, "보스 출현! 궁극기 +1회")
 
 
-## 화면에 유지하는 몬스터 수 = (SPAWN_BASE + SPAWN_LIN × 초 + 0.0028 × 초²) × 대군 변이. 예전 12 + 0.0028t²는 초반이 텅 비어 너무 쉬웠다(2026-12-09)
-const SPAWN_BASE := 30.0
-const SPAWN_LIN := 0.22
+## 화면에 유지하는 몬스터 수 = (SPAWN_BASE + SPAWN_LIN × 초 + SPAWN_SQ × 초²) × 대군 변이.
+## 예전 12 + 0.0028t²는 초반이 텅 비어 너무 쉬웠고(2026-12-09 오전), 30 + 0.22t는 처음부터 많아 어려웠다(같은 날 오후) → 8 + 0.15t
+const SPAWN_BASE := 8.0
+const SPAWN_LIN := 0.15
+const SPAWN_SQ := 0.0024
+## 일반 몬스터 속도: 처음 SPD_START배에서 SPD_RAMP초에 걸쳐 SPD_END배로(빨라서 어렵다는 피드백, 2026-12-09)
+const SPD_START := 0.72
+const SPD_END := 0.9
+const SPD_RAMP := 480.0
 
 
 func _director(dt: float) -> void:
+	monsters.set_speed_k(lerpf(SPD_START, SPD_END, clampf(time / SPD_RAMP, 0.0, 1.0)))
 	var rate := Data.stage_mod(stage, "rate")
-	var target := stress if stress > 0 else mini(Cfg.MAX_MONSTERS - 60, int((SPAWN_BASE + SPAWN_LIN * time + 0.0028 * time * time) * rate))
+	var target := stress if stress > 0 else mini(Cfg.MAX_MONSTERS - 60, int((SPAWN_BASE + SPAWN_LIN * time + SPAWN_SQ * time * time) * rate))
 	var need := target - monsters.n
 	if need > 0:
 		_spawn_ring(mini(need, 80 if stress > 0 else 14), false)
 	wave_timer -= dt
 	if wave_timer <= 0.0:
 		wave_timer = 40.0
-		_spawn_ring(mini(220, int((50 + int(time / 6.0)) * rate)), true)
+		_spawn_ring(mini(220, int((20 + int(time / 4.5)) * rate)), true)
 	elite_timer -= dt
 	if elite_timer <= 0.0:
 		elite_timer = maxf(30.0, 75.0 - time / 20.0) / Data.stage_mod(stage, "elite")

@@ -229,11 +229,26 @@ func set_stage(spd_mult: float, tint: Color) -> void:
 	if base_speed.is_empty():
 		base_speed = t_speed.duplicate()
 		base_tint = tint_tab.duplicate()
+	stage_spd = spd_mult
 	for t in t_speed.size():
 		if Data.is_boss(t):
 			continue
-		t_speed[t] = base_speed[t] * spd_mult
+		t_speed[t] = base_speed[t] * spd_mult * speed_k
 		tint_tab[t] = base_tint[t] * tint
+
+
+var stage_spd := 1.0
+var speed_k := 1.0   # 시간에 따른 속도 배율(main._speed_ramp). 종류 표만 고치므로 싸다.
+
+
+func set_speed_k(k: float) -> void:
+	if absf(k - speed_k) < 0.005 or base_speed.is_empty():
+		return
+	speed_k = k
+	for t in t_speed.size():
+		if Data.is_boss(t):
+			continue
+		t_speed[t] = base_speed[t] * stage_spd * speed_k
 
 
 func spawn(t: int, p: Vector2, hp_mult: float, is_elite: bool) -> void:
