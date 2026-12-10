@@ -258,7 +258,7 @@ func _fire_orbs(l: int, evo: bool) -> void:
 	if tgt < 0:
 		cds["orb"] = 0.25
 		return
-	var count := 3 if evo else 1 + l / 3
+	var count := 5 if evo else 1 + l / 2
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var e := (orb_i % 3) + 1
@@ -338,7 +338,7 @@ func _throw_hammers(l: int, evo: bool) -> void:
 	if tgt < 0:
 		cds["hammer"] = 0.3
 		return
-	var count := 3 if evo else 1 + l / 3
+	var count := 5 if evo else 1 + l / 2
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var a := base + (k - (count - 1) * 0.5) * 0.5
@@ -407,9 +407,14 @@ func _aura(dt: float, l: int) -> void:
 
 func _place_sanctuary(l: int) -> void:
 	sancts.append({"pos": g.ppos, "life": 4.0 + 0.3 * l, "r": (100.0 + 6.0 * l) * g.area, "tick": 0.0})
-	if sancts.size() > 3:
-		sancts.pop_front()
 	g.fx_play(false, [["skill_sanctuary"], ["fx_levelup_ring", 1.6, GOLD]], g.ppos + Vector2(0, 10), 60.0)
+	# Lv3·6: 둘레에 작은 성역이 하나씩 더 생긴다
+	for k in l / 3:
+		var q: Vector2 = g.ppos + Vector2.from_angle(randf() * TAU) * randf_range(130.0, 220.0)
+		sancts.append({"pos": q, "life": 3.0 + 0.2 * l, "r": (60.0 + 4.0 * l) * g.area, "tick": 0.0})
+		g.fx_play(false, [["skill_sanctuary", 0.6], ["fx_levelup_ring", 1.0, GOLD]], q + Vector2(0, 10), 60.0)
+	while sancts.size() > 3 + l / 3 * 2:
+		sancts.pop_front()
 	g.sfx.play("holy", -6.0)
 
 
@@ -471,7 +476,7 @@ func _fire_spears(l: int) -> void:
 	if tgt < 0:
 		cds["bonespear"] = 0.25
 		return
-	var count := 1 + l / 3
+	var count := 1 + l / 2
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var a := base + (k - (count - 1) * 0.5) * 0.16
@@ -731,10 +736,10 @@ func _update_ults(dt: float) -> void:
 		if c > 0 and int(pillar_t * 1000.0) % 150 < int(dt * 1000.0) + 1:
 			for k in mini(2, c):
 				var p: Vector2 = m.pos[m.qbuf[randi() % c]]
-				g.skills._aoe(p, 55.0 * g.area, (45.0 + 4.0 * g.plevel) * g.might * Skills.ULT_POWER, 280.0)
+				g.skills._aoe(p, 55.0 * g.area, (45.0 + 4.0 * g.plevel) * g.might * g.skills.upow(), 280.0)
 				if g.skills.ult_evo:
 					var p2: Vector2 = m.pos[m.qbuf[randi() % c]]
-					g.skills._aoe(p2, 55.0 * g.area, (45.0 + 4.0 * g.plevel) * g.might * Skills.ULT_POWER, 280.0)
+					g.skills._aoe(p2, 55.0 * g.area, (45.0 + 4.0 * g.plevel) * g.might * g.skills.upow(), 280.0)
 					g.fx_play(true, [["ult_divine_pillar"], ["fx_bolt_strike", 1.2, GOLD]], p2, 45.0)
 				g.fx_play(true, [["ult_divine_pillar"], ["fx_bolt_strike", 1.2, GOLD]], p, 45.0)
 				g.skills.rings.add(p, 8.0, 55.0 * g.area, 0.3, GOLD, 5.0)

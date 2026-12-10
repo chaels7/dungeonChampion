@@ -72,6 +72,10 @@ var eq_slots: Array = []  # {panel, style, icon, label}
 var on_pause := Callable()
 ## 판 중 장비·아이템 보기 버튼 (누르면 일시정지)
 var on_bag := Callable()
+## 강화 버튼(판 중 강화 점수)
+var on_stat := Callable()
+var stat_btn: Button
+var stat_n := -1
 var bag_btn: Button
 var hud_hidden := false
 var pause_btn: Button
@@ -609,6 +613,25 @@ func setup(a: AtlasData) -> void:
 			on_bag.call())
 	hud.add_child(bag_btn)
 	style_btn(bag_btn, "normal")
+	# 강화 버튼: 남은 강화 점수를 보여 주고, 누르면 강화 창(기본 공격·기술·궁극기)
+	stat_btn = Button.new()
+	stat_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stat_btn.offset_left = -66.0
+	stat_btn.offset_right = -12.0
+	stat_btn.offset_top = 204.0
+	stat_btn.offset_bottom = 258.0
+	stat_btn.focus_mode = Control.FOCUS_NONE
+	stat_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	stat_btn.add_theme_font_size_override("font_size", fs(14))
+	stat_btn.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	stat_btn.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.11))
+	stat_btn.add_theme_constant_override("outline_size", 4)
+	stat_btn.text = TranslationServer.translate("강화")
+	stat_btn.pressed.connect(func():
+		if on_stat.is_valid():
+			on_stat.call())
+	hud.add_child(stat_btn)
+	style_btn(stat_btn, "normal")
 	var short := {"helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "offhand": "보조", "ring": "반지", "neck": "목걸이"}
 	for slot in Data.SLOTS:
 		var panel := Panel.new()
@@ -782,6 +805,20 @@ func show_hud(v: bool) -> void:
 	hud.visible = v
 
 
+## 강화 버튼: 남은 점수(n). 점수가 있으면 금빛으로 고동친다
+func set_sp(n: int) -> void:
+	if stat_btn == null:
+		return
+	if n != stat_n:
+		stat_n = n
+		stat_btn.text = (TranslationServer.translate("강화") + "\n+%d" % n) if n > 0 else TranslationServer.translate("강화")
+	if n > 0:
+		var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+		stat_btn.modulate = Color(1.0 + 0.35 * k, 1.0 + 0.25 * k, 1.0, 1.0)
+	else:
+		stat_btn.modulate = Color(1, 1, 1, 0.7)
+
+
 func update_hud(hp: float, max_hp: float, xp: float, need: float, level: int, t: float, kills: int, gold: int) -> void:
 	max_hp = maxf(max_hp, 1.0)
 	var hpr := clampf(hp / max_hp, 0.0, 1.0)
@@ -869,7 +906,6 @@ func _build_skills(defs: Array, evo: Array = []) -> void:
 		(e["btn"] as Node).queue_free()
 	sk_btns.clear()
 	var ucx := -18.0 - ULT_SIZE / 2.0
-	var show_keys := not OS.has_feature("mobile")
 	for k in defs.size():
 		var d: Dictionary = defs[k]
 		var b := Button.new()
@@ -931,10 +967,6 @@ func _build_skills(defs: Array, evo: Array = []) -> void:
 		cdl.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cdl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cdl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if show_keys:
-			var kl := _label(Data.SKILL_KEYS[k], 11, b)
-			kl.position = Vector2(SK_SIZE / 2.0 - 10.0, SK_SIZE - 26.0)
-			kl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
 		var idx := k
 		b.pressed.connect(func():
 			if on_skill.is_valid():
@@ -1009,7 +1041,7 @@ func set_ult(ult_name: String, ratio: float, ready: bool, active: bool, time: fl
 func hud_blocks(pos: Vector2) -> bool:
 	if not hud.visible:
 		return false
-	return pause_btn.get_global_rect().has_point(pos) or (bag_btn != null and bag_btn.get_global_rect().has_point(pos)) or (ult_btn.visible and ult_btn.get_global_rect().has_point(pos)) or skill_hit(pos) >= 0
+	return pause_btn.get_global_rect().has_point(pos) or (bag_btn != null and bag_btn.get_global_rect().has_point(pos)) or (stat_btn != null and stat_btn.get_global_rect().has_point(pos)) or (ult_btn.visible and ult_btn.get_global_rect().has_point(pos)) or skill_hit(pos) >= 0
 
 
 func ult_hit(pos: Vector2) -> bool:
@@ -1420,9 +1452,6 @@ func _card(c: Dictionary, idx: int) -> Button:
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		el.add_theme_color_override("font_color", Color(1.0, 0.8, 0.35))
-	var key := _label("[%d]" % (idx + 1), 12, v)
-	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	key.modulate = Color(1, 1, 1, 0.55)
 	b.pressed.connect(func(): pick(idx))
 	return b
 
@@ -1676,7 +1705,7 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	pt.tween_property(sb, "modulate", Color(1.18, 1.1, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
 	pt.tween_property(sb, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
 	_sync_loop(pt, 1.8)
-	var hint := _label("이동: 화면 드래그 / WASD   공격: 자동   기술: Q E R   궁극기: Space", 12, box)
+	var hint := _label("이동: 화면 드래그   공격: 자동   기술·궁극기: 오른쪽 아래 버튼", 12, box)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.45)
 
@@ -2302,6 +2331,95 @@ func pause_menu(on_resume: Callable, on_settings: Callable, on_quit: Callable, s
 	var note := _label("포기해도 이번 판에서 얻은 골드와 기록은 저장됩니다", 12, box)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.modulate = Color(1, 1, 1, 0.5)
+
+
+## 강화 창: 남은 점수(pts)로 기본 공격·기술·궁극기를 올린다. rows: main.sp_rows(). on_up(key), on_close()
+func stat_panel(pts: int, level: int, rows: Array, on_up: Callable, on_close: Callable) -> void:
+	menu_key = "stat_panel"
+	var box := _begin(TranslationServer.translate("강화  (남은 점수 %d)") % pts, 26, false)
+	if hud.visible:
+		hud.visible = false
+		hud_hidden = true
+	box.add_theme_constant_override("separation", 6)
+	var sub := _label(TranslationServer.translate("레벨이 오르면 점수를 받습니다. 지금 레벨(%d)까지 올릴 수 있는 만큼만 올라갑니다") % level, 11, box)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.modulate = Color(1, 1, 1, 0.65)
+	var vp := get_viewport().get_visible_rect().size
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(minf(vp.x - 40.0, 1000.0), minf(vp.y - 190.0, 520.0))
+	sc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(sc)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 12)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(cols)
+	var colw := (sc.custom_minimum_size.x - 24.0) / 2.0
+	var left := VBoxContainer.new()
+	var right := VBoxContainer.new()
+	for c in [left, right]:
+		c.add_theme_constant_override("separation", 6)
+		c.custom_minimum_size.x = colw
+		cols.add_child(c)
+	var last_group := {}
+	for r in rows:
+		var grp := String(r["group"])
+		var col: VBoxContainer = left if grp == TranslationServer.translate("기본 공격") else right
+		if not last_group.has(grp):
+			last_group[grp] = true
+			var gl := _label(grp, 14, col)
+			gl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
+		var pan := PanelContainer.new()
+		var sb := _frame_style()
+		sb.bg_color = Color(0.08, 0.06, 0.1, 0.92)
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 5
+		sb.content_margin_bottom = 5
+		pan.add_theme_stylebox_override("panel", sb)
+		col.add_child(pan)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		pan.add_child(h)
+		var ic := TextureRect.new()
+		ic.custom_minimum_size = Vector2(46, 46)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if atlas.has_frame(String(r["icon"])):
+			ic.texture = _atlas_tex(String(r["icon"]))
+		ic.modulate = r.get("icon_color", Color.WHITE)
+		h.add_child(ic)
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 0)
+		h.add_child(v)
+		var lv := int(r["lv"])
+		var mx := int(r["max"])
+		var nm := _label("%s  Lv%d/%d" % [r["name"], lv, mx], 13, v)
+		nm.add_theme_color_override("font_color", Color.WHITE if lv > 0 else Color(0.8, 0.78, 0.7))
+		var ok := bool(r["ok"])
+		var dtxt := String(r.get("desc", ""))
+		if not ok and String(r.get("why", "")) != "" and lv < mx:
+			dtxt = (dtxt + "\n" if dtxt != "" else "") + String(r["why"])
+		var dl := _label(dtxt, 10, v)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size.x = colw - 150.0
+		dl.modulate = Color(1, 1, 1, 0.8)
+		var b := Button.new()
+		b.text = "+"
+		b.custom_minimum_size = Vector2(62, 52)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 30)
+		b.disabled = not ok or pts <= 0
+		style_btn(b, "primary" if not b.disabled else "normal")
+		if b.disabled:
+			b.modulate = Color(1, 1, 1, 0.35)
+		var key := String(r["key"])
+		b.pressed.connect(func(): on_up.call(key))
+		h.add_child(b)
+	_menu_btn(box, TranslationServer.translate("닫기"), on_close, true, 240.0)
 
 
 func level_up(choices: Array, on_pick: Callable, title: String = "레벨 업!") -> void:

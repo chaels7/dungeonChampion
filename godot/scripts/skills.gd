@@ -304,6 +304,7 @@ func reset(char_id: String) -> void:
 	ult_t = 0.0
 	ult_charges = Data.ULT_BASE_CHARGES + Save.level("ult_cap")
 	ult_used = 0
+	ult_lv = 0
 	auto_t = 0.0
 
 
@@ -326,6 +327,13 @@ func add_charge(n: int, msg: String = "") -> void:
 # ---------- 궁극기 ----------
 ## 궁극기 위력 배율. 쿨타임이 길어서(90~120초) 한 번의 위력을 키운다. classes.gd의 신의 심판도 이 값을 쓴다
 const ULT_POWER := 1.5
+## 궁극기 레벨(판 중 강화 점수로 올림, 0~ULT_LV_MAX): 레벨마다 위력 +15%, 쿨타임 -6%, Lv3 사용 +1회, Lv5 진화
+const ULT_LV_MAX := 5
+var ult_lv := 0
+
+
+func upow() -> float:
+	return ULT_POWER * (1.0 + 0.15 * ult_lv)
 ## 처치하면 남은 쿨타임이 줄어든다 (일반 0.08초, 엘리트 2초). 초당 최대 0.5초까지만 줄어 많아야 1.5배 빨라진다.
 const KILL_CUT := 0.08
 const ELITE_CUT := 2.0
@@ -349,7 +357,7 @@ func _auto_ult_ok() -> bool:
 
 ## 지금 능력치로 계산한 전체 쿨타임
 func ult_max() -> float:
-	return float(Data.ULTS[ult]["cd"]) * g.scdr if ult != "" else 1.0
+	return float(Data.ULTS[ult]["cd"]) * g.scdr * (1.0 - 0.06 * ult_lv) if ult != "" else 1.0
 
 
 func is_ready() -> bool:
@@ -412,7 +420,7 @@ func _quake(kr: float = 1.0, lava: bool = false) -> void:
 	var r: float = 320.0 * g.area * kr
 	if kr == 1.0:
 		_quake_rage = g.cls.use_rage_for_quake()
-	var dmg: float = (90.0 + 6.0 * g.plevel) * g.might * ULT_POWER * _quake_rage * (0.6 if kr > 1.0 else 1.0)
+	var dmg: float = (90.0 + 6.0 * g.plevel) * g.might * upow() * _quake_rage * (0.6 if kr > 1.0 else 1.0)
 	if lava:
 		for s in 10:
 			var q := pp + Vector2.from_angle(TAU * s / 10.0 + randf() * 0.3) * r * randf_range(0.3, 0.8)
@@ -496,7 +504,7 @@ func _update_ult(dt: float) -> void:
 		var p: Vector2 = e["pos"]
 		if e.get("big", false):
 			var br: float = 230.0 * g.area
-			_aoe(p, br, (45.0 + 4.0 * g.plevel) * g.might * ULT_POWER * 4.0, 700.0, Vector2.ZERO, ClassSys.FIRE)
+			_aoe(p, br, (45.0 + 4.0 * g.plevel) * g.might * upow() * 4.0, 700.0, Vector2.ZERO, ClassSys.FIRE)
 			var cnt := m.query(p.x, p.y, br)
 			var lst := PackedInt32Array()
 			for k in cnt:
@@ -509,7 +517,7 @@ func _update_ult(dt: float) -> void:
 			g.fx.add_hitstop(0.12)
 			g.sfx.play("explode", 0.0)
 			continue
-		_aoe(p, 75.0 * g.area, (45.0 + 4.0 * g.plevel) * g.might * ULT_POWER, 320.0, Vector2.ZERO, ClassSys.FIRE)
+		_aoe(p, 75.0 * g.area, (45.0 + 4.0 * g.plevel) * g.might * upow(), 320.0, Vector2.ZERO, ClassSys.FIRE)
 		g.fx_play(true, [["ult_meteor_hit"], ["fx_death_fire", 1.6]], p, 40.0, 0.0, 1.0, 0.0, 0.0, 1, true)
 		g.sfx.play("explode", -6.0, 90)
 		g.fx_under.play("fx_ground_crack", p + Vector2(0, 8), 60.0, 1.1, randf() * TAU, 1.0, Color(1.0, 0.6, 0.4), 0.0, 0.0, 1, 1.0, true)
@@ -523,7 +531,7 @@ func _update_ult(dt: float) -> void:
 			w += 1
 			continue
 		var p: Vector2 = e["pos"]
-		_aoe(p, 40.0 if ult_evo else 26.0, (28.0 + 3.0 * g.plevel) * g.might * ULT_POWER, 160.0, Vector2.DOWN)
+		_aoe(p, 40.0 if ult_evo else 26.0, (28.0 + 3.0 * g.plevel) * g.might * upow(), 160.0, Vector2.DOWN)
 		g.fx_play(true, [["fx_arrow_rain_hit"], ["fx_arrow_hit"]], p, 40.0)
 	rain.resize(w)
 
@@ -652,6 +660,9 @@ func _fissure(l: int, evo: bool) -> void:
 	if evo:
 		dirs.append(dir.rotated(0.45))
 		dirs.append(dir.rotated(-0.45))
+	# Lv3·6: 갈래가 하나씩 더 (뒤쪽·옆쪽으로)
+	for k in l / 3:
+		dirs.append(dir.rotated(PI if k == 0 else PI * 0.5 * (1 if k % 2 else -1)))
 	for d in dirs:
 		var a := pp + d * 20.0
 		g.actives._line(a, d, length, 30.0 * g.area, dmg, 380.0)
@@ -699,7 +710,7 @@ func _update_dash(dt: float) -> void:
 func _fireballs(l: int, evo: bool) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
-	var count := 4 if evo else 1 + l / 3
+	var count := 6 if evo else 1 + l / 2
 	var c := m.query(pp.x, pp.y, 460.0)
 	if c == 0:
 		cds["fireball"] = 0.3
@@ -785,6 +796,26 @@ func _frost(l: int) -> void:
 	rings.add(pp, 16.0, r, 0.4, ICE, 7.0)
 	g.fx_play(true, [["fx_frost_ring", r / 64.0]], pp, 55.0)
 	rings.add(pp, 8.0, r * 0.75, 0.55, Color(0.85, 0.95, 1.0, 0.8), 3.0, 0.08)
+	# Lv2부터 2레벨마다: 멀리 있는 적 무리에 얼음 폭발이 하나씩 더 터진다
+	var far := m.query(pp.x, pp.y, 380.0)
+	if far > 0:
+		var picks := PackedInt32Array()
+		for k in mini(l / 2, 4):
+			picks.append(m.qbuf[randi() % far])
+		for j in picks:
+			var q: Vector2 = m.pos[j]
+			var br: float = (55.0 + 5.0 * l) * g.area
+			var bc := m.query(q.x, q.y, br)
+			var bl := PackedInt32Array()
+			bl.resize(bc)
+			for k in bc:
+				bl[k] = m.qbuf[k]
+			for i in bl:
+				g.hit(i, dmg * 1.2, 0.0, 0.0, 60.0)
+				m.slow(i, 0.6 - 0.01 * l, 1.0 + 0.05 * l)
+				g.cls.elem_hit(i, ClassSys.ICE)
+			rings.add(q, 8.0, br, 0.35, ICE, 5.0)
+			g.fx_play(true, [["fx_frost_ring", br / 64.0]], q, 55.0)
 	g.sfx.play("ice", -6.0, 150)
 
 

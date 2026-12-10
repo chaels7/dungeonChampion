@@ -312,7 +312,7 @@ const EVO := {
 	"lightning": {"kind": "ring", "name": "뇌신의 심판", "desc": "굵은 번개 3줄기가 연쇄로 내리친다"},
 	"fissure": {"passive": "vitality", "name": "대지 분열", "desc": "세 갈래로 더 길게 갈라지고 끝에서 땅이 터진다"},
 	"axe": {"passive": "might", "name": "회전 전투도끼", "desc": "사방으로 거대한 도끼 6개를 던진다"},
-	"fireball": {"passive": "area", "name": "지옥불", "desc": "화염구 4개, 넓고 오래 타는 불길"},
+	"fireball": {"passive": "area", "name": "지옥불", "desc": "화염구 6개, 넓고 오래 타는 불길"},
 	"trap": {"passive": "crit", "name": "독가시 덫밭", "desc": "덫이 사라지지 않고 주변을 계속 찌르며 묶는다"},
 	"orb": {"passive": "swift", "name": "원소 폭풍", "desc": "한 번에 세 원소를 모두 쏘아 반응을 연달아 터뜨린다"},
 	"hammer": {"passive": "vitality", "name": "천벌의 망치", "desc": "망치 3개, 돌아올 때 빛이 폭발한다"},
@@ -1152,27 +1152,27 @@ static func weapon_level_desc(id: String, l: int) -> String:
 		"axe":
 			return "도끼 1개 추가" if l % 2 == 0 else "공격력 증가"
 		"fissure":
-			return "길이와 공격력 증가, 쿨다운 감소"
+			return "갈래 1개 추가" if l % 3 == 0 else "길이와 공격력 증가, 쿨다운 감소"
 		"shield":
 			return "공격력, 밀쳐내기 증가, 쿨다운 감소"
 		"fireball":
 			return "화염구 1개 추가" if l % 2 == 0 else "폭발 범위와 불길 증가"
 		"frost":
-			return "범위와 둔화 증가"
+			return "얼음 폭발 1개 추가" if l % 2 == 0 else "범위와 둔화 증가"
 		"trap":
 			return "동시 설치 +1" if l % 2 == 0 else "피해와 속박 시간 증가"
 		"wolf":
 			return "늑대 1마리 추가" if l % 3 == 0 else "공격력과 속도 증가"
 		"orb":
-			return "구 1개 추가" if l % 3 == 0 else "공격력과 폭발 범위 증가"
+			return "구 1개 추가" if l % 2 == 0 else "공격력과 폭발 범위 증가"
 		"hammer":
-			return "망치 1개 추가" if l % 3 == 0 else "공격력과 거리 증가"
+			return "망치 1개 추가" if l % 2 == 0 else "공격력과 거리 증가"
 		"aura":
 			return "범위, 피해, 회복 증가"
 		"sanctuary":
-			return "성역 범위와 지속 시간 증가"
+			return "작은 성역 1개 추가" if l % 3 == 0 else "성역 범위와 지속 시간 증가"
 		"bonespear":
-			return "창 1개 추가" if l % 3 == 0 else "공격력과 관통 증가"
+			return "창 1개 추가" if l % 2 == 0 else "공격력과 관통 증가"
 		"skeleton":
 			return "해골 1마리 추가" if l % 2 == 0 else "해골 공격력 증가"
 		"corpse":

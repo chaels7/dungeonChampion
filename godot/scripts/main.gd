@@ -118,6 +118,8 @@ var dbg_epic := false
 var dbg_mid := false
 ## 확인용: 2초 뒤 판 중 장비·아이템 화면을 연다(--bagview)
 var dbg_bag := false
+## 확인용: 2초 뒤 강화 창을 연다(--statview, 강화 점수 6)
+var dbg_stat := false
 ## 디버그 인자로 지정한 캐릭터/정령/첫 화면
 var dbg_char := ""
 var dbg_spirit := ""
@@ -224,8 +226,8 @@ var pface := 1.0
 var iframes := 0.0
 var plevel := 1
 ## 레벨업 강화 카드(2026-12-10): 남은 장수와 카드가 열려 있는지. 직업 무기 레벨, 기술 레벨(진화·각성)을 골라 올린다
-var grow_pend := 0
-var grow_asking := false
+## 아직 안 쓴 강화 점수
+var sp_pts := 0
 var dbg_no_grow := false
 var pxp := 0.0
 var panim := 0.0
@@ -468,6 +470,7 @@ func _ready() -> void:
 	ui.setup(atlas)
 	ui.on_pause = _pause
 	ui.on_bag = _open_loadout
+	ui.on_stat = _open_stat
 	ui.on_ult = func(): skills.try_cast()
 	ui.on_skill = func(k: int): actives.try_cast(k)
 	_apply_settings()
@@ -542,6 +545,8 @@ func _ready() -> void:
 			dbg_meet = true
 		elif a == "--bagview":
 			dbg_bag = true
+		elif a == "--statview":
+			dbg_stat = true
 		elif a == "--epic":  # 확인용: 3초 뒤 이 장소의 유니크 장비를 얻는다 (획득 연출)
 			dbg_epic = true
 		elif a == "--mid":
@@ -831,8 +836,8 @@ func _open_chars(start_mode: bool, msg: String = "", view: int = -1) -> void:
 			var names: Array[String] = []
 			for sid in slots[k]:
 				names.append(tr(Data.skill_def(sid)["name"]))
-			sk += TranslationServer.translate("[color=#%s][%s] Lv%d 고르기[/color]  진화 Lv%d") % [gold_hex, Data.SKILL_KEYS[k], int(slv["open"][k]), int(slv["evo"][k])] + cost_t + "\n%s\n" % " / ".join(names)
-		sk += TranslationServer.translate("[color=#ff9a50][%s] %s[/color]  %d초") % [Data.ULT_KEY, tr(ult["name"]), int(ult["cd"])] + "  " + tr("판마다 %d회") % (Data.ULT_BASE_CHARGES + Save.level("ult_cap")) + "\n%s" % tr(ult["desc"])
+			sk += TranslationServer.translate("[color=#%s]기술 %d · Lv%d 고르기[/color]  진화 Lv%d") % [gold_hex, k + 1, int(slv["open"][k]), int(slv["evo"][k])] + cost_t + "\n%s\n" % " / ".join(names)
+		sk += TranslationServer.translate("[color=#ff9a50]궁극기 %s[/color]  %d초") % [tr(ult["name"]), int(ult["cd"])] + "  " + tr("판마다 %d회") % (Data.ULT_BASE_CHARGES + Save.level("ult_cap")) + "\n%s" % tr(ult["desc"])
 		var uev: Dictionary = Data.ULT_EVO.get(Data.CHAR_ULT[cid], {})
 		if not uev.is_empty():
 			sk += "\n" + tr("Lv%d 궁극기 진화: %s") % [int(slv["ult"]), tr(uev["name"])]
@@ -2117,8 +2122,7 @@ func start(weapon: String) -> void:
 	pface = 1.0
 	iframes = 0.0
 	plevel = 1
-	grow_pend = 0
-	grow_asking = false
+	sp_pts = 0
 	pxp = 0.0
 	panim = 0.0
 	pflash = 0.0
@@ -3692,13 +3696,13 @@ func _open_skill_card(card: Dictionary) -> void:
 	var kind: String = card["kind"]
 	if kind == "pick":
 		var k: int = card["k"]
-		title = tr("새 기술 [%s]") % Data.SKILL_KEYS[k]
+		title = tr("새 기술 고르기")
 		for sid in card["ids"]:
 			var d: Dictionary = Data.skill_def(sid)
 			cards.append({"kind": "skill", "id": sid, "k": k, "icon": _skill_icon(d), "color": _skill_icon_color(d), "tag": "new",
 				"art": "res://assets/skillart/%s.png" % sid, "title": tr(d["name"]),
 				"desc": tr(d["desc"]), "foot": tr("쿨타임 %d초") % int(d["cd"]),
-				"evo_line": tr("진화 Lv%d: %s") % [int(actives.lv["evo"][k]), tr(d["evo"])] + " - " + tr(d["evo_desc"])})
+				"evo_line": tr("기술 Lv%d 진화: %s") % [Actives.SLV_EVO, tr(d["evo"])] + " - " + tr(d["evo_desc"])})
 	elif kind == "evo":
 		var k: int = card["k"]
 		var d: Dictionary = actives.defs[k]
@@ -3859,71 +3863,168 @@ func _on_level() -> void:
 	iframes = maxf(iframes, 0.3)
 	ui.level_banner(plevel, "  ".join(parts))
 	if grow_due(plevel) and not dbg_no_grow:
-		grow_pend += 1
+		sp_pts += 1
 
 
-## 강화 카드가 나오는 레벨: 20까지 매번, 40까지 2레벨마다, 그 뒤 3레벨마다
+## 강화 점수를 받는 레벨: 20까지 매번, 40까지 2레벨마다, 그 뒤 3레벨마다
 static func grow_due(l: int) -> bool:
 	return l <= 20 or (l <= 40 and l % 2 == 0) or l % 3 == 0
 
 
-## 강화 카드 후보: 직업 무기(새로 얻기 / 레벨 업, 설명은 그 레벨에 생기는 것), 열린 기술의 다음 레벨(Lv4 진화, Lv7 각성)
-func _growth_options() -> Array:
+## 강화 점수 (2026-12-10, 레벨업 카드 대신). 레벨이 오르면 점수를 받고, 판 중 '강화' 버튼으로 기본 공격·기술·궁극기에 쓴다.
+## 지금 레벨에 따라 올릴 수 있는 한도가 있다: 기본 공격 Lv = 1 + 레벨/3, 새 기본 공격은 5레벨마다 1개, 기술 Lv = 1 + 레벨/4, 궁극기 Lv = 레벨/6
+const SP_W_STEP := 3
+const SP_NEW_STEP := 5
+const SP_S_STEP := 4
+const SP_U_STEP := 6
+
+
+func _class_owned() -> int:
+	var n := 0
+	for id in Data.weapon_pool(char_id):
+		if weapons.level(id) > 0:
+			n += 1
+	return n
+
+
+## 강화 창 줄: {key, icon, icon_color, name, lv, max, desc, ok, why, group}
+func sp_rows() -> Array:
 	var out: Array = []
 	for id in (Data.WEAPON_IDS if dbg_no_class else Data.weapon_pool(char_id)):
 		var lv := weapons.level(id)
-		if lv >= Data.WEAPON_MAX or (lv == 0 and weapons.owned.size() >= 6):
-			continue
 		var nm := tr(Data.WEAPONS[id]["name"])
-		var desc := tr(Data.WEAPONS[id]["desc"]) if lv == 0 else tr(Data.weapon_level_desc(id, lv + 1))
-		if lv + 1 == Data.WEAPON_MAX and Data.EVO.has(id):
-			var e: Dictionary = Data.EVO[id]
-			var need: String = (tr("%s 장착") % tr(Data.KIND_LABEL[e["kind"]])) if e.has("kind") else (tr("%s 보유") % tr(Data.PASSIVES[e["passive"]]["name"]))
-			desc += "\n" + tr("다음: ★ 진화 %s (%s)") % [tr(e["name"]), need]
-		out.append({"kind": "g_weapon", "id": id, "icon": _weapon_icon(id), "color": Data.WEAPONS[id].get("color", Color.WHITE),
-			"tag": "new" if lv == 0 else "", "title": (tr("새 무기: %s") % nm) if lv == 0 else "%s Lv%d" % [nm, lv + 1], "desc": desc,
-			"evo_line": (tr("Lv%d 진화: %s") % [Data.WEAPON_MAX, tr(Data.EVO[id]["name"])]) if Data.EVO.has(id) and lv + 1 < Data.WEAPON_MAX else ""})
+		var r := {"key": "w:" + id, "group": tr("기본 공격"), "icon": _weapon_icon(id), "icon_color": Data.WEAPONS[id].get("color", Color.WHITE),
+			"name": nm, "lv": lv, "max": Data.WEAPON_MAX}
+		if lv == 0:
+			var need := SP_NEW_STEP * _class_owned()
+			r["desc"] = tr("새로 배우기") + ": " + tr(Data.WEAPONS[id]["desc"])
+			r["ok"] = plevel >= need and weapons.owned.size() < 6
+			r["why"] = tr("레벨 %d에 배울 수 있음") % need
+		elif lv >= Data.WEAPON_MAX:
+			r["desc"] = tr("최고 레벨")
+			r["ok"] = false
+			r["why"] = ""
+		else:
+			var d := tr(Data.weapon_level_desc(id, lv + 1))
+			if lv + 1 == Data.WEAPON_MAX and Data.EVO.has(id):
+				d += "  " + tr("다음: ★ 진화 %s") % tr(Data.EVO[id]["name"])
+			r["desc"] = "Lv%d: %s" % [lv + 1, d]
+			var need := SP_W_STEP * lv
+			r["ok"] = plevel >= need
+			r["why"] = tr("레벨 %d에 올릴 수 있음") % need
+		out.append(r)
 	for k in actives.defs.size():
 		var d: Dictionary = actives.defs[k]
-		if d["id"] == "" or int(actives.slv[k]) >= Actives.SLV_MAX:
+		if d["id"] == "":
+			out.append({"key": "s:%d" % k, "group": tr("기술"), "icon": "icon_lock" if atlas.has_frame("icon_lock") else "icon_might", "icon_color": Color(1, 1, 1, 0.35),
+				"name": tr("기술 %d") % (k + 1), "lv": 0, "max": Actives.SLV_MAX, "desc": "", "ok": false,
+				"why": tr("레벨 %d에 열림") % int(actives.lv["open"][k])})
 			continue
-		var nl: int = int(actives.slv[k]) + 1
-		out.append({"kind": "g_skill", "id": d["id"], "k": k, "icon": _skill_icon(d), "color": _skill_icon_color(d),
-			"tag": "evo" if nl == Actives.SLV_EVO or nl == Actives.SLV_MAX else "", "art": "res://assets/skillart/%s.png" % d["id"],
-			"title": "[%s] %s Lv%d" % [Data.SKILL_KEYS[k], tr(actives.skill_name(k)), nl], "desc": actives.level_desc(k, nl),
-			"evo_line": (tr("Lv%d 진화: %s") % [Actives.SLV_EVO, tr(d["evo"])]) if nl < Actives.SLV_EVO else ((tr("Lv%d 각성: %s") % [Actives.SLV_MAX, actives.awk_name(k)]) if nl < Actives.SLV_MAX else "")})
-	for o in out:
-		if String(o.get("evo_line", "")) == "":
-			o.erase("evo_line")
+		var sl: int = int(actives.slv[k])
+		var r := {"key": "s:%d" % k, "group": tr("기술"), "icon": _skill_icon(d), "icon_color": _skill_icon_color(d),
+			"name": tr(actives.skill_name(k)), "lv": sl, "max": Actives.SLV_MAX}
+		if sl >= Actives.SLV_MAX:
+			r["desc"] = tr("최고 레벨")
+			r["ok"] = false
+			r["why"] = ""
+		else:
+			var tag := ""
+			if sl + 1 == Actives.SLV_EVO:
+				tag = "★ "
+			elif sl + 1 == Actives.SLV_MAX:
+				tag = "★★ "
+			r["desc"] = "Lv%d: %s%s" % [sl + 1, tag, actives.level_desc(k, sl + 1)]
+			var need := SP_S_STEP * sl
+			r["ok"] = plevel >= need
+			r["why"] = tr("레벨 %d에 올릴 수 있음") % need
+		out.append(r)
+	if skills.ult != "":
+		var u: String = skills.ult
+		var ul: int = skills.ult_lv
+		var ic := "ult_icon_" + u
+		var r := {"key": "u", "group": tr("궁극기"), "icon": ic if atlas.has_frame(ic) else "icon_might", "icon_color": Color.WHITE,
+			"name": tr(Data.ULTS[u]["name"]), "lv": ul, "max": Skills.ULT_LV_MAX}
+		if ul >= Skills.ULT_LV_MAX:
+			r["desc"] = tr("최고 레벨")
+			r["ok"] = false
+			r["why"] = ""
+		else:
+			var d := tr("위력 +15%, 쿨타임 -6%")
+			if ul + 1 == 3:
+				d += ", " + tr("판마다 사용 +1회")
+			if ul + 1 == Skills.ULT_LV_MAX and Data.ULT_EVO.has(u):
+				d += ", ★ " + tr("진화: %s") % tr(Data.ULT_EVO[u]["name"])
+			r["desc"] = "Lv%d: %s" % [ul + 1, d]
+			var need := SP_U_STEP * (ul + 1)
+			r["ok"] = plevel >= need
+			r["why"] = tr("레벨 %d에 올릴 수 있음") % need
+		out.append(r)
 	return out
 
 
-func _open_growth() -> void:
-	var opts := _growth_options()
-	if opts.is_empty():
-		grow_pend = 0
+## 강화 점수 하나를 쓴다. 성공하면 true
+func sp_apply(key: String, quiet: bool = false) -> bool:
+	if sp_pts <= 0:
+		return false
+	var row: Dictionary = {}
+	for r in sp_rows():
+		if r["key"] == key:
+			row = r
+	if row.is_empty() or not bool(row["ok"]):
+		return false
+	sp_pts -= 1
+	var msg := ""
+	if key.begins_with("w:"):
+		var id := key.substr(2)
+		var lv0 := weapons.level(id)
+		_apply_choice({"kind": "weapon", "id": id})
+		var nm := tr(Data.WEAPONS[id]["name"])
+		msg = (tr("새 무기: %s") % nm) if lv0 == 0 else "%s Lv%d" % [nm, lv0 + 1]
+	elif key.begins_with("s:"):
+		var k := int(key.substr(2))
+		actives.level_up(k)
+		msg = "%s Lv%d" % [tr(actives.skill_name(k)), int(actives.slv[k])]
+	else:
+		skills.ult_lv += 1
+		if skills.ult_lv == 3:
+			skills.ult_charges += 1
+		if skills.ult_lv == Skills.ULT_LV_MAX and not actives.ult_evo:
+			actives.evolve_ult()
+		msg = "%s Lv%d" % [tr(Data.ULTS[skills.ult]["name"]), skills.ult_lv]
+	if log_on:
+		print("  GROW %s t=%ds" % [msg, int(time)])
+	if not quiet:
+		toast(msg, Color(1.0, 0.86, 0.3))
+	fx_over.play("fx_evolve", ppos - Vector2(0, 14), 90.0, 1.4, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+	sfx.skill("card_pick", "levelup", -3.0)
+	return true
+
+
+## 봇·자동 고르기: 올릴 수 있는 것 중 무작위로 하나
+func _sp_auto() -> void:
+	var ok: Array = []
+	for r in sp_rows():
+		if bool(r["ok"]):
+			ok.append(r["key"])
+	if ok.is_empty():
 		return
-	opts.shuffle()
-	state = State.LEVELUP
-	grow_asking = true
-	sfx.skill("card_open", "levelup", -3.0)
-	ui.level_up(opts.slice(0, mini(3, opts.size())), func(c: Dictionary):
-		grow_asking = false
-		grow_pend = maxi(0, grow_pend - 1)
-		if String(c["kind"]) == "g_weapon":
-			var id: String = c["id"]
-			var lv0 := weapons.level(id)
-			_apply_choice({"kind": "weapon", "id": id})
-			var nm := tr(Data.WEAPONS[id]["name"])
-			toast((tr("새 무기: %s") % nm) if lv0 == 0 else "%s Lv%d" % [nm, lv0 + 1], Color(0.75, 0.85, 1.0))
-		else:
-			actives.level_up(int(c["k"]))
-		if log_on:
-			print("  GROW %s t=%ds" % [c["title"], int(time)])
-		fx_over.play("fx_evolve", ppos - Vector2(0, 14), 90.0, 1.4, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
-		sfx.skill("card_pick", "levelup", -3.0)
-		state = State.PLAYING
-		iframes = maxf(iframes, 1.0), tr("레벨 업! 강화를 고르세요"))
+	sp_apply(ok[randi() % ok.size()], true)
+
+
+## 강화 창 (게임이 멈춘다)
+func _open_stat() -> void:
+	if state != State.PLAYING:
+		return
+	state = State.PAUSED
+	joy_active = false
+	joy_vec = Vector2.ZERO
+	_show_stat()
+
+
+func _show_stat() -> void:
+	ui.stat_panel(sp_pts, plevel, sp_rows(), func(key: String):
+		sp_apply(key)
+		_show_stat(), _resume)
 
 
 ## 떨어질 강화 하나를 고른다: {"kind": "tome"(직업 무기)|"charm"(패시브), "id"}. 더 올릴 것이 없으면 빈 사전.
@@ -4149,14 +4250,14 @@ func _process(delta: float) -> void:
 			var card := actives.next_card()
 			if not card.is_empty():
 				_open_skill_card(card)
-		if state == State.PLAYING and grow_pend > 0:
-			_open_growth()
+		if state == State.PLAYING and sp_pts > 0 and (autopick or bot):
+			_sp_auto()
 	elif state == State.DEAD:
 		fx.update(dt_c * 0.3, delta)
 	elif state == State.DYING:
 		_update_dying(delta)
 	elif state == State.LEVELUP and autopick:
-		ui.pick(randi() % maxi(1, ui.choice_count) if actives.asking or grow_asking else 0)
+		ui.pick(randi() % maxi(1, ui.choice_count) if actives.asking else 0)
 	var t1 := Time.get_ticks_usec()
 
 	_render(delta)
@@ -4176,6 +4277,7 @@ func _process(delta: float) -> void:
 		ui.set_loadout(_loadout_text())
 		ui.set_equipment(equip, equip_u)
 	ui.update_hud(php, max_hp, pxp, float(Data.xp_needed(plevel)), plevel, time, kills, run_gold)
+	ui.set_sp(sp_pts)
 	ui.set_joystick(joy_active, joy_base, joy_vec * 55.0)
 	if state != State.TITLE:
 		var gg := cls.gauge()
@@ -4289,6 +4391,10 @@ func _simulate(dt: float) -> void:
 	weapons.update(dt)
 	spirit.update(dt)
 	_update_meet(dt)
+	if dbg_stat and time >= 2.0 and state == State.PLAYING:
+		dbg_stat = false
+		sp_pts += 6
+		_open_stat()
 	if dbg_bag and time >= 2.0:
 		dbg_bag = false
 		_open_loadout()

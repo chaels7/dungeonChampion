@@ -198,9 +198,7 @@ func next_card() -> Dictionary:
 			var ids: Array = (slots[k] as Array).duplicate()
 			ids.shuffle()
 			return {"kind": "pick", "k": k, "ids": ids.slice(0, mini(3, ids.size()))}
-	# 진화·각성은 레벨업 강화 카드로 기술 레벨을 올려서 한다(slv, main._open_growth)
-	if not ult_evo and g.skills.ult != "" and pl >= int(lv["ult"]):
-		return {"kind": "uevo"}
+	# 진화·각성은 강화 점수로 기술 레벨을 올려서 한다(slv). 궁극기 진화는 궁극기 Lv5(main.sp_apply)
 	return {}
 
 
@@ -211,7 +209,7 @@ func choose(k: int, sid: String, quiet: bool = false) -> void:
 	cd_max[k] = float(defs[k]["cd"])
 	opened += 1
 	if not quiet:
-		g.toast(TranslationServer.translate("새 기술: [%s] %s") % [Data.SKILL_KEYS[k], TranslationServer.translate(defs[k]["name"])], defs[k].get("color", Color.WHITE))
+		g.toast(TranslationServer.translate("새 기술: %s") % TranslationServer.translate(defs[k]["name"]), defs[k].get("color", Color.WHITE))
 		g.sfx.skill("card_pick", "levelup", -3.0)
 
 
@@ -260,7 +258,7 @@ func slot_cd(k: int) -> float:
 
 
 func slot_area(k: int) -> float:
-	return 1.2 if slv[k] >= 3 else 1.0
+	return SKILL_SCALE * (1.2 if slv[k] >= 3 else 1.0)
 
 
 ## 다음 레벨(nl)에 얻는 것 (카드 설명)
@@ -551,9 +549,12 @@ var manual := true
 
 ## 기술마다 손맛(사용자 요청 2026-12-09): [화면 흔들림, 진동 ms, 진동 세기]. 진화하면 1.25배.
 ## 강 = 땅 강타·폭발·거대한 일격, 중 = 돌진·일제 사격·넓은 범위, 나머지(버프·이동·소환)는 짧은 진동만.
-const FEEL_HEAVY := [0.42, 150, 0.9]
-const FEEL_MID := [0.2, 80, 0.6]
-const FEEL_LIGHT := [0.0, 35, 0.35]
+## (2026-12-10 "쓴 티가 안 난다": 흔들림·진동을 키우고 시전 충격파 고리와 겹치는 타격음 sfx_skx_<id>를 더했다)
+const FEEL_HEAVY := [0.78, 200, 1.0]
+const FEEL_MID := [0.52, 120, 0.8]
+const FEEL_LIGHT := [0.0, 45, 0.4]
+## 기술 크기 기본 배율 (모든 기술이 예전보다 크게)
+const SKILL_SCALE := 1.2
 const SKILL_FEEL := {
 	"slam": FEEL_HEAVY,
 	"rift": FEEL_HEAVY,
@@ -658,6 +659,15 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 	g.vibrate(int(float(feel[1]) * fk), minf(1.0, float(feel[2]) * fk))
 	if float(feel[0]) > 0.0:
 		g.fx.skill_shake(float(feel[0]) * fk)
+		# 시전 충격파: 기술 색 고리 두 겹 + 겹치는 타격음(있으면)
+		var col: Color = defs[k].get("color", Color.WHITE)
+		var big := float(feel[0]) >= float(FEEL_HEAVY[0])
+		var rr: float = (210.0 if big else 150.0) * g.area * fk
+		g.skills.rings.add(g.ppos, 18.0, rr, 0.35, col, 7.0 if big else 5.0)
+		g.skills.rings.add(g.ppos, 10.0, rr * 0.6, 0.45, Color(1, 1, 1, 0.75), 3.0, 0.06)
+		if big:
+			g.fx_play(true, [["fx_hit_ring", 2.6 * fk, col]], g.ppos - Vector2(0, 10), 50.0)
+	g.sfx.skill("skx_" + sid, "", -1.0, 100)
 	return true
 
 
@@ -1140,10 +1150,12 @@ func _rift(e: bool) -> bool:
 	var dmg := (32.0 + 3.2 * _lv()) * _pow()
 	for k in (3 if e else 1):
 		var dir := aim.rotated((k - 1) * 0.35) if e else aim
-		_line(pp, dir, 420.0, 34.0 * g.area, dmg, 260.0)
-		for s in 6:
+		_line(pp, dir, 540.0, 46.0 * g.area, dmg, 320.0)
+		g.skills.rings.add_line(pp, pp + dir * 540.0, 0.45, Color(1.0, 0.6, 0.3, 0.95), 9.0)
+		for s in 8:
 			var q := pp + dir * (40.0 + s * 68.0)
-			_sx("rift", q, 1.0, dir.angle(), [["hx_rift", 1.0], ["fx_ground_crack", 1.2, Color(1.0, 0.6, 0.35)]], false)
+			_sx("rift", q, 1.45, dir.angle(), [["hx_rift", 1.45], ["fx_ground_crack", 1.7, Color(1.0, 0.6, 0.35)]], false)
+			g.fx_play(false, [["fx_dust", 1.4]], q, 46.0, 0.0, 1.0, 0.0, 0.03 * s)
 			if e:
 				zones.append({"kind": "crack", "pos": q, "r": 34.0 * g.area, "life": 2.0, "tick": 0.0, "gap": 0.4,
 					"dmg": dmg * 0.15, "col": Color(1.0, 0.55, 0.3)})
