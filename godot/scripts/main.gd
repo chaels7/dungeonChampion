@@ -628,7 +628,11 @@ func _ready() -> void:
 			_open_achievements()
 		match dbg_menu:
 			"chars": _open_chars(true)
-			"stages": _open_stages()
+			"stages":  # --stage=N이면 그 스테이지까지 열어서 본다 (메모리에만)
+				if dbg_stage > 0:
+					Save.stage_clear = maxi(Save.stage_clear, dbg_stage - 1)
+					Save.sel_stage = dbg_stage
+				_open_stages()
 			"weapons": _open_weapons(Save.sel_char)
 			"spirits": _open_spirits(false)
 			"settings": _open_settings(_show_title)
@@ -884,7 +888,7 @@ func _open_stages(view: int = -1) -> void:
 				icon = "boss_butcher_idle_0"
 		var mons: Array[String] = []
 		for m in st["mons"]:
-			mons.append(tr(Data.MON_NAMES[m]) if m < Data.MON_NAMES.size() else Data.MON_IDS[m])
+			mons.append(tr(Data.mon_name(m)))
 		var cleared := k < Save.stage_clear
 		var detail := tr(Data.CHAPTER_NAMES[int(st["chapter"])])
 		detail += "\n" + tr("목표: 몬스터 %d마리 처치 → 보스 %s") % [int(st["kills"]), tr(Data.BOSS_NAMES[b])]

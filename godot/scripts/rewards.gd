@@ -159,7 +159,7 @@ const ACH_GROUPS := [
 	{"id": "elites", "name": "정예 사냥꾼", "desc": "정예 몬스터 누적 %s마리 처치", "kind": "elites", "tab": 0, "goals": [10, 50, 200, 500, 1000], "grow": 2.0},
 	{"id": "bosses", "name": "보스 사냥꾼", "desc": "보스 누적 %s번 처치", "kind": "boss_total", "tab": 0, "goals": [1, 10, 25, 50, 100], "step": 100},
 	{"id": "wins", "name": "정복자", "desc": "스테이지 %s번 클리어", "kind": "victories", "tab": 0, "goals": [1, 5, 10, 25, 50, 100], "step": 100},
-	{"id": "stages", "name": "개척자", "desc": "스테이지 %s까지 클리어", "kind": "stage_clear", "tab": 0, "goals": [3, 6, 12, 18, 24]},
+	{"id": "stages", "name": "개척자", "desc": "스테이지 %s까지 클리어", "kind": "stage_clear", "tab": 0, "goals": [3, 6, 12, 18, 24, 30, 36]},
 	{"id": "runs", "name": "끈기", "desc": "던전에 %s번 출정", "kind": "runs", "tab": 1, "goals": [5, 20, 50, 100, 250, 500], "step": 500},
 	{"id": "level", "name": "경지", "desc": "한 판에서 레벨 %s 달성", "kind": "best_level", "tab": 1, "goals": [15, 30, 50, 75, 100], "step": 50},
 	{"id": "mastery", "name": "숙련의 길", "desc": "모든 직업 숙련도 합 %s", "kind": "mastery_sum", "tab": 1, "goals": [10, 25, 50, 75, 100]},

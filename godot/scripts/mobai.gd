@@ -91,7 +91,7 @@ func setup(stage: int) -> void:
 
 func shot_rate() -> float:
 	var k := clampf(float(g.time) / SHOT_RATE_RAMP, 0.0, 1.0)
-	return lerpf(SHOT_RATE_START, SHOT_RATE_END, k) * (1.0 + 0.15 * (chapter - 1)) * shoot_k
+	return lerpf(SHOT_RATE_START, SHOT_RATE_END, k) * (1.0 + 0.15 * mini(chapter - 1, 3)) * shoot_k
 
 
 func update(dt: float) -> void:
@@ -178,7 +178,7 @@ func _act(t: int, i: int, d: Vector2, el: bool) -> void:
 			_fan(shots, p, dir, 3 + more, 0.14, 280.0, 1)
 		10:  # 사령술사: 해골 소환
 			if m.n < Cfg.MAX_MONSTERS - SUMMON_CAP_LEFT:
-				var k := 3 + (2 if el else 0) + chapter / 2
+				var k := 3 + (2 if el else 0) + mini(chapter, 5) / 2
 				for j in k:
 					var ang := float(j) / k * TAU
 					m.spawn(1, p + Vector2(cos(ang), sin(ang)) * 46.0, g.hp_mult() * 0.6, false)

@@ -116,7 +116,7 @@ static func stage_mid(stage: int) -> int:
 ## 스테이지: 장(chapter) 단위로 늘린다. 1장 = 6개 장소, 2장 "악몽" = 같은 장소를 훨씬 어렵게.
 ## kills: 이만큼 처치하면 보스가 나온다(한 판의 목표). boss_t: 처치가 모자라도 이 시각 + BOSS_LATE초에는 보스가 나온다(안전장치).
 ## place: 장소 번호 1~6 (바닥 그림 assets/floors/stage_<place>.png, 스테이지 아이콘, 희귀 장비 드롭표)
-## 새 장을 넣을 때: 같은 형식으로 6개를 덧붙이고 chapter를 올린다. 난이도는 hp/dmg 배율로 계속 오른다.
+## 1~6장 × 6 = 36개. 새 장을 넣을 때: 같은 형식으로 6개를 덧붙이고 chapter를 올린다. 난이도는 hp/dmg 배율로 계속 오른다.
 ## bkit: 보스 기술 목록(BOSS_SKILL_DEFS, 마지막은 분노 때만, 없으면 BOSS_KITS), mods: 변이(STAGE_MODS). 그림은 그대로 쓰고 바닥·몬스터 색(CHAPTER_TINT)만 바꾼다.
 const STAGES: Array[Dictionary] = [
 	{"name": "버려진 지하묘지", "desc": "해골과 고블린이 들끓는 무덤 아래 통로", "mons": [0, 1, 2, 3, 4, 17, 18], "boss": 0, "boss_t": 420.0, "kills": 3000, "hp": 1.0, "dmg": 1.15, "floor": Color(1.0, 1.0, 1.0), "place": 1, "chapter": 1},
@@ -143,16 +143,30 @@ const STAGES: Array[Dictionary] = [
 	{"name": "심연: 얼어붙은 성채", "desc": "시간마저 얼어붙은 성", "mons": [1, 7, 3, 10, 5, 8, 9, 6, 23, 24], "boss": 3, "boss_t": 690.0, "kills": 7800, "hp": 64.4, "dmg": 7.43, "floor": Color(0.5, 0.6, 1.0), "place": 4, "chapter": 4, "bkit": ["frost_ring", "blizzard", "cage", "aim3", "vortex"], "mods": ["swift", "elite", "frenzy"]},
 	{"name": "심연: 용암 협곡", "desc": "심연의 불길은 검다", "mons": [4, 9, 6, 5, 8, 10, 3, 7, 25, 26], "boss": 4, "boss_t": 700.0, "kills": 8000, "hp": 69.0, "dmg": 7.6, "floor": Color(0.75, 0.4, 0.5), "place": 5, "chapter": 4, "bkit": ["fire_ring", "meteor", "spiral", "slam", "dash"], "mods": ["swift", "horde", "frenzy"]},
 	{"name": "심연: 마왕의 옥좌", "desc": "모든 것의 끝. 진정한 마왕", "mons": [9, 10, 4, 7, 5, 1, 8, 6, 3, 27, 28], "boss": 5, "boss_t": 720.0, "kills": 8500, "hp": 74.8, "dmg": 7.76, "floor": Color(0.55, 0.3, 0.65), "place": 6, "chapter": 4, "bkit": ["hellfire", "aim3", "cage", "chase", "doom"], "mods": ["swift", "horde", "elite", "frenzy"]},
+	{"name": "혼돈: 뒤틀린 지하묘지", "desc": "무덤이 뒤틀려 다른 장소의 괴물이 새어 나온다", "mons": [0, 1, 2, 3, 4, 7, 9, 10, 17, 18, 23], "boss": 0, "boss_t": 730.0, "kills": 8600, "hp": 75.5, "dmg": 7.78, "floor": Color(0.6, 0.85, 0.8), "place": 1, "chapter": 5, "bkit": ["summon_skel", "frost_ring", "web", "bone_jail", "vortex"], "mods": ["storm", "elite"]},
+	{"name": "혼돈: 뒤집힌 도살장", "desc": "갈고리가 사방에서 날아든다. 늑대가 불을 뿜는다", "mons": [0, 5, 6, 3, 4, 9, 10, 8, 19, 20, 25], "boss": 1, "boss_t": 740.0, "kills": 8700, "hp": 76.5, "dmg": 7.80, "floor": Color(0.85, 0.75, 0.45), "place": 2, "chapter": 5, "bkit": ["dash", "bone_fan", "meteor", "chase", "slam"], "mods": ["titan", "frenzy"]},
+	{"name": "혼돈: 썩은 하늘 늪", "desc": "하늘이 썩어 내린다. 거미 여왕이 얼음을 부린다", "mons": [2, 6, 8, 5, 7, 10, 4, 9, 21, 22, 27], "boss": 2, "boss_t": 750.0, "kills": 8800, "hp": 77.5, "dmg": 7.83, "floor": Color(0.55, 0.85, 0.5), "place": 3, "chapter": 5, "bkit": ["web", "blizzard", "spiral", "brood", "poison"], "mods": ["storm", "horde"]},
+	{"name": "혼돈: 불타는 빙성", "desc": "얼음 성이 불타는데 녹지 않는다", "mons": [1, 7, 3, 10, 5, 8, 9, 6, 23, 24, 26], "boss": 3, "boss_t": 760.0, "kills": 8900, "hp": 78.5, "dmg": 7.86, "floor": Color(0.95, 0.7, 0.95), "place": 4, "chapter": 5, "bkit": ["frost_ring", "fire_ring", "cage", "hellfire", "vortex"], "mods": ["titan", "swift"]},
+	{"name": "혼돈: 얼음 용암 협곡", "desc": "불과 얼음이 번갈아 솟구친다", "mons": [4, 9, 6, 5, 8, 10, 3, 7, 25, 26, 24], "boss": 4, "boss_t": 770.0, "kills": 9000, "hp": 79.5, "dmg": 7.90, "floor": Color(0.5, 0.75, 1.05), "place": 5, "chapter": 5, "bkit": ["fire_ring", "blizzard", "meteor", "aim3", "dash"], "mods": ["storm", "elite", "frenzy"]},
+	{"name": "혼돈: 무너진 옥좌", "desc": "옥좌가 무너지고 마왕이 혼돈을 부른다", "mons": [9, 10, 4, 7, 5, 1, 8, 6, 3, 27, 28, 18], "boss": 5, "boss_t": 780.0, "kills": 9100, "hp": 81.0, "dmg": 7.94, "floor": Color(0.7, 0.85, 0.55), "place": 6, "chapter": 5, "bkit": ["hellfire", "summon_skel", "spiral", "cage", "doom"], "mods": ["titan", "storm", "frenzy"]},
+	{"name": "종말: 마지막 지하묘지", "desc": "모든 죽음이 돌아오는 곳", "mons": [0, 1, 2, 3, 4, 7, 9, 10, 17, 18, 21, 27], "boss": 0, "boss_t": 790.0, "kills": 9200, "hp": 82.0, "dmg": 7.98, "floor": Color(0.5, 0.45, 0.45), "place": 1, "chapter": 6, "bkit": ["summon_skel", "bone_fan", "hellfire", "cage", "chase", "bone_jail"], "mods": ["storm", "horde", "elite"]},
+	{"name": "종말: 재가 된 도살장", "desc": "재 속에서 도살자가 다시 일어선다", "mons": [0, 5, 6, 3, 4, 9, 10, 8, 19, 20, 25, 28], "boss": 1, "boss_t": 800.0, "kills": 9300, "hp": 83.5, "dmg": 8.02, "floor": Color(0.65, 0.5, 0.45), "place": 2, "chapter": 6, "bkit": ["dash", "slam", "meteor", "spiral", "bone_jail", "summon_ghoul"], "mods": ["titan", "swift", "frenzy"]},
+	{"name": "종말: 검은 늪", "desc": "검은 물이 모든 것을 삼킨다", "mons": [2, 6, 8, 5, 7, 10, 4, 9, 21, 22, 17, 26], "boss": 2, "boss_t": 810.0, "kills": 9400, "hp": 85.0, "dmg": 8.06, "floor": Color(0.4, 0.55, 0.45), "place": 3, "chapter": 6, "bkit": ["web", "brood", "frost_ring", "aim3", "cage", "poison"], "mods": ["storm", "elite", "frenzy"]},
+	{"name": "종말: 부서진 성채", "desc": "성채가 부서지며 겨울이 끝없이 쏟아진다", "mons": [1, 7, 3, 10, 5, 8, 9, 6, 23, 24, 19, 22], "boss": 3, "boss_t": 820.0, "kills": 9500, "hp": 86.5, "dmg": 8.10, "floor": Color(0.55, 0.55, 0.75), "place": 4, "chapter": 6, "bkit": ["frost_ring", "blizzard", "spiral", "chase", "meteor", "vortex"], "mods": ["titan", "horde", "frenzy"]},
+	{"name": "종말: 꺼져 가는 협곡", "desc": "꺼져 가는 불길이 마지막으로 타오른다", "mons": [4, 9, 6, 5, 8, 10, 3, 7, 25, 26, 20, 23], "boss": 4, "boss_t": 830.0, "kills": 9650, "hp": 88.0, "dmg": 8.15, "floor": Color(0.7, 0.45, 0.35), "place": 5, "chapter": 6, "bkit": ["fire_ring", "meteor", "hellfire", "slam", "web", "dash"], "mods": ["storm", "titan", "elite"]},
+	{"name": "종말: 끝의 옥좌", "desc": "세상의 끝. 마왕이 모든 보스의 힘을 쓴다", "mons": [9, 10, 4, 7, 5, 1, 8, 6, 3, 27, 28, 20], "boss": 5, "boss_t": 840.0, "kills": 9800, "hp": 90.0, "dmg": 8.20, "floor": Color(0.45, 0.25, 0.35), "place": 6, "chapter": 6, "bkit": ["hellfire", "aim3", "bone_jail", "blizzard", "dash", "cage", "doom"], "mods": ["storm", "titan", "frenzy"]},
 ]
-const CHAPTER_NAMES: Array[String] = ["", "1장 던전", "2장 악몽", "3장 지옥", "4장 심연"]
+const CHAPTER_NAMES: Array[String] = ["", "1장 던전", "2장 악몽", "3장 지옥", "4장 심연", "5장 혼돈", "6장 종말"]
 ## 장마다 일반 몬스터 색 (같은 그림을 다른 몬스터처럼)
-const CHAPTER_TINT: Array[Color] = [Color.WHITE, Color.WHITE, Color(0.88, 0.82, 1.0), Color(1.0, 0.72, 0.62), Color(0.7, 0.72, 1.0)]
+const CHAPTER_TINT: Array[Color] = [Color.WHITE, Color.WHITE, Color(0.88, 0.82, 1.0), Color(1.0, 0.72, 0.62), Color(0.7, 0.72, 1.0), Color(0.72, 1.0, 0.78), Color(0.85, 0.62, 0.7)]
 ## 장마다 일반 몬스터 특성 (mobai.gd): cd 행동 쿨타임 배율, shot 탄 추가, split 죽으면 박쥐 둘로 갈라질 확률, blast 죽을 때 폭발 확률
 const CHAPTER_TRAITS: Array[Dictionary] = [
 	{"name": "", "cd": 1.0},
 	{"name": "분열", "desc": "몬스터가 죽으면 박쥐 둘로 갈라지기도 한다", "cd": 0.9, "split": 0.06},
 	{"name": "폭발", "desc": "몬스터가 죽을 때 터지기도 한다", "cd": 0.8, "shot": 1, "split": 0.05, "blast": 0.03},
 	{"name": "심연", "desc": "몬스터가 더 자주, 더 많이 쏜다", "cd": 0.7, "shot": 1, "split": 0.06, "blast": 0.05},
+	{"name": "혼돈", "desc": "몬스터가 자주 갈라진다", "cd": 0.7, "shot": 1, "split": 0.12, "blast": 0.05},
+	{"name": "종말", "desc": "몬스터가 더 자주 행동하고 쏜다", "cd": 0.66, "shot": 1, "split": 0.08, "blast": 0.05},
 ]
 ## 보스 기술 풀. cd 쿨타임(초), cd_r 분노 때 쿨타임. 스테이지의 "bkit"(없으면 BOSS_KITS[보스])에서 고른다.
 const BOSS_SKILL_DEFS := {
@@ -192,6 +206,8 @@ const STAGE_MODS := {
 	"horde": {"name": "대군", "desc": "몬스터 수 +25%", "rate": 1.25},
 	"elite": {"name": "정예 군단", "desc": "정예가 두 배로 자주 나온다", "elite": 2.0},
 	"frenzy": {"name": "광란", "desc": "보스 기술 쿨타임 -20%", "bcd": 0.8},
+	"storm": {"name": "폭풍", "desc": "몬스터 이동속도 +10%, 몬스터 수 +15%", "spd": 1.1, "rate": 1.15},
+	"titan": {"name": "거인의 땅", "desc": "정예가 더 자주 나오고 보스 기술 쿨타임 -10%", "elite": 1.6, "bcd": 0.9},
 }
 
 
@@ -236,7 +252,8 @@ static func mods_text(stage: int) -> String:
 const BOSS_LATE := 150.0
 ## 스테이지별 보스 실제 체력. 예전엔 보스 기본 체력 × 스테이지 배율이라 1→2스테이지가 10배, 6스테이지 84만, 7스테이지 2만(급락), 12스테이지 286만으로 들쭉날쭉했다.
 const BOSS_HP: Array[float] = [5000.0, 22000.0, 60000.0, 125000.0, 220000.0, 360000.0, 300000.0, 420000.0, 560000.0, 720000.0, 900000.0, 1100000.0,
-	1560000.0, 1690000.0, 1885000.0, 2080000.0, 2275000.0, 2470000.0, 2600000.0, 2795000.0, 2990000.0, 3250000.0, 3510000.0, 3900000.0]
+	1560000.0, 1690000.0, 1885000.0, 2080000.0, 2275000.0, 2470000.0, 2600000.0, 2795000.0, 2990000.0, 3250000.0, 3510000.0, 3900000.0,
+	3950000.0, 4050000.0, 4150000.0, 4250000.0, 4400000.0, 4600000.0, 4700000.0, 4850000.0, 5000000.0, 5150000.0, 5350000.0, 5700000.0]
 
 
 ## 아틀라스 애니메이션 접두어 (docs/atlas). 몬스터는 _move, 보스는 _walk

@@ -1242,6 +1242,14 @@ func _keep_scroll(vals: Array) -> void:
 		sc.get_h_scroll_bar().changed.connect(apply, CONNECT_ONE_SHOT)
 
 
+## 고른 줄이 보이게 목록을 내린다. 크기가 정해진 뒤(두 프레임 뒤)에야 위치를 알 수 있다
+func _show_row(sc: ScrollContainer, row: Control) -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if is_instance_valid(sc) and is_instance_valid(row):
+		sc.ensure_control_visible(row)
+
+
 ## 반복 트윈을 지금 시각에 맞춰 시작한다(화면을 다시 그려도 숨쉬기·빛이 처음부터 다시 시작하지 않는다)
 static func _sync_loop(tw: Tween, period: float) -> void:
 	tw.custom_step(fmod(Time.get_ticks_msec() / 1000.0, period))
@@ -1812,7 +1820,7 @@ func char_select(rows: Array, view: int, gold: int, start_mode: bool, msg: Strin
 		list.add_child(b)
 		if lscroll != null and k == view:
 			var lb := b
-			lscroll.ready.connect(func(): lscroll.ensure_control_visible.call_deferred(lb))
+			_show_row.call_deferred(lscroll, lb)
 	# 상세
 	var r: Dictionary = rows[view]
 	var panel := PanelContainer.new()

@@ -370,8 +370,8 @@ func _init() -> void:
 	for wt in Data.WTYPES:
 		check(sk_keys.has("wt_" + wt), "sfx for wtech " + wt)
 	sx.free()
-	# 스테이지: 24개, 보스 체력 표, 보스 기술 조합과 변이가 모두 정의되어 있다
-	check(Data.STAGES.size() == 24 and Data.BOSS_HP.size() == Data.STAGES.size(), "stages 24 + boss hp")
+	# 스테이지: 36개, 보스 체력 표, 보스 기술 조합과 변이가 모두 정의되어 있다
+	check(Data.STAGES.size() == 36 and Data.BOSS_HP.size() == Data.STAGES.size(), "stages 36 + boss hp")
 	for sn in range(1, Data.STAGES.size() + 1):
 		var kit := Data.boss_kit(sn)
 		check(kit.size() >= 3, "kit size %d" % sn)
