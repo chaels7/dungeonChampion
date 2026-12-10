@@ -44,7 +44,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 - 메뉴: `--attend=N`(연속 출석 N일 상태, 메모리에만), `--bagview`(판 2초 뒤 장비·아이템 창), `--menu=chars|stages|weapons|spirits|settings|gear|forge|daily|items|gshop`, `--uniques`(희귀 장비 전부, 메모리에만), `--lang=ko|en|ja|zh_CN`, `--shop`, `--ach`, `--mythic`(가방에 신화 장비, 메모리에만), `--loadout=0~6`(그 스테이지쯤 있을 장비·무기 등급, 메모리에만. `main.LOADOUTS`)
 - 결제: `--iap-mock`(가짜 결제, 개발 빌드만), `--shop-tab=N`(상점 탭, 5 = 골드 충전)
 - 측정: `--log`(1분마다 지표, 종료 때 PERF), `--stress=N`, `--quit-after=초`, `--shot=경로 --shot-after=초`, `--shot-dir=폴더 --shot-every=초`
-- 비교: `--no-class`(직업 무기 끔), `--no-ult`, `--no-skill`(직업 기술 끔), `--skill-off=id,id`
+- 비교: `--no-class`(직업 무기 끔), `--no-grow`(레벨업 강화 카드 끔), `--no-ult`, `--no-skill`(직업 기술 끔), `--skill-off=id,id`
 - 디버그 인자가 있거나 headless면 저장하지 않는다(`--persist`를 주면 저장).
 
 ### 셸 함정 (macOS zsh)
@@ -55,7 +55,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 ## 5. 코드 지도 (`godot/scripts`)
 | 파일 | 역할 |
 |---|---|
-| `main.gd` | 게임 루프, 성장(레벨업 = 능력치 자동 `_on_level`, 기술서·부적 `_roll_upgrade`/`_apply_upgrade`), 죽음 연출 `_start_dying`(State.DYING), 클리어 세리머니 `_start_celebration`, 피격, 난이도(`DIFF_*`, `hp_mult`, `dmg_mult`), 디버그 인자, 메뉴 흐름, 직업 아틀라스 선택(`_use_class_atlas`), `fx_play(over, cands, ...)` |
+| `main.gd` | 게임 루프, 성장(레벨업 = 능력치 자동 `_on_level` + 강화 카드 `_open_growth`(직업 무기 레벨, 기술 레벨 `actives.slv` → Lv4 진화, Lv7 각성), 기술서·부적 `_roll_upgrade`/`_apply_upgrade`), 죽음 연출 `_start_dying`(State.DYING), 클리어 세리머니 `_start_celebration`, 피격, 난이도(`DIFF_*`, `hp_mult`, `dmg_mult`), 디버그 인자, 메뉴 흐름, 직업 아틀라스 선택(`_use_class_atlas`), `fx_play(over, cands, ...)` |
 | `data.gd` | 모든 정의: 무기/패시브/진화(`EVO`), 장비(`MAX_TIER=5`, `FORGE_N=3`), 직업(`CHARACTERS`, `CLASS_WEAPONS`, `CLASS_SYSTEM`, `ULTS`, `CHAR_ULT`), 정령, 업적 23개, 보스 시각 |
 | `classes.gd` (`ClassSys`) | 직업 고유 시스템(분노/원소/집중/신앙/시체)과 직업 무기(orb, hammer, aura, sanctuary, bonespear, skeleton, corpse), 궁극기 divine/legion. `main`이 부르는 훅: `might_mult`, `cdr_mult`, `speed_mult`, `gauge`, `on_kill`, `on_damage`, `elem_hit`, `cast_ult`, `update`, `draw(sk)` |
 | `skills.gd` | 직업 무기(axe, shield, fireball, frost, trap, wolf: 늑대 무리 사냥·도약 물기·종종걸음/질주/쉬기), 궁극기 quake/meteor/storm와 궁극기 쿨타임(`ult_cd`), 그림 후보표 `SPRITES`, MultiMesh(`ground`, `ground_c`, `air`, `air_c`), `RingNode`(선 고리) |
@@ -106,7 +106,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 - 글자가 작다는 지적이 있었다. 새 UI는 `fs()`로 충분히 크게.
 - (2026-12 플레이 피드백) 한 판 = 한 스테이지(6개, 보스 1명씩). 직업 무기는 영구 가방 + 장착, 등급 하/중/상/레어/유니크/전설(전설은 합성·상점만), 하 등급으로 시작. 정령은 판 중 드물게 만나 대화 후 영구 계약(다시 만나면 레벨 업, 처음엔 없음, 골드 구매 없음). 전사 도약은 빼고 방패 돌진(방향 조작). 직업 기술은 레벨에 따라 하나씩 열린다(3, 8, 15). 회전 무기는 기술이 아니라 판 중 줍는 유물(직업마다 다름). 모든 직업이 회전하는 기술을 가질 필요는 없다: 유물·기술은 직업 성격마다 동작 자체가 달라야 한다(도는 유물은 전사 회전 검 하나뿐). 기술서로 얻는 무기도 직업 무기만(`Data.weapon_pool` = `CLASS_WEAPONS`, 공용 무기 없음). 언어: 한국어, 영어, 일본어, 중국어 간체(기기 언어 자동 + 설정). 정령은 늘 곁에 있지 않고 소환/대기를 반복, 레벨업은 어렵게(유대 경험치 + 스테이지 시련), 아기 → 성장 → 각성 모습과 레벨마다 기술, 마법 진화.
 
-- (2026-12-09 "너무 쉽다") 판은 직업 기본 무기 하나로 시작. 레벨업 카드 없음: 레벨업은 능력치 자동 분배(사용자 선택: 자동), 무기·패시브는 던전 드롭(기술서·부적)으로만. 몬스터 종류마다 행동, 장마다 특성. 보스는 단계 + 고유 특수 능력. 죽으면 화면이 서서히 어두워진 뒤 게임 오버, 클리어는 세리머니 후 클리어 화면(다음 스테이지/메인).
+- (2026-12-09 "너무 쉽다") 판은 직업 기본 무기 하나로 시작. 레벨업은 능력치 자동 분배(사용자 선택: 자동). (2026-12-10 "기술과 기본 공격이 너무 너프") 레벨업 때 강화 카드로 직업 무기·기술 레벨을 골라 올리고 진화·각성도 골라서 한다. 기술서·부적 드롭은 그대로(기술서 비율 25%). 몬스터 종류마다 행동, 장마다 특성. 보스는 단계 + 고유 특수 능력. 죽으면 화면이 서서히 어두워진 뒤 게임 오버, 클리어는 세리머니 후 클리어 화면(다음 스테이지/메인).
 
 ## 7. 그림 작업 흐름
 1. 명세: `docs/atlas/NN_*.md`(프레임 표, 프롬프트, 추출 규칙). 새 그림이 필요하면 여기에 먼저 추가한다.

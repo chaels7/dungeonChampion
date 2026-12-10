@@ -33,6 +33,17 @@ const AWK_POW := 1.35
 const AWK_CD := 0.75
 const AWK_COL := Color(0.75, 0.55, 1.0)
 var ult_evo := false
+## 기술 레벨(2026-12-10 사용자 요청: 레벨업 때 기술을 골라 올리며 진화). 칸이 열리면 Lv1, 레벨업 강화 카드로 하나씩 오른다.
+## Lv2 위력, Lv3 범위·쿨타임, Lv4 진화, Lv5 메아리(한 번 더 시전) 또는 쿨타임, Lv6 위력·쿨타임, Lv7 각성
+var slv := [0, 0, 0]
+const SLV_MAX := 7
+const SLV_EVO := 4
+## 메아리를 붙이지 않는 기술(이동, 자기 강화, 소환, 연사): Lv5에 쿨타임 -20%를 대신 준다
+const NO_ECHO := ["bash", "parry", "whirl", "bloodlust", "warcry", "berserk", "banner", "blink", "manashield", "iceslide", "overload",
+	"vault", "windwalk", "shadowroll", "snipe", "poisonarrow", "wolfking", "hawkeye", "holydash", "reflect", "guardian", "release",
+	"martyr", "sanctum", "corpsestep", "golem", "lich", "deadgate", "bonewall", "grove", "taunt"]
+const ECHO_DELAY := 0.4
+const ECHO_POW := 0.5
 var lv: Dictionary = {}
 var asking := false
 var cd := PackedFloat32Array()  # 남은 쿨타임
@@ -119,6 +130,7 @@ func reset(char_id: String) -> void:
 			defs.append(LOCKED)
 	evo = [false, false, false]
 	awk = [false, false, false]
+	slv = [0, 0, 0]
 	bone_armor_t = 0.0
 	ult_evo = false
 	asking = false
@@ -168,6 +180,7 @@ func reset(char_id: String) -> void:
 		if g.dbg_skevo and defs[k]["id"] != "":
 			evo[k] = true
 			awk[k] = true
+			slv[k] = SLV_MAX
 	if g.dbg_skevo:
 		ult_evo = true
 	g.skills.ult_evo = ult_evo
@@ -180,19 +193,12 @@ func next_card() -> Dictionary:
 		return {}
 	var pl: int = g.plevel
 	var op: Array = lv["open"]
-	var ev: Array = lv["evo"]
 	for k in defs.size():
 		if defs[k]["id"] == "" and pl >= int(op[k]) and not (slots[k] as Array).is_empty():
 			var ids: Array = (slots[k] as Array).duplicate()
 			ids.shuffle()
 			return {"kind": "pick", "k": k, "ids": ids.slice(0, mini(3, ids.size()))}
-	for k in defs.size():
-		if defs[k]["id"] != "" and not evo[k] and pl >= int(ev[k]):
-			return {"kind": "evo", "k": k}
-	var aw: Array = lv.get("awk", [])
-	for k in mini(defs.size(), aw.size()):
-		if defs[k]["id"] != "" and evo[k] and not awk[k] and pl >= int(aw[k]):
-			return {"kind": "awk", "k": k}
+	# 진화·각성은 레벨업 강화 카드로 기술 레벨을 올려서 한다(slv, main._open_growth)
 	if not ult_evo and g.skills.ult != "" and pl >= int(lv["ult"]):
 		return {"kind": "uevo"}
 	return {}
@@ -200,6 +206,7 @@ func next_card() -> Dictionary:
 
 func choose(k: int, sid: String, quiet: bool = false) -> void:
 	defs[k] = Data.skill_def(sid)
+	slv[k] = maxi(slv[k], 1)
 	cd[k] = 0.0
 	cd_max[k] = float(defs[k]["cd"])
 	opened += 1
@@ -210,6 +217,7 @@ func choose(k: int, sid: String, quiet: bool = false) -> void:
 
 func evolve(k: int) -> void:
 	evo[k] = true
+	slv[k] = maxi(slv[k], SLV_EVO)
 	cd[k] = 0.0
 	g.toast(TranslationServer.translate("기술 진화! %s") % TranslationServer.translate(defs[k]["evo"]), Color(1.0, 0.86, 0.3))
 	g.sfx.skill("evo", "levelup", -2.0)
@@ -217,6 +225,7 @@ func evolve(k: int) -> void:
 
 func awaken(k: int) -> void:
 	awk[k] = true
+	slv[k] = SLV_MAX
 	cd[k] = 0.0
 	if g.log_on:
 		print("  AWAKEN %s t=%ds" % [defs[k]["id"], int(g.time)])
@@ -227,6 +236,64 @@ func awaken(k: int) -> void:
 ## 각성한 기술 이름: "각성 <진화 이름>"
 func awk_name(k: int) -> String:
 	return TranslationServer.translate("각성 %s") % TranslationServer.translate(defs[k]["evo"])
+
+
+# ---------- 기술 레벨 ----------
+func echo_ok(k: int) -> bool:
+	return not NO_ECHO.has(String(defs[k]["id"]))
+
+
+## 칸 k 기술의 레벨 효과
+func slot_pow(k: int) -> float:
+	return 1.0 + (0.25 if slv[k] >= 2 else 0.0) + (0.25 if slv[k] >= 6 else 0.0)
+
+
+func slot_cd(k: int) -> float:
+	var c := 1.0
+	if slv[k] >= 3:
+		c *= 0.9
+	if slv[k] >= 5 and not echo_ok(k):
+		c *= 0.8
+	if slv[k] >= 6:
+		c *= 0.9
+	return c
+
+
+func slot_area(k: int) -> float:
+	return 1.2 if slv[k] >= 3 else 1.0
+
+
+## 다음 레벨(nl)에 얻는 것 (카드 설명)
+func level_desc(k: int, nl: int) -> String:
+	var tr_ := TranslationServer
+	var d: Dictionary = defs[k]
+	match nl:
+		2:
+			return tr_.translate("위력 +25%")
+		3:
+			return tr_.translate("범위 +20%, 쿨타임 -10%")
+		4:
+			return tr_.translate("★ 진화: %s") % tr_.translate(d["evo"]) + "\n" + tr_.translate(d["evo_desc"])
+		5:
+			return tr_.translate("메아리: 잠시 뒤 한 번 더 시전한다(위력 50%)") if echo_ok(k) else tr_.translate("쿨타임 -20%")
+		6:
+			return tr_.translate("위력 +25%, 쿨타임 -10%")
+		7:
+			return tr_.translate("★★ 각성: %s") % awk_name(k) + "\n" + tr_.translate("위력 +35%, 쿨타임 -25%, 쓸 때마다 각성 여진(주변 충격파 2번)")
+	return ""
+
+
+## 레벨업 강화 카드로 한 단계 올린다. 4에서 진화, 7에서 각성
+func level_up(k: int) -> void:
+	var nl: int = slv[k] + 1
+	if nl == SLV_EVO:
+		evolve(k)
+	elif nl >= SLV_MAX:
+		awaken(k)
+	else:
+		slv[k] = nl
+		cd[k] = minf(cd[k], 0.5)
+		g.toast(TranslationServer.translate("%s Lv%d") % [TranslationServer.translate(skill_name(k)), nl], defs[k].get("color", Color.WHITE))
 
 
 func evolve_ult() -> void:
@@ -549,7 +616,11 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 	var aw: bool = awk[k]
 	if aw:
 		boost *= AWK_POW
+	boost *= slot_pow(k)
+	var area0: float = g.area
+	g.area = area0 * slot_area(k)
 	var ok: bool = _cast(sid, e)
+	g.area = area0
 	if not ok:
 		boost = 1.0
 		return false
@@ -576,8 +647,10 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 		cd_max[k] = 0.6
 	else:
 		second[k] = false
-		cd_max[k] = base * g.scdr * (AWK_CD if aw else 1.0)
+		cd_max[k] = base * g.scdr * (AWK_CD if aw else 1.0) * slot_cd(k)
 	cd[k] = cd_max[k]
+	if slv[k] >= 5 and echo_ok(k):
+		_echo(k, sid, e)
 	if aw:
 		_awk_shock(k)
 	var feel: Array = SKILL_FEEL.get(sid, FEEL_LIGHT)
@@ -586,6 +659,22 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 	if float(feel[0]) > 0.0:
 		g.fx.skill_shake(float(feel[0]) * fk)
 	return true
+
+
+## 메아리(기술 Lv5): ECHO_DELAY초 뒤 같은 기술을 위력 ECHO_POW로 한 번 더. 자원·쿨타임은 쓰지 않는다
+func _echo(k: int, sid: String, e: bool) -> void:
+	var pw := ECHO_POW * slot_pow(k) * (AWK_POW if awk[k] else 1.0)
+	var ak := slot_area(k)
+	later.append({"t": t + ECHO_DELAY, "f": func():
+		if g.state != Main.State.PLAYING or defs[k]["id"] != sid:
+			return
+		boost = pw
+		var a0: float = g.area
+		g.area = a0 * ak
+		_cast(sid, e)
+		g.area = a0
+		boost = 1.0
+		g.skills.rings.add(g.ppos, 10.0, 70.0, 0.3, defs[k].get("color", Color.WHITE), 3.0)})
 
 
 ## 각성 여진: 주인공 둘레로 기술 색 충격파 두 번(0.0초, 0.35초). 피해는 기술 위력에 비례

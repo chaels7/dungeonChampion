@@ -36,7 +36,7 @@ const COIN_BLINK := 3.0
 const UP_BASE := 18.0
 const UP_GROW := 1.15
 ## 떨어지는 강화 중 기술서 비율 (나머지는 부적)
-const TOME_SHARE := 0.55
+const TOME_SHARE := 0.25
 
 var g
 var items: Array = []  # {k, p, pull, sp, v(골드), pv(튀어 나가는 속도)}

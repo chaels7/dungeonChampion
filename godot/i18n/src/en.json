@@ -1799,5 +1799,16 @@
  "정예가 더 자주 나오고 보스 기술 쿨타임 -10%": "Elites appear more often, boss skill cooldown -10%",
  "몬스터가 탄을 한 발 더 쏘고 죽으면 자주 터진다": "Monsters fire an extra shot and often explode on death",
  "몬스터가 자주 갈라진다": "Monsters often split",
- "몬스터가 더 자주 행동하고 쏜다": "Monsters act and shoot more often"
+ "몬스터가 더 자주 행동하고 쏜다": "Monsters act and shoot more often",
+ "위력 +25%": "Power +25%",
+ "범위 +20%, 쿨타임 -10%": "Area +20%, cooldown -10%",
+ "메아리: 잠시 뒤 한 번 더 시전한다(위력 50%)": "Echo: casts once more shortly after (50% power)",
+ "쿨타임 -20%": "Cooldown -20%",
+ "위력 +25%, 쿨타임 -10%": "Power +25%, cooldown -10%",
+ "★★ 각성: %s": "★★ Awaken: %s",
+ "다음: ★ 진화 %s (%s)": "Next: ★ Evolve to %s (%s)",
+ "새 무기: %s": "New weapon: %s",
+ "레벨 업! 강화를 고르세요": "Level up! Choose an upgrade",
+ "Lv%d 진화: %s": "Lv%d evolve: %s",
+ "Lv%d 각성: %s": "Lv%d awaken: %s"
 }

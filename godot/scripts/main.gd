@@ -223,6 +223,10 @@ var php := 0.0
 var pface := 1.0
 var iframes := 0.0
 var plevel := 1
+## 레벨업 강화 카드(2026-12-10): 남은 장수와 카드가 열려 있는지. 직업 무기 레벨, 기술 레벨(진화·각성)을 골라 올린다
+var grow_pend := 0
+var grow_asking := false
+var dbg_no_grow := false
 var pxp := 0.0
 var panim := 0.0
 var pflash := 0.0
@@ -504,6 +508,8 @@ func _ready() -> void:
 			dbg_no_class = true
 		elif a == "--no-ult":
 			dbg_no_ult = true
+		elif a == "--no-grow":  # 비교: 레벨업 강화 카드 끔
+			dbg_no_grow = true
 		elif a == "--no-skill":
 			dbg_skill_off.append("*")
 		elif a.begins_with("--skill-off="):
@@ -2111,6 +2117,8 @@ func start(weapon: String) -> void:
 	pface = 1.0
 	iframes = 0.0
 	plevel = 1
+	grow_pend = 0
+	grow_asking = false
 	pxp = 0.0
 	panim = 0.0
 	pflash = 0.0
@@ -3850,6 +3858,72 @@ func _on_level() -> void:
 	_levelup_fx()
 	iframes = maxf(iframes, 0.3)
 	ui.level_banner(plevel, "  ".join(parts))
+	if grow_due(plevel) and not dbg_no_grow:
+		grow_pend += 1
+
+
+## 강화 카드가 나오는 레벨: 20까지 매번, 40까지 2레벨마다, 그 뒤 3레벨마다
+static func grow_due(l: int) -> bool:
+	return l <= 20 or (l <= 40 and l % 2 == 0) or l % 3 == 0
+
+
+## 강화 카드 후보: 직업 무기(새로 얻기 / 레벨 업, 설명은 그 레벨에 생기는 것), 열린 기술의 다음 레벨(Lv4 진화, Lv7 각성)
+func _growth_options() -> Array:
+	var out: Array = []
+	for id in (Data.WEAPON_IDS if dbg_no_class else Data.weapon_pool(char_id)):
+		var lv := weapons.level(id)
+		if lv >= Data.WEAPON_MAX or (lv == 0 and weapons.owned.size() >= 6):
+			continue
+		var nm := tr(Data.WEAPONS[id]["name"])
+		var desc := tr(Data.WEAPONS[id]["desc"]) if lv == 0 else tr(Data.weapon_level_desc(id, lv + 1))
+		if lv + 1 == Data.WEAPON_MAX and Data.EVO.has(id):
+			var e: Dictionary = Data.EVO[id]
+			var need: String = (tr("%s 장착") % tr(Data.KIND_LABEL[e["kind"]])) if e.has("kind") else (tr("%s 보유") % tr(Data.PASSIVES[e["passive"]]["name"]))
+			desc += "\n" + tr("다음: ★ 진화 %s (%s)") % [tr(e["name"]), need]
+		out.append({"kind": "g_weapon", "id": id, "icon": _weapon_icon(id), "color": Data.WEAPONS[id].get("color", Color.WHITE),
+			"tag": "new" if lv == 0 else "", "title": (tr("새 무기: %s") % nm) if lv == 0 else "%s Lv%d" % [nm, lv + 1], "desc": desc,
+			"evo_line": (tr("Lv%d 진화: %s") % [Data.WEAPON_MAX, tr(Data.EVO[id]["name"])]) if Data.EVO.has(id) and lv + 1 < Data.WEAPON_MAX else ""})
+	for k in actives.defs.size():
+		var d: Dictionary = actives.defs[k]
+		if d["id"] == "" or int(actives.slv[k]) >= Actives.SLV_MAX:
+			continue
+		var nl: int = int(actives.slv[k]) + 1
+		out.append({"kind": "g_skill", "id": d["id"], "k": k, "icon": _skill_icon(d), "color": _skill_icon_color(d),
+			"tag": "evo" if nl == Actives.SLV_EVO or nl == Actives.SLV_MAX else "", "art": "res://assets/skillart/%s.png" % d["id"],
+			"title": "[%s] %s Lv%d" % [Data.SKILL_KEYS[k], tr(actives.skill_name(k)), nl], "desc": actives.level_desc(k, nl),
+			"evo_line": (tr("Lv%d 진화: %s") % [Actives.SLV_EVO, tr(d["evo"])]) if nl < Actives.SLV_EVO else ((tr("Lv%d 각성: %s") % [Actives.SLV_MAX, actives.awk_name(k)]) if nl < Actives.SLV_MAX else "")})
+	for o in out:
+		if String(o.get("evo_line", "")) == "":
+			o.erase("evo_line")
+	return out
+
+
+func _open_growth() -> void:
+	var opts := _growth_options()
+	if opts.is_empty():
+		grow_pend = 0
+		return
+	opts.shuffle()
+	state = State.LEVELUP
+	grow_asking = true
+	sfx.skill("card_open", "levelup", -3.0)
+	ui.level_up(opts.slice(0, mini(3, opts.size())), func(c: Dictionary):
+		grow_asking = false
+		grow_pend = maxi(0, grow_pend - 1)
+		if String(c["kind"]) == "g_weapon":
+			var id: String = c["id"]
+			var lv0 := weapons.level(id)
+			_apply_choice({"kind": "weapon", "id": id})
+			var nm := tr(Data.WEAPONS[id]["name"])
+			toast((tr("새 무기: %s") % nm) if lv0 == 0 else "%s Lv%d" % [nm, lv0 + 1], Color(0.75, 0.85, 1.0))
+		else:
+			actives.level_up(int(c["k"]))
+		if log_on:
+			print("  GROW %s t=%ds" % [c["title"], int(time)])
+		fx_over.play("fx_evolve", ppos - Vector2(0, 14), 90.0, 1.4, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+		sfx.skill("card_pick", "levelup", -3.0)
+		state = State.PLAYING
+		iframes = maxf(iframes, 1.0), tr("레벨 업! 강화를 고르세요"))
 
 
 ## 떨어질 강화 하나를 고른다: {"kind": "tome"(직업 무기)|"charm"(패시브), "id"}. 더 올릴 것이 없으면 빈 사전.
@@ -4075,12 +4149,14 @@ func _process(delta: float) -> void:
 			var card := actives.next_card()
 			if not card.is_empty():
 				_open_skill_card(card)
+		if state == State.PLAYING and grow_pend > 0:
+			_open_growth()
 	elif state == State.DEAD:
 		fx.update(dt_c * 0.3, delta)
 	elif state == State.DYING:
 		_update_dying(delta)
 	elif state == State.LEVELUP and autopick:
-		ui.pick(randi() % maxi(1, ui.choice_count) if actives.asking else 0)
+		ui.pick(randi() % maxi(1, ui.choice_count) if actives.asking or grow_asking else 0)
 	var t1 := Time.get_ticks_usec()
 
 	_render(delta)
