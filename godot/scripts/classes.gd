@@ -976,7 +976,7 @@ func update(dt: float) -> void:
 				cds[wid] = 0.9 * g.cdr
 				_fire_spears(l)
 			"skeleton":
-				cds[wid] = (5.0 - 0.2 * l) * g.cdr  # 2026-12-11 "너무 빠르다" 2.6-0.15l → 5.0-0.2l
+				cds[wid] = (5.0 - 0.2 * l) * g.cdr  # 2026-12-11 너무 빠르다는 피드백: 2.6-0.15l → 5.0-0.2l
 				raise_max = cds[wid]
 				_summon(l, evo)
 			"corpse":

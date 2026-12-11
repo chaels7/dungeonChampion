@@ -656,7 +656,15 @@ func _ready() -> void:
 			"weapons": _open_weapons(Save.sel_char)
 			"spirits": _open_spirits(false)
 			"settings": _open_settings(_show_title)
-			"gear": _open_gear()
+			"gear":  # 무기고에서 첫 장비를 고른 채로
+				Save.use_class(Save.sel_char)
+				if Save.ubag.is_empty():  # 확인용 장비 몇 개 (메모리에만)
+					for i in 6:
+						Save.add_unique(Data.roll_gear(Save.sel_char, 1 + i % 5, 200.0))
+				for uid in Save.ubag:
+					wsel = "u:" + str(uid)
+					break
+				_open_weapons(Save.sel_char)
 			"forge": _open_forge()
 			"daily": _open_daily()
 			"items": _open_shop(1)
@@ -749,7 +757,9 @@ func _show_title() -> void:
 		"start": func(): _open_chars(true), "chars": func(): _open_chars(false),
 		"prev": func(): _cycle_hero(-1), "next": func(): _cycle_hero(1),
 		"spirits": func(): _open_spirits(false), "shop": _open_shop, "ach": _open_achievements,
-		"gear": func(): _open_gear(),
+		"gear": func():
+			forge_back = func(): _show_title()
+			_open_forge(),
 		"weapons": func(): _open_weapons(Save.sel_char),
 		"settings": func(): _open_settings(_show_title),
 		"daily": func(): _open_daily(),
@@ -1099,18 +1109,41 @@ func _witem_icon(w: Dictionary) -> Array:
 var wsel := ""
 
 
+## 무기고: 무기 + 장비(투구·갑옷·장갑·장화·보조·반지·목걸이)를 한 화면에서 장착한다.
+## 고른 칸 키: "we:id"(장착 무기), "w:id"(가방 무기), "e:칸"(장착 장비), "u:id"(가방 장비). wsel = "" 이면 장착 무기
 func _open_weapons(cid: String, msg: String = "") -> void:
 	state = State.TITLE
 	at_main = false
 	bgm.play("title")  # 메뉴는 메인 곡을 끊지 않고 이어서 (상점만 상점 곡)
+	Save.use_class(cid)
 	var tinfo := func(w: Dictionary, id: String, eq: bool) -> Dictionary:
 		var ic := _witem_icon(w)
-		return {"id": id, "name": Data.wname(w), "g": w["g"], "n": 1 if eq else Save.wcount(id), "stats": Data.weapon_stat_text(w),
-			"size": Data.item_size("w", id), "icon": ic[0], "icon_color": ic[1], "color": Data.wcolor(w), "equipped": eq,
-			"type": Data.wtype_name(w), "sell": Save.sell_value("w", id)}
+		return {"key": ("we:" if eq else "w:") + id, "id": id, "kind": "w", "name": Data.wname(w), "g": w["g"], "n": 1 if eq else Save.wcount(id),
+			"stats": Data.weapon_stat_text(w), "size": Data.item_size("w", id), "icon": ic[0], "icon_color": ic[1], "color": Data.wcolor(w),
+			"bcol": Data.WGRADE_COLORS[int(w["g"]) - 1], "equipped": eq, "sub": "[%s] %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), tr(Data.wtype_name(w))],
+			"sell": Save.sell_value("w", id)}
+	var short := {"helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "offhand": "보조", "ring": "반지", "neck": "목걸이"}
+	var ginfo := func(uid: String, key: String, eq: bool) -> Dictionary:
+		var u := Data.unique(uid)
+		var am := Data.affinity_mult(cid, uid)
+		var hit: bool = am.x > 1.0 or (am.y > 1.0 and u.get("affix", "") != "")
+		var grade := tr("세트") if Data.is_set_item(uid) else tr(Data.TIER_NAMES[clampi(Data.utier(uid), 1, Data.MAX_TIER) - 1])
+		return {"key": key, "id": uid, "kind": "u", "name": ("▲ " if hit else "") + Data.uname(uid), "g": 1, "n": 1 if eq else Save.ucount(uid),
+			"stats": Data.stats_text(u["st"]), "size": Data.item_size("u", uid), "icon": ui.gicon(uid), "icon_color": ui.gicon_color(uid),
+			"color": _gear_color(uid), "bcol": _gear_color(uid), "equipped": eq, "sub": "[%s] %s" % [grade, tr(short.get(u.get("kind", ""), ""))],
+			"sell": Save.sell_value("u", uid)}
+	# 장착 칸: 무기 + 장비 8칸
 	var eid := Save.weapon_of(cid)
-	var items: Array = [tinfo.call(Data.witem(eid), eid, true)]
-	# 가방: 종류 순서(CLASS_WTYPES) → 높은 등급 순
+	var slots: Array = [tinfo.call(Data.witem(eid), eid, true)]
+	for sl in Data.SLOTS:
+		var uid := str(Save.gear_u.get(sl, ""))
+		if uid == "":
+			slots.append({"key": "e:" + sl, "slot": sl, "kind": "u", "empty": true, "label": tr(short[Data.SLOT_KIND[sl]]), "g": 1, "bcol": Color(0.4, 0.33, 0.25)})
+		else:
+			var gi: Dictionary = ginfo.call(uid, "e:" + sl, true)
+			gi["slot"] = sl
+			slots.append(gi)
+	# 가방: 무기(종류 순서 → 높은 등급) → 장비(세트 → 높은 등급)
 	var order: Array = Data.CLASS_WTYPES.get(cid, [])
 	var bag: Array = Save.bag_weapons(cid).duplicate()
 	bag.sort_custom(func(a, b):
@@ -1119,17 +1152,38 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 		var ta := order.find(wa["type"])
 		var tb := order.find(wb["type"])
 		return ta < tb if ta != tb else int(wa["g"]) > int(wb["g"]))
+	var items: Array = []
 	var cells: Array = []
-	var have := {}
-	have[Data.witem(eid)["type"]] = true
 	for bid in bag:
 		var w := Data.witem(bid)
 		items.append(tinfo.call(w, bid, false))
-		have[w["type"]] = true
 		for k in Save.wcount(bid):
 			cells.append([Data.wcolor(w), Data.item_size("w", bid)])
-	if wsel != "" and wsel != eid and not bag.has(wsel):
+	var uids: Array = []
+	for uid in Save.ubag:
+		uids.append(uid)
+	uids.sort_custom(func(x, y):
+		var kx := (10 if Data.is_set_item(x) else 0) + Data.utier(x)
+		var ky := (10 if Data.is_set_item(y) else 0) + Data.utier(y)
+		return kx > ky if kx != ky else String(x) < String(y))
+	for uid in uids:
+		if Data.unique(uid).is_empty():
+			continue
+		items.append(ginfo.call(uid, "u:" + uid, false))
+		for k in Save.ucount(uid):
+			cells.append([_gear_color(uid), Data.item_size("u", uid)])
+	var keys := {}
+	for it in slots + items:
+		keys[it["key"]] = true
+	if wsel != "" and not keys.has(wsel):
 		wsel = ""
+	# 능력치 (기본 + 장비)
+	var gs := Data.gear_stats(Save.gear, Save.gear_u, cid)
+	var base := Data.class_stats(cid, 1, Save.mastery_level(cid))
+	var stats: Array = []
+	for k in Data.CORE_STATS:
+		var gv: float = float(gs["luck"]) if k == "luck" else float(gs["core"].get(k, 0.0))
+		stats.append({"name": Data.STAT_NAMES[k], "total": float(base[k]) + gv, "gear": gv, "color": Data.STAT_COLORS[k]})
 	var forge: Array = []
 	for g in range(1, Data.WGRADE_MAX):
 		forge.append({"g": g, "n": Save.wgrade_count(cid, g)})
@@ -1141,34 +1195,62 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 		wsel = ""
 		sell_sel = ""
 		_open_weapons(id, m)
+	var stay := func(m: String = ""): _open_weapons(cid, m)
 	ui.weapon_screen({"cls_name": tr(Data.char_def(cid)["name"]), "gold": Save.gold, "msg": msg, "bag_load": Save.bag_load(cid), "bag_cap": Save.bag_cap(cid),
-		"cells": cells, "types_text": tr("가진 종류 %d/%d") % [have.size(), order.size()], "sel": wsel if wsel != "" else eid,
-		"items": items, "forge": forge, "sell_hot": sell_sel.trim_prefix("wb:")}, {
+		"cells": cells, "sel": wsel if wsel != "" else "we:" + eid, "slots": slots, "stats": stats,
+		"summary": _affinity_line(cid) + _set_status(),
+		"items": items, "forge": forge, "sell_hot": sell_sel}, {
 		"prev_cls": func(): go.call(ids[(k + ids.size() - 1) % ids.size()]),
 		"next_cls": func(): go.call(ids[(k + 1) % ids.size()]),
-		"select": func(id: String):
-			wsel = id
+		"select": func(key: String):
+			wsel = key
 			sell_sel = ""
-			_open_weapons(cid),
-		"equip": func(id: String):
-			if Save.equip_weapon(id):
-				sfx.skill("ui_equip", "chest", -4.0, 60)
-				wsel = ""
-				sell_sel = ""
-				_open_weapons(cid, tr("장착: %s") % Data.wname(Data.witem(id))),
-		"sell": func(id: String):
-			if sell_sel != "wb:" + id:
-				sell_sel = "wb:" + id
-				_open_weapons(cid, tr("한 번 더 누르면 판매합니다"))
+			stay.call(),
+		"equip": func(key: String):
+			sell_sel = ""
+			var id := key.substr(key.find(":") + 1)
+			if key.begins_with("w:"):
+				if Save.equip_weapon(id):
+					sfx.skill("ui_equip", "chest", -4.0, 60)
+					wsel = ""
+					stay.call(tr("장착: %s") % Data.wname(Data.witem(id)))
+					return
+			elif key.begins_with("u:"):
+				var sl := Save.equip_unique(id)
+				if sl != "":
+					sfx.skill("ui_equip", "chest", -4.0, 60)
+					wsel = "e:" + sl
+					stay.call(tr("장착: %s") % Data.uname(id))
+					return
+			stay.call(),
+		"unequip": func(key: String):
+			sell_sel = ""
+			var sl := key.trim_prefix("e:")
+			if Save.gear_u.has(sl):
+				var uid: String = Save.gear_u[sl]
+				if not Save.bag_room(cid, "u", uid):
+					stay.call(tr("가방이 가득 찼습니다"))
+					return
+				Save.unequip(sl)
+				wsel = "u:" + uid
+				stay.call(tr("해제: %s") % Data.uname(uid))
+				return
+			stay.call(),
+		"sell": func(key: String):
+			if sell_sel != key:
+				sell_sel = key
+				stay.call(tr("한 번 더 누르면 판매합니다"))
 				return
 			sell_sel = ""
-			var v := Save.sell("w", id)
+			var id := key.substr(key.find(":") + 1)
+			var kind := "w" if key.begins_with("w:") else "u"
+			var v := Save.sell(kind, id)
 			if v > 0:
-				if Save.wcount(id) <= 0:
+				if (Save.wcount(id) if kind == "w" else Save.ucount(id)) <= 0:
 					wsel = ""
-				_open_weapons(cid, tr("판매: +%dG") % v)
+				stay.call(tr("판매: +%dG") % v)
 			else:
-				_open_weapons(cid),
+				stay.call(),
 		"combine": func(g: int):
 			var made := Save.combine_weapons(cid, g)
 			if made != "":
@@ -1176,8 +1258,11 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 				var mw := Data.witem(made)
 				if int(mw["g"]) >= 5:
 					Ach.unlock("unique_w")
-				wsel = made
-				_open_weapons(cid, tr("합성 성공! [%s] %s") % [tr(Data.WGRADE_NAMES[int(mw["g"]) - 1]), Data.wname(mw)]),
+				wsel = "w:" + made
+				stay.call(tr("합성 성공! [%s] %s") % [tr(Data.WGRADE_NAMES[int(mw["g"]) - 1]), Data.wname(mw)]),
+		"forge": func():
+			forge_back = func(): _open_weapons(cid)
+			_open_forge(),
 		"fuse": func():
 			fuse_cls = cid
 			_open_fuse("w", "", func(): _open_weapons(cid)),
@@ -1188,6 +1273,7 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 		"back": func():
 			wsel = ""
 			sell_sel = ""
+			Save.use_class(Save.sel_char)
 			_show_title(),
 	})
 
@@ -1331,11 +1417,17 @@ func _open_forge(msg: String = "") -> void:
 			if n > 0:
 				_on_forged(best)
 			_open_forge(TranslationServer.translate("%d번 합성했습니다") % n if n > 0 else ""),
-		func(): _open_gear(),
+		func():
+			if forge_back.is_valid():
+				forge_back.call()
+			else:
+				_show_title(),
 		func(): _open_fuse("g", "", func(): _open_forge()))
 
 
 # ---------- 융합 ----------
+## 대장간에서 돌아갈 곳(메인 또는 무기고)
+var forge_back := Callable()
 var fuse_mode := "w"
 var fuse_cls := "warrior"
 var fuse_pick: Array[String] = []

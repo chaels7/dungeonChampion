@@ -1778,7 +1778,7 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	lcol.add_theme_constant_override("separation", 8)
 	row.add_child(lcol)
 	_tile(lcol, "무기고", "icon_slash", cb["weapons"])
-	_tile(lcol, "장비 · 대장간", "icon_hammer", cb["gear"])
+	_tile(lcol, "대장간", "icon_hammer", cb["gear"])
 	var spt := _tile(lcol, "???" if info.get("spirit_unknown", false) else "정령", "icon_spirit_wind", cb["spirits"])
 	spt.disabled = info.get("spirit_unknown", false)
 
@@ -3659,83 +3659,104 @@ class CapStrip:
 			k += 1
 
 
-## 무기고. d: {cls_name, gold, msg, bag_load, bag_cap, cells[[색, 칸]], types[{name, n}], sel(id),
-##   items[{id, name, g, n, stats, size, icon, icon_color, color, equipped, type, sell}], forge[{g, n}], sell_hot}
-## cb: prev_cls, next_cls, select(id), equip(id), sell(id), combine(g), fuse, shop, back
+## 무기고(무기 + 장비). d: {cls_name, gold, msg, bag_load, bag_cap, cells[[색, 칸]], sel(키),
+##   slots[칸 정보: 무기 1 + 장비 8, 빈 칸은 {key, slot, empty, label}], stats[{name,total,gear,color}], summary,
+##   items[{key, id, kind(w|u), name, g, n, stats, size, icon, icon_color, color, bcol, equipped, sub, sell}], forge[{g, n}], sell_hot(키)}
+## cb: prev_cls, next_cls, select(키), equip(키), unequip(키), sell(키), combine(g), forge, fuse, shop, back
 func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 	menu_key = "weapons:" + String(d["cls_name"])
 	var box := _begin(tr("무기고"), 24)
-	box.add_theme_constant_override("separation", 5)
+	box.add_theme_constant_override("separation", 4)
 	var top := HBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_theme_constant_override("separation", 12)
 	box.add_child(top)
-	_menu_btn(top, "◀", cb["prev_cls"], false, 56).custom_minimum_size.y = 38
+	_menu_btn(top, "◀", cb["prev_cls"], false, 56).custom_minimum_size.y = 36
 	var cl := _label(d["cls_name"], 18, top)
 	cl.custom_minimum_size = Vector2(170, 0)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cl.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
-	_menu_btn(top, "▶", cb["next_cls"], false, 56).custom_minimum_size.y = 38
+	_menu_btn(top, "▶", cb["next_cls"], false, 56).custom_minimum_size.y = 36
 	top.add_child(_gold_chip(int(d["gold"])))
 	_msg(box, d.get("msg", ""))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
+	var sel: String = d.get("sel", "")
+	var slots: Array = d.get("slots", [])
+	var items: Array = d["items"]
+	var cur: Dictionary = {}
+	for it in slots + items:
+		if it["key"] == sel:
+			cur = it
+	if cur.is_empty() and not slots.is_empty():
+		cur = slots[0]
 
-	# 왼쪽: 창고 (칸 띠 + 무기 칸 격자)
-	var left := _wpanel(row, Vector2(540, 372))
+	# 왼쪽: 장착 칸(무기 + 장비 8) + 능력치 + 창고
+	var left := _wpanel(row, Vector2(560, 384))
+	var eh := _label(tr("장착 (무기 · 장비)"), 13, left)
+	eh.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	var er := HBoxContainer.new()
+	er.add_theme_constant_override("separation", 4)
+	left.add_child(er)
+	for it in slots:
+		er.add_child(_wtile(it, it["key"] == cur.get("key", ""), cb["select"], 56.0))
+	var sg := HBoxContainer.new()
+	sg.add_theme_constant_override("separation", 12)
+	left.add_child(sg)
+	for e in d.get("stats", []):
+		var t := "%s %d" % [tr(e["name"]), int(e["total"])]
+		if float(e["gear"]) > 0.0:
+			t += "(+%d)" % int(e["gear"])
+		_label(t, 11, sg).add_theme_color_override("font_color", e["color"])
 	var load_ := int(d["bag_load"])
 	var cap := int(d["bag_cap"])
 	var hr := HBoxContainer.new()
 	hr.add_theme_constant_override("separation", 10)
 	left.add_child(hr)
-	var ht := _label(tr("창고"), 15, hr)
+	var ht := _label(tr("창고"), 14, hr)
 	ht.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
 	var r := float(load_) / maxf(1.0, float(cap))
-	var lt := _label(tr("%d / %d칸") % [load_, cap], 15, hr)
+	var lt := _label(tr("%d / %d칸") % [load_, cap], 14, hr)
 	lt.add_theme_color_override("font_color", Color(0.5, 0.95, 0.5) if r < 0.8 else (Color(1.0, 0.8, 0.3) if r < 1.0 else Color(1.0, 0.4, 0.35)))
-	var tl := _label(d.get("types_text", ""), 11, hr)
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tl.modulate = Color(1, 1, 1, 0.75)
 	var strip := CapStrip.new()
 	strip.cap = cap
 	strip.cells = d.get("cells", [])
-	strip.custom_minimum_size = Vector2(516, minf(14.0, 14.0) * maxi(1, ceili(float(cap) / CapStrip.PER_ROW)))
+	strip.custom_minimum_size = Vector2(536, 12.0 * maxi(1, ceili(float(cap) / CapStrip.PER_ROW)))
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(strip)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(520, 372 - 70 - strip.custom_minimum_size.y)
+	scroll.custom_minimum_size = Vector2(540, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 7
-	grid.add_theme_constant_override("h_separation", 5)
-	grid.add_theme_constant_override("v_separation", 5)
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
 	scroll.add_child(grid)
-	var sel: String = d.get("sel", "")
-	var items: Array = d["items"]
-	var cur: Dictionary = {}
 	for it in items:
-		if it["id"] == sel:
-			cur = it
-	if cur.is_empty() and not items.is_empty():
-		cur = items[0]
-	for it in items:
-		grid.add_child(_wtile(it, it["id"] == cur.get("id", "") , cb["select"]))
-	if items.size() <= 1:
-		var el := _label(tr("가방이 비었다. 던전에서 무기를 찾자"), 12, left)
+		grid.add_child(_wtile(it, it["key"] == cur.get("key", ""), cb["select"], 62.0))
+	if items.is_empty():
+		var el := _label(tr("가방이 비었다. 던전에서 무기와 장비를 찾자"), 12, left)
 		el.modulate = Color(1, 1, 1, 0.5)
 
-	# 오른쪽: 고른 무기 자세히 + 장착/판매 + 합성
-	var right := _wpanel(row, Vector2(350, 372))
-	if not cur.is_empty():
+	# 오른쪽: 고른 칸 자세히 + 장착/해제/판매 (+ 무기 합성)
+	var right := _wpanel(row, Vector2(340, 384))
+	if cur.get("empty", false):
+		var nl := _label(tr("빈 칸: %s") % cur.get("label", ""), 15, right)
+		nl.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7))
+		var hl := _label(tr("창고에서 장비를 눌러 고른 뒤 장착하세요"), 12, right)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.custom_minimum_size = Vector2(320, 0)
+		hl.modulate = Color(1, 1, 1, 0.65)
+	elif not cur.is_empty():
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 8)
 		right.add_child(hb)
 		var ic := TextureRect.new()
-		ic.custom_minimum_size = Vector2(64, 64)
+		ic.custom_minimum_size = Vector2(60, 60)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3747,84 +3768,103 @@ func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 		nv.add_theme_constant_override("separation", 0)
 		nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(nv)
-		var g := int(cur["g"])
+		var bcol: Color = cur.get("bcol", Color.WHITE)
 		var nm := _label(cur["name"], 15, nv)
-		nm.add_theme_color_override("font_color", cur.get("color", Data.WGRADE_COLORS[g - 1]))
+		nm.add_theme_color_override("font_color", cur.get("color", bcol))
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nm.custom_minimum_size = Vector2(250, 0)
-		var sub := "[%s] %s · %s" % [tr(Data.WGRADE_NAMES[g - 1]), tr(cur.get("type", "")), tr("%d칸") % int(cur.get("size", 1))]
+		nm.custom_minimum_size = Vector2(240, 0)
+		var sub := "%s · %s" % [cur.get("sub", ""), tr("%d칸") % int(cur.get("size", 1))]
 		if int(cur.get("n", 1)) > 1:
 			sub += "  x%d" % int(cur["n"])
-		var sl := _label(sub, 11, nv)
-		sl.add_theme_color_override("font_color", Data.WGRADE_COLORS[g - 1])
+		_label(sub, 11, nv).add_theme_color_override("font_color", bcol)
 		var sscroll := ScrollContainer.new()
-		sscroll.custom_minimum_size = Vector2(330, 118)
+		sscroll.custom_minimum_size = Vector2(320, 112 if cur.get("kind", "w") == "w" else 190)
 		sscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		right.add_child(sscroll)
-		var st := _label(cur.get("stats", ""), 11, sscroll)
-		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		st.custom_minimum_size = Vector2(318, 0)
+		var stt := _label(cur.get("stats", ""), 11, sscroll)
+		stt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stt.custom_minimum_size = Vector2(308, 0)
 		var br := HBoxContainer.new()
 		br.alignment = BoxContainer.ALIGNMENT_CENTER
 		br.add_theme_constant_override("separation", 8)
 		right.add_child(br)
-		var cid: String = cur["id"]
-		if cur.get("equipped", false):
-			var eb := _menu_btn(br, tr("장착 중"), func(): pass, false, 150)
-			eb.disabled = true
+		var key: String = cur["key"]
+		if key.begins_with("we:"):
+			_menu_btn(br, tr("장착 중"), func(): pass, false, 150).disabled = true
+		elif key.begins_with("e:"):
+			_menu_btn(br, tr("해제"), func(): cb["unequip"].call(key), false, 150).custom_minimum_size.y = 44
 		else:
-			_menu_btn(br, tr("장착"), func(): cb["equip"].call(cid), true, 150).custom_minimum_size.y = 46
-			var hot: bool = d.get("sell_hot", "") == cid
-			var sb_ := _menu_btn(br, (tr("확인 %dG") if hot else tr("판매 %dG")) % int(cur.get("sell", 0)), func(): cb["sell"].call(cid), false, 150)
-			sb_.custom_minimum_size.y = 46
+			_menu_btn(br, tr("장착"), func(): cb["equip"].call(key), true, 140).custom_minimum_size.y = 44
+			var hot: bool = d.get("sell_hot", "") == key
+			var sb_ := _menu_btn(br, (tr("확인 %dG") if hot else tr("판매 %dG")) % int(cur.get("sell", 0)), func(): cb["sell"].call(key), false, 140)
+			sb_.custom_minimum_size.y = 44
 			if hot:
 				sb_.add_theme_color_override("font_color", Color(1.0, 0.55, 0.4))
-	var fh := _label(tr("합성: 같은 등급 %d개 → 한 등급 위 무작위 1개") % Data.FORGE_N, 11, right)
-	fh.modulate = Color(1, 1, 1, 0.65)
-	var fg := GridContainer.new()
-	fg.columns = 3
-	fg.add_theme_constant_override("h_separation", 4)
-	fg.add_theme_constant_override("v_separation", 4)
-	right.add_child(fg)
-	for f in d["forge"]:
-		var fgr: int = f["g"]
-		var n: int = f["n"]
-		var t := "%s %d/%d" % [tr(Data.WGRADE_NAMES[fgr - 1]), n, Data.FORGE_N]
-		var fbtn := _menu_btn(fg, t, func(): cb["combine"].call(fgr), n >= Data.FORGE_N, 108)
-		fbtn.custom_minimum_size.y = 34
-		_tight(fbtn)
-		fbtn.add_theme_font_size_override("font_size", fs(11))
-		fbtn.add_theme_color_override("font_color", Data.WGRADE_COLORS[fgr - 1])
-		fbtn.disabled = n < Data.FORGE_N
+	if cur.get("kind", "w") == "w" and not cur.get("empty", false):
+		var fh := _label(tr("합성: 같은 등급 %d개 → 한 등급 위 무작위 1개") % Data.FORGE_N, 11, right)
+		fh.modulate = Color(1, 1, 1, 0.65)
+		var fg := GridContainer.new()
+		fg.columns = 3
+		fg.add_theme_constant_override("h_separation", 4)
+		fg.add_theme_constant_override("v_separation", 4)
+		right.add_child(fg)
+		for f in d["forge"]:
+			var fgr: int = f["g"]
+			var n: int = f["n"]
+			var t := "%s %d/%d" % [tr(Data.WGRADE_NAMES[fgr - 1]), n, Data.FORGE_N]
+			var fbtn := _menu_btn(fg, t, func(): cb["combine"].call(fgr), n >= Data.FORGE_N, 104)
+			fbtn.custom_minimum_size.y = 32
+			_tight(fbtn)
+			fbtn.add_theme_font_size_override("font_size", fs(11))
+			fbtn.add_theme_color_override("font_color", Data.WGRADE_COLORS[fgr - 1])
+			fbtn.disabled = n < Data.FORGE_N
+	elif d.get("summary", "") != "":
+		var sm := _label(d["summary"], 11, right)
+		sm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sm.custom_minimum_size = Vector2(320, 0)
+		sm.modulate = Color(1, 1, 1, 0.7)
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 14)
+	btns.add_theme_constant_override("separation", 12)
 	box.add_child(btns)
 	if cb.has("shop"):
-		_menu_btn(btns, tr("오늘의 무기 상점"), cb["shop"], false, 220, "icon_gold").custom_minimum_size.y = 42
+		_menu_btn(btns, tr("오늘의 무기 상점"), cb["shop"], false, 210, "icon_gold").custom_minimum_size.y = 40
+	if cb.has("forge"):
+		_menu_btn(btns, tr("대장간"), cb["forge"], false, 150, "icon_hammer").custom_minimum_size.y = 40
 	if cb.has("fuse"):
-		_menu_btn(btns, "융합", cb["fuse"], false, 160).custom_minimum_size.y = 42
+		_menu_btn(btns, "융합", cb["fuse"], false, 140).custom_minimum_size.y = 40
 	_back_btn(cb["back"])
 
 
-## 무기 칸 하나: 등급 색 테두리, 아이콘, 개수, 장착 표시. 누르면 고른다
-func _wtile(it: Dictionary, picked: bool, on_pick: Callable) -> Control:
-	var g := int(it["g"])
+## 무기·장비 칸 하나: 등급 색 테두리, 아이콘, 개수, 장착 표시. 빈 장비 칸은 부위 이름. 누르면 고른다(키)
+func _wtile(it: Dictionary, picked: bool, on_pick: Callable, side: float = 70.0) -> Control:
+	var bcol: Color = it.get("bcol", Data.WGRADE_COLORS[clampi(int(it.get("g", 1)), 1, Data.WGRADE_COLORS.size()) - 1])
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(70, 70)
+	b.custom_minimum_size = Vector2(side, side)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.16, 0.12, 0.1, 0.95) if not it.get("equipped", false) else Color(0.25, 0.2, 0.08, 0.98)
-	sb.border_color = Color(1.0, 0.9, 0.4) if picked else Data.WGRADE_COLORS[g - 1] * Color(1, 1, 1, 0.8)
+	if it.get("empty", false):
+		sb.bg_color = Color(0.1, 0.08, 0.07, 0.9)
+	sb.border_color = Color(1.0, 0.9, 0.4) if picked else bcol * Color(1, 1, 1, 0.8)
 	sb.set_border_width_all(4 if picked else 2)
 	sb.set_corner_radius_all(6)
 	for s in ["normal", "hover", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(s, sb)
+	var key: String = it["key"]
+	b.pressed.connect(func(): on_pick.call(key))
+	if it.get("empty", false):
+		var el := _label(it.get("label", ""), 10, b)
+		el.set_anchors_preset(Control.PRESET_FULL_RECT)
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		el.modulate = Color(1, 1, 1, 0.45)
+		return b
 	var ic := TextureRect.new()
 	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ic.offset_left = 7
-	ic.offset_top = 6
-	ic.offset_right = -7
+	ic.offset_left = 6
+	ic.offset_top = 5
+	ic.offset_right = -6
 	ic.offset_bottom = -8
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -3836,7 +3876,7 @@ func _wtile(it: Dictionary, picked: bool, on_pick: Callable) -> Control:
 	b.add_child(ic)
 	# 아래 띠: 등급 색
 	var band := ColorRect.new()
-	band.color = it.get("color", Data.WGRADE_COLORS[g - 1])
+	band.color = it.get("color", bcol)
 	band.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	band.offset_top = -6
 	band.offset_left = 4
@@ -3850,12 +3890,10 @@ func _wtile(it: Dictionary, picked: bool, on_pick: Callable) -> Control:
 		nl.offset_left = -30
 		nl.offset_right = -4
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if it.get("equipped", false):
-		var el := _label(tr("장착"), 10, b)
+	if it.get("kind", "w") == "w" and it.get("equipped", false):
+		var el := _label(tr("무기"), 10, b)
 		el.position = Vector2(4, 0)
 		el.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	var id: String = it["id"]
-	b.pressed.connect(func(): on_pick.call(id))
 	return b
 
 

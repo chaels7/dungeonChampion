@@ -1854,5 +1854,12 @@
  "해골 기사": "Skeleton Knight",
  "해골 진화: %s": "Skeletons evolved: %s",
  "해골 전사로 진화: 공격력 ×1.4, 더 오래 산다": "Evolve to Skeleton Warriors: attack ×1.4, live longer",
- "해골 기사로 진화: 공격력 ×1.9, 내려치면 둘레도 맞는다": "Evolve to Skeleton Knights: attack ×1.9, strikes hit around the target"
+ "해골 기사로 진화: 공격력 ×1.9, 내려치면 둘레도 맞는다": "Evolve to Skeleton Knights: attack ×1.9, strikes hit around the target",
+ "세트": "Set",
+ "가방이 가득 찼습니다": "Bag is full",
+ "장착 (무기 · 장비)": "Equipped (Weapon · Gear)",
+ "가방이 비었다. 던전에서 무기와 장비를 찾자": "Bag is empty. Find weapons and gear in the dungeon",
+ "빈 칸: %s": "Empty slot: %s",
+ "창고에서 장비를 눌러 고른 뒤 장착하세요": "Pick gear from storage, then equip it",
+ "해제": "Unequip"
 }
