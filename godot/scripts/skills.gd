@@ -25,7 +25,7 @@ class RingNode:
 	static var _unit := PackedVector2Array()
 
 	func ellipse(p: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
-		if ells.size() < 128:
+		if ells.size() < 192:
 			ells.append([p, rx, ry, col, w])
 
 	func circle(p: Vector2, r: float, col: Color, w: float) -> void:
@@ -33,7 +33,7 @@ class RingNode:
 			circles.append([p, r, col, w])
 
 	func seg(a: Vector2, b: Vector2, col: Color, w: float) -> void:
-		if segs.size() < 96:
+		if segs.size() < 256:
 			segs.append([a, b, col, w])
 
 	func add_line(a: Vector2, b: Vector2, dur: float, col: Color, w: float) -> void:
@@ -97,8 +97,73 @@ class RingNode:
 			draw_arc(r["p"], rad, 0.0, TAU, 64, Color(c.r, c.g, c.b, c.a * (1.0 - k)), w)
 
 
+## 기술 조준 가이드 그림(docs/atlas/63). 그림이 있으면 더하기 섞기로 띠·화살촉·사거리·발밑을 그린다.
+## 그림이 없으면 ok()가 false라 main._draw_aim이 선으로 그린다.
+class AimNode:
+	extends Node2D
+	static var tex := {}
+	static var loaded := false
+	var on := false
+	var a := Vector2.ZERO
+	var dir := Vector2.RIGHT
+	var ln := 0.0
+	var w := 0.0
+	var col := Color.WHITE
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+
+	static func ok() -> bool:
+		if not loaded:
+			loaded = true
+			for k in ["band", "head", "range", "origin"]:
+				var p := "res://assets/ui/aim_%s.png" % k
+				if ResourceLoader.exists(p):
+					tex[k] = load(p)
+		return tex.has("band")
+
+	func show_aim(p: Vector2, d: Vector2, length: float, half_w: float, c: Color) -> void:
+		on = true
+		a = p
+		dir = d
+		ln = length
+		w = half_w
+		col = c
+		queue_redraw()
+
+	func hide_aim() -> void:
+		if on:
+			on = false
+			queue_redraw()
+
+	func _draw() -> void:
+		if not on or not ok():
+			return
+		var c := Color(col.r, col.g, col.b, 0.95)
+		if tex.has("range"):
+			var rt: Texture2D = tex["range"]
+			draw_texture_rect(rt, Rect2(a - Vector2(ln, ln), Vector2(ln, ln) * 2.0), false, Color(c, 0.45))
+		if tex.has("origin"):
+			var ot: Texture2D = tex["origin"]
+			var orr := maxf(w * 1.3, 34.0)
+			draw_texture_rect(ot, Rect2(a - Vector2(orr, orr), Vector2(orr, orr) * 2.0), false, c)
+		draw_set_transform(a, dir.angle(), Vector2.ONE)
+		var hl := 0.0
+		if tex.has("head"):
+			hl = minf(w * 2.0, ln * 0.35)
+		var bt: Texture2D = tex["band"]
+		draw_texture_rect(bt, Rect2(Vector2(0, -w * 1.25), Vector2(ln - hl, w * 2.5)), false, c)
+		if hl > 0.0:
+			var ht: Texture2D = tex["head"]
+			draw_texture_rect(ht, Rect2(Vector2(ln - hl, -w * 1.25), Vector2(hl, w * 2.5)), false, c)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 var g
 var rings := RingNode.new()
+var aim_node := AimNode.new()
 var ground: MM  # 몬스터 아래 (덫)
 var air: MM  # 몬스터 위 (도끼, 화염구, 늑대, 운석, 화살)
 var t := 0.0
@@ -223,6 +288,7 @@ func _init(game, atlas: AtlasData, mat: Material) -> void:
 	air = MM.new(atlas.texture, mat, AIR_CAP)
 	ground_c = MM.new(atlas.texture, mat, GROUND_CAP)
 	air_c = MM.new(atlas.texture, mat, AIR_CAP)
+	rings.add_child(aim_node)
 	set_class_atlas(null)
 
 
@@ -270,12 +336,12 @@ func atk_frame(s: Spr, left: float) -> int:
 
 
 ## 공중 그림 한 장. alpha만 바꿀 수 있고 색은 Spr.tint
-func _air(s: Spr, x: float, y: float, scale_x: float, scale_y: float, rot: float, f: int, alpha: float = 1.0) -> void:
+func _air(s: Spr, x: float, y: float, scale_x: float, scale_y: float, rot: float, f: int, alpha: float = 1.0, tint := Color.WHITE) -> void:
 	var slot := 3 if s.c else 2
 	if _n[slot] >= AIR_CAP:
 		return
 	var mm: MM = air_c if s.c else air
-	var col := s.tint
+	var col := s.tint * tint
 	col.a *= alpha
 	mm.put(_n[slot], x, y, s.sz[f].x * s.k * scale_x, s.sz[f].y * s.k * scale_y, rot + s.rot, s.uvs[f], col)
 	_n[slot] += 1
@@ -384,13 +450,22 @@ func try_cast() -> bool:
 	Ach.unlock("ult_1")
 	match ult:
 		"quake":
-			ult_t = 0.6
-			_quake()
-			# 진화(세계 분쇄): 세 번 연달아(점점 넓게), 갈라진 땅에 3초 용암
+			# (2026-12-11 "더 티 나게") 기 모으기(0.3초: 금빛 고리가 안으로 조여 듦, 땅의 돌이 떠오름) → 내려찍기(화면 번쩍임,
+			# 사방 12줄 균열, 충격파 세 겹) → 여진 세 번(주변 아무 곳). 진화(세계 분쇄): 내려찍기 세 번 + 용암
+			ult_t = 2.2
+			var pp0: Vector2 = g.ppos
+			for k in 3:
+				rings.add(pp0, 300.0 * g.area - 80.0 * k, 16.0, 0.3, Color(1.0, 0.82, 0.4, 0.9), 6.0, 0.06 * k)
+			for k in 8:
+				g.fx_play(true, [["ult_quake_rock", 0.6, Color.WHITE, false], ["fx_dust", 1.0]], pp0 + Vector2.from_angle(TAU * k / 8.0) * 120.0, 60.0, 0.0, 1.0, 0.0, 0.02 * k)
+			g.actives._pose("power")
+			g.actives.later.append({"t": g.actives.t + 0.3, "f": func(): _quake_slam()})
+			for k in 3:
+				g.actives.later.append({"t": g.actives.t + 0.95 + 0.4 * k, "f": func(): _aftershock()})
 			if ult_evo:
-				ult_t = 1.4
-				g.actives.later.append({"t": g.actives.t + 0.45, "f": func(): _quake(1.25)})
-				g.actives.later.append({"t": g.actives.t + 0.9, "f": func(): _quake(1.5, true)})
+				ult_t = 2.6
+				g.actives.later.append({"t": g.actives.t + 0.75, "f": func(): _quake(1.25)})
+				g.actives.later.append({"t": g.actives.t + 1.2, "f": func(): _quake(1.5, true)})
 				g.fx_play(false, [["ux_worldbreak", 2.0]], g.ppos + Vector2(0, 10), 70.0, 0.0, 1.0, 0.0, 0.0, 1, true)
 		"meteor":
 			ult_t = 5.0 if ult_evo else 3.0
@@ -412,6 +487,42 @@ func try_cast() -> bool:
 
 
 var _quake_rage := 1.0
+
+
+## 대지 분쇄 내려찍기: 본 충격 + 화면 번쩍임 + 사방 균열 + 충격파 세 겹
+func _quake_slam() -> void:
+	if g.state != Main.State.PLAYING:
+		return
+	var pp: Vector2 = g.ppos
+	_quake()
+	var r: float = 320.0 * g.area
+	for k in 12:
+		var d := Vector2.from_angle(TAU * k / 12.0 + randf() * 0.2)
+		rings.add_line(pp, pp + d * r * randf_range(0.85, 1.15), 0.6, Color(1.0, 0.6, 0.25, 0.95), 7.0)
+		g.fx_play(false, [["fx_ground_crack", 1.6, Color(1.0, 0.7, 0.4)]], pp + d * r * 0.5, 60.0, d.angle(), 1.0, 0.3, 0.02 * k)
+	for k in 3:
+		rings.add(pp, 30.0, r * (1.0 + 0.35 * k), 0.55, Color(1.0, 0.85 - 0.15 * k, 0.45, 0.9), 10.0 - 2.5 * k, 0.1 * k)
+	g.ui.lvl_flash.color = Color(1.0, 0.85, 0.55, 0.55)
+	g.ui.lvl_flash.create_tween().tween_property(g.ui.lvl_flash, "color:a", 0.0, 0.5)
+	g.fx.ult_shake(1.0)
+	g.vibrate(320, 1.0)
+
+
+## 여진: 주변 아무 곳(적이 있으면 적 쪽)에 작은 충격
+func _aftershock() -> void:
+	if g.state != Main.State.PLAYING:
+		return
+	var m: Monsters = g.monsters
+	var pp: Vector2 = g.ppos
+	var c := m.query(pp.x, pp.y, 360.0)
+	var q: Vector2 = m.pos[m.qbuf[randi() % c]] if c > 0 else pp + Vector2.from_angle(randf() * TAU) * 200.0
+	var r: float = 130.0 * g.area
+	_aoe(q, r, (40.0 + 3.0 * g.plevel) * g.might * upow(), 380.0)
+	g.fx_play(false, [["ult_quake", 0.55], ["fx_ground_crack", 1.4]], q + Vector2(0, 8), 70.0, 0.0, 1.0, 0.2, 0.0, 1, true)
+	rings.add(q, 10.0, r, 0.4, Color(1.0, 0.7, 0.35), 7.0)
+	g.fx.ult_shake(0.45)
+	g.vibrate(120, 0.8)
+	g.sfx.play("slam", -4.0, 100)
 
 
 func _quake(kr: float = 1.0, lava: bool = false) -> void:
@@ -598,7 +709,7 @@ func update(dt: float) -> void:
 				cds[id] = (3.2 - 0.1 * l) * g.cdr
 				_frost(l)
 			"trap":
-				cds[id] = 2.2 * g.cdr
+				cds[id] = (1.7 - 0.05 * l) * g.cdr
 				_place_trap(l, evo)
 	_update_dash(dt)
 	_update_axes(dt)
@@ -819,18 +930,55 @@ func _frost(l: int) -> void:
 	g.sfx.play("ice", -6.0, 150)
 
 
+## 엘프 가시 덫(2026-12-11): 한 번에 2 + 레벨/3개를 몬스터 근처로 던진다(포물선으로 날아가 0.3초 뒤 깔린다).
+## 이미 깔린 덫과 50 안쪽은 피한다. 최대 4 + 레벨개(진화 10개). 몬스터가 밟으면 덫이 오므라들며(0.5초) 주변을 묶는다
+const TRAP_FLY := 0.3
+const TRAP_SNAP := 0.5
+
+
 func _place_trap(l: int, evo: bool) -> void:
-	var cap := 6 if evo else 2 + l / 2
-	if traps.size() >= cap:
-		traps.pop_front()
-	var off := Vector2.from_angle(randf() * TAU) * randf_range(10, 40)
-	traps.append({"pos": g.ppos + off + Vector2(0, 10), "life": (6.0 if evo else 9.0), "lv": l, "evo": evo, "tick": 0.0})
+	var cap := 10 if evo else 4 + l
+	var m: Monsters = g.monsters
+	var pp: Vector2 = g.ppos
+	var c := m.query(pp.x, pp.y, 380.0)
+	var n := 2 + l / 3
+	for j in n:
+		var spot := pp + Vector2.from_angle(randf() * TAU) * randf_range(60.0, 140.0)
+		for tries in 6:
+			var q: Vector2 = (m.pos[m.qbuf[randi() % c]] if c > 0 else pp + Vector2.from_angle(randf() * TAU) * randf_range(60.0, 160.0)) + Vector2(randf_range(-18, 18), randf_range(-12, 12))
+			var free := true
+			for tr in traps:
+				if (tr["pos"] as Vector2).distance_squared_to(q) < 50.0 * 50.0:
+					free = false
+					break
+			if free:
+				spot = q
+				break
+		while traps.size() >= cap:
+			traps.pop_front()
+		traps.append({"pos": spot, "from": pp - Vector2(0, 16), "fly": TRAP_FLY + 0.06 * j, "snap": 0.0, "life": (6.0 if evo else 9.0), "lv": l, "evo": evo, "tick": 0.0})
+	g.sfx.play("swing", -10.0, 200)
 
 
 func _update_traps(dt: float) -> void:
 	var m: Monsters = g.monsters
 	var w := 0
 	for tr in traps:
+		# 날아가는 중
+		if float(tr["fly"]) > 0.0:
+			tr["fly"] = float(tr["fly"]) - dt
+			if float(tr["fly"]) <= 0.0:
+				g.fx_play(false, [["fx_dust", 0.7]], tr["pos"], 50.0)
+			traps[w] = tr
+			w += 1
+			continue
+		# 오므라드는 중(걸린 뒤)
+		if float(tr["snap"]) > 0.0:
+			tr["snap"] = float(tr["snap"]) - dt
+			if float(tr["snap"]) > 0.0:
+				traps[w] = tr
+				w += 1
+			continue
 		tr["life"] -= dt
 		if tr["life"] <= 0.0:
 			continue
@@ -842,12 +990,17 @@ func _update_traps(dt: float) -> void:
 			if tr["tick"] <= 0.0 and m.query(p.x, p.y, 70.0) > 0:
 				tr["tick"] = 0.6
 				_root_aoe(p, 70.0 * g.area, dmg * 0.6, 0.6)
-				rings.add(p, 8.0, 70.0 * g.area, 0.3, POISON, 4.0)
+				rings.add(p, 70.0 * g.area, 8.0, 0.3, POISON, 4.0)
 		elif m.query(p.x, p.y, 26.0) > 0:
 			_root_aoe(p, 55.0 * g.area, dmg, 1.0 + 0.12 * l)
-			rings.add(p, 8.0, 55.0 * g.area, 0.3, POISON, 5.0)
-			g.fx_play(false, [["fx_trap_snap", 1.0, Color.WHITE, false], ["fx_ground_crack", 0.7, POISON]], p, 60.0, randf() * TAU)
-			continue  # 한 번 터지면 사라진다
+			# 조이는 고리(밖에서 안으로) + 덫이 닫히는 그림
+			rings.add(p, 55.0 * g.area, 6.0, 0.3, POISON, 5.0)
+			g.fx_play(true, [["fx_trap_snap", 1.6, Color.WHITE, false], ["fx_ground_crack", 0.7, POISON]], p - Vector2(0, 4), 60.0)
+			g.sfx.play("bone", -8.0, 80)
+			tr["snap"] = TRAP_SNAP
+			traps[w] = tr
+			w += 1
+			continue
 		traps[w] = tr
 		w += 1
 	traps.resize(w)
@@ -996,6 +1149,21 @@ func render() -> void:
 		if not sp.ok():
 			continue
 		var p: Vector2 = tr["pos"]
+		var fly := float(tr.get("fly", 0.0))
+		if fly > 0.0:
+			# 던진 덫: 주인공에서 그 자리로 포물선, 빙글 돈다
+			var k := 1.0 - clampf(fly / TRAP_FLY, 0.0, 1.0)
+			var q: Vector2 = (tr["from"] as Vector2).lerp(p, k) - Vector2(0, 60.0 * sin(k * PI))
+			_air(sp, q.x, q.y, 0.8, 0.8, t * 14.0, 0, 0.95)
+			continue
+		var snap := float(tr.get("snap", 0.0))
+		if snap > 0.0:
+			# 덫이 오므라든다: 가로로 확 좁아지며 살짝 튀어 오르고, 끝에서 흐려진다
+			var k := 1.0 - snap / TRAP_SNAP
+			var close := 1.25 - 0.85 * minf(1.0, k * 3.0)
+			var hop := 6.0 * sin(minf(1.0, k * 3.0) * PI)
+			_ground(sp, p.x, p.y - hop, close, 1.15 * (1.0 if sp.c else 0.7), sp.fi(t, 4.0), clampf(snap / (TRAP_SNAP * 0.4), 0.0, 1.0))
+			continue
 		var pulse := 1.0 + 0.08 * sin(t * 6.0)
 		var a := 1.0 if tr["life"] > 1.0 else fmod(t * 6.0, 1.0)
 		_ground(sp, p.x, p.y, pulse, pulse * (1.0 if sp.c else 0.7), sp.fi(t, 4.0), 0.85 * a)
@@ -1067,6 +1235,7 @@ func render() -> void:
 				_air(rs_, p.x, p.y - bob, fc, 1.0, 0.0, f)
 	g.cls.draw(self)
 	g.actives.draw(self)
+	g._draw_aim(rings)
 	g.relics.draw(self)
 	g.loot.draw(self)
 	g.events.draw(self)

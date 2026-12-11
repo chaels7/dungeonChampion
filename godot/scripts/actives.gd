@@ -596,7 +596,29 @@ const SKILL_FEEL := {
 }
 
 
-func try_cast(k: int, by_hand: bool = true) -> bool:
+## 방향 기술(2026-12-11): 버튼을 누른 채 끌면 주인공에서 나가는 방향과 범위가 보이고, 놓으면 그 방향으로 쓴다(main._aim_*).
+## [길이, 폭] (g.area를 곱해 그린다). 여기 없는 기술은 누르면 바로 쓴다
+const AIM_SHAPE := {
+	"rift": [620.0, 56.0], "combo": [130.0, 100.0], "firewall": [140.0, 230.0], "vault": [420.0, 36.0],
+	"bigarrow": [620.0, 68.0], "hammerthrow": [520.0, 52.0], "bonewall": [110.0, 210.0], "scythe": [150.0, 150.0],
+	"bash": [300.0, 56.0], "iceslide": [260.0, 52.0], "shadowroll": [200.0, 50.0], "holydash": [240.0, 60.0],
+}
+## 끌어서 고른 방향 (쓰는 동안만, 아니면 ZERO)
+var aim_dir := Vector2.ZERO
+
+
+func aim_shape(k: int) -> Array:
+	return AIM_SHAPE.get(String(defs[k]["id"]), [])
+
+
+func try_cast(k: int, by_hand: bool = true, dir: Vector2 = Vector2.ZERO) -> bool:
+	aim_dir = dir.normalized() if dir != Vector2.ZERO else Vector2.ZERO
+	var ok_ := _try_cast(k, by_hand)
+	aim_dir = Vector2.ZERO
+	return ok_
+
+
+func _try_cast(k: int, by_hand: bool) -> bool:
 	if not is_ready(k) or g.state != Main.State.PLAYING:
 		return false
 	manual = by_hand
@@ -675,13 +697,16 @@ func try_cast(k: int, by_hand: bool = true) -> bool:
 func _echo(k: int, sid: String, e: bool) -> void:
 	var pw := ECHO_POW * slot_pow(k) * (AWK_POW if awk[k] else 1.0)
 	var ak := slot_area(k)
+	var ad := aim_dir
 	later.append({"t": t + ECHO_DELAY, "f": func():
 		if g.state != Main.State.PLAYING or defs[k]["id"] != sid:
 			return
 		boost = pw
 		var a0: float = g.area
 		g.area = a0 * ak
+		aim_dir = ad
 		_cast(sid, e)
+		aim_dir = Vector2.ZERO
 		g.area = a0
 		boost = 1.0
 		g.skills.rings.add(g.ppos, 10.0, 70.0, 0.3, defs[k].get("color", Color.WHITE), 3.0)})
@@ -941,6 +966,8 @@ func _strongest(r: float, skip: Dictionary = {}) -> int:
 
 
 func _dir() -> Vector2:
+	if aim_dir != Vector2.ZERO:
+		return aim_dir
 	var mv: Vector2 = g._move_input()
 	if mv.length() > 0.2:
 		return mv.normalized()
@@ -949,6 +976,8 @@ func _dir() -> Vector2:
 
 ## 가장 가까운 적 쪽 (없으면 이동 방향)
 func _aim(r: float = 420.0) -> Vector2:
+	if aim_dir != Vector2.ZERO:
+		return aim_dir
 	var m: Monsters = g.monsters
 	var tgt := m.nearest(g.ppos.x, g.ppos.y, r)
 	return (m.pos[tgt] - g.ppos).normalized() if tgt >= 0 else _dir()
@@ -1143,21 +1172,36 @@ func _hook(e: bool) -> bool:
 	return true
 
 
-## 대지 가르기: 앞으로 일직선 충격파. 진화(대지 균열): 세 갈래 + 갈라진 땅이 2초 남는다
+## 대지 가르기: 고른 방향(누르고 끌기) 또는 가까운 적 쪽으로 일직선 충격파 (길이 620, 폭 56).
+## 진화(대지 균열, 기술 Lv4): 6방향으로 동시에 갈라지고 갈라진 땅이 2초 남는다. 각성(Lv7): 8방향
+const RIFT_LEN := 620.0
+const RIFT_W := 56.0
+
+
 func _rift(e: bool) -> bool:
 	var pp: Vector2 = g.ppos
 	var aim := _aim(460.0)
 	var dmg := (32.0 + 3.2 * _lv()) * _pow()
-	for k in (3 if e else 1):
-		var dir := aim.rotated((k - 1) * 0.35) if e else aim
-		_line(pp, dir, 540.0, 46.0 * g.area, dmg, 320.0)
-		g.skills.rings.add_line(pp, pp + dir * 540.0, 0.45, Color(1.0, 0.6, 0.3, 0.95), 9.0)
-		for s in 8:
-			var q := pp + dir * (40.0 + s * 68.0)
-			_sx("rift", q, 1.45, dir.angle(), [["hx_rift", 1.45], ["fx_ground_crack", 1.7, Color(1.0, 0.6, 0.35)]], false)
-			g.fx_play(false, [["fx_dust", 1.4]], q, 46.0, 0.0, 1.0, 0.0, 0.03 * s)
-			if e:
-				zones.append({"kind": "crack", "pos": q, "r": 34.0 * g.area, "life": 2.0, "tick": 0.0, "gap": 0.4,
+	var aw_ := false
+	for kk in defs.size():
+		if defs[kk]["id"] == "rift":
+			aw_ = awk[kk]
+	var n := 1
+	if e:
+		n = 8 if aw_ else 6
+	var length: float = RIFT_LEN * g.area
+	for k in n:
+		var dir := aim.rotated(TAU * k / n)
+		_line(pp, dir, length, RIFT_W * g.area, dmg, 320.0)
+		g.skills.rings.add_line(pp, pp + dir * length, 0.45, Color(1.0, 0.6, 0.3, 0.95), 9.0 if k == 0 else 6.0)
+		var segs := int(length / 68.0)
+		for s_ in segs:
+			var q := pp + dir * (40.0 + s_ * 68.0)
+			_sx("rift", q, 1.6, dir.angle(), [["hx_rift", 1.6], ["fx_ground_crack", 1.9, Color(1.0, 0.6, 0.35)]], false)
+			if k == 0 or s_ % 2 == 0:
+				g.fx_play(false, [["fx_dust", 1.5]], q, 46.0, 0.0, 1.0, 0.0, 0.03 * s_)
+			if e and s_ % 2 == 0:
+				zones.append({"kind": "crack", "pos": q, "r": 40.0 * g.area, "life": 2.0, "tick": 0.0, "gap": 0.4,
 					"dmg": dmg * 0.15, "col": Color(1.0, 0.55, 0.3)})
 	_pose("power")
 	g.sfx.skill("sk_rift", "slam", -2.0)

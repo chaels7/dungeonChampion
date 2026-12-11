@@ -372,6 +372,17 @@ func _init() -> void:
 	sx.free()
 	# 스테이지: 36개, 보스 체력 표, 보스 기술 조합과 변이가 모두 정의되어 있다
 	check(Data.STAGES.size() == 36 and Data.BOSS_HP.size() == Data.STAGES.size(), "stages 36 + boss hp")
+	# 쏘는 몬스터는 근접 몬스터(떼로 나오는 박쥐 2·구더기 19 빼고)보다 체력이 낮다
+	var shoot_max := 0.0
+	var melee_min := 1e9
+	for t in range(0, 29):
+		if t >= 11 and t <= 16 or t == 2 or t == 19:
+			continue
+		if MobAI.SHOOTERS.has(t):
+			shoot_max = maxf(shoot_max, Data.MON_HP[t])
+		else:
+			melee_min = minf(melee_min, Data.MON_HP[t])
+	check(shoot_max < melee_min, "shooters weaker than melee (%.0f < %.0f)" % [shoot_max, melee_min])
 	for sn in range(1, Data.STAGES.size() + 1):
 		var kit := Data.boss_kit(sn)
 		check(kit.size() >= 3, "kit size %d" % sn)

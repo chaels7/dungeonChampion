@@ -188,6 +188,16 @@ TASKS_V2 = [
     ("%02d" % (65 + k), "witem3_" + c, "61_weapon_items3.md", k, "img/무기 아이템3 %s.png" % n, ["img/무기 아이템 %s.png" % n], "witem3_" + c,
      n + " 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다)")
     for k, (c, n) in enumerate([("warrior", "전사"), ("mage", "마법사"), ("elf", "엘프"), ("paladin", "성전사"), ("necromancer", "네크로맨서")])
+] + [
+    ("%02d" % (70 + k), "menu_hero_" + c, "62_menu_heroes.md", k, "img/메인 영웅 %s.png" % n, ["img/픽셀 %s 애니메이션 스프라이트 시트.png" % sheet], "",
+     n + " 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_" + c + ".png). 참고 시트를 꼭 붙인다")
+    for k, (c, n, sheet) in enumerate([("warrior", "전사", "기사"), ("mage", "마법사", "마법사"), ("elf", "엘프", "엘프"),
+                                         ("paladin", "성전사", "성전사"), ("necromancer", "네크로맨서", "네크로맨서")])
+] + [
+    ("%02d" % (75 + k), "aim_" + c, "63_aim_guides.md", k, "img/조준 가이드 %s.png" % n, [], "",
+     "기술 조준 가이드: " + d + " (검정 배경, 아틀라스 아님, godot/assets/ui/aim_" + c + ".png)")
+    for k, (c, n, d) in enumerate([("band", "띠", "방향 띠 몸통, 가로로 늘려 쓴다"), ("head", "화살촉", "띠 끝 화살촉"),
+                                     ("range", "사거리", "최대 사거리 원"), ("origin", "발밑", "캐릭터 발밑 고리")])
 ]
 
 BLOCK = re.compile(r"```([a-zA-Z]*)\n(.*?)```", re.S)

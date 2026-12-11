@@ -33,8 +33,10 @@ const MON_SPEED: Array[float] = [95.0, 70.0, 135.0, 48.0, 112.0, 85.0, 150.0, 60
 	90.0, 45.0, 125.0, 75.0, 60.0, 140.0, 85.0, 70.0, 105.0, 65.0, 160.0, 65.0,
 	62.0, 70.0, 58.0, 68.0, 75.0, 66.0]
 ## 중간 보스(29~34) 체력은 스테이지 보스 체력의 비율(MID_HP_K)로 다시 정한다(midboss.gd)
-const MON_HP: Array[float] = [12.0, 22.0, 8.0, 60.0, 30.0, 40.0, 18.0, 26.0, 50.0, 36.0, 70.0, 2400.0, 16000.0, 32000.0, 55000.0, 85000.0, 130000.0,
-	24.0, 90.0, 5.0, 55.0, 34.0, 16.0, 28.0, 95.0, 32.0, 45.0, 30.0, 48.0,
+## 쏘는 몬스터(mobai.SHOOTERS: 4 임프, 7 해골 궁수, 8 어인, 9 서큐버스, 21 독두꺼비, 22 독거미, 23 얼음 정령, 25 불도마뱀, 28 악마 마법사)는
+## 근접 몬스터보다 체력이 낮다(2026-12-10 사용자 요청). 떼로 나오는 박쥐·구더기만 더 낮다. 테스트가 확인한다
+const MON_HP: Array[float] = [12.0, 22.0, 8.0, 60.0, 9.0, 40.0, 18.0, 10.0, 11.0, 10.0, 70.0, 2400.0, 16000.0, 32000.0, 55000.0, 85000.0, 130000.0,
+	24.0, 90.0, 5.0, 55.0, 10.0, 8.0, 9.0, 95.0, 10.0, 45.0, 30.0, 11.0,
 	1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0]
 const MON_DMG: Array[float] = [5.0, 7.0, 4.0, 10.0, 9.0, 8.0, 6.0, 7.0, 9.0, 10.0, 9.0, 18.0, 26.0, 28.0, 30.0, 34.0, 38.0,
 	7.0, 9.0, 3.0, 12.0, 8.0, 6.0, 8.0, 13.0, 9.0, 10.0, 11.0, 10.0,
@@ -301,7 +303,7 @@ const WEAPONS := {
 	"aura": {"name": "심판의 오라", "kind": "근접", "icon": "fx_hit_ring_1", "color": Color(1.0, 0.86, 0.4), "desc": "주위의 적을 태우고, 맞힌 만큼 체력을 회복한다."},
 	"sanctuary": {"name": "축복의 빛", "kind": "원거리", "icon": "fx_summon_rune_0", "color": Color(1.0, 0.9, 0.5), "desc": "발밑에 성역을 깔아 적을 느리게 하고 받는 피해를 줄인다."},
 	"bonespear": {"name": "뼈 창", "kind": "원거리", "icon": "es_bone_0", "color": Color(0.8, 1.0, 0.8), "desc": "직선으로 날아가며 여러 적을 꿰뚫는다."},
-	"skeleton": {"name": "해골 병사", "kind": "근접", "icon": "mon_skeleton_move_0", "color": Color(0.6, 1.0, 0.6), "desc": "시체를 해골 병사로 일으켜 함께 싸운다."},
+	"skeleton": {"name": "시체 일으키기", "kind": "근접", "icon": "mon_skeleton_move_0", "color": Color(0.6, 1.0, 0.6), "desc": "쿨타임마다 가까운 시체를 해골 병사로 일으켜 함께 싸운다. 시체가 없으면 땅에서 불러낸다."},
 	"corpse": {"name": "시체 폭발", "kind": "원거리", "icon": "fx_death_bone_0", "color": Color(0.6, 1.0, 0.6), "desc": "주변 시체를 터뜨려 큰 범위 피해를 준다."},
 }
 ## 진화: 무기 Lv8 + 해당 종류 장비(kind)를 착용하거나, 지정 패시브(passive)를 가지면 진화한다.
@@ -1160,7 +1162,7 @@ static func weapon_level_desc(id: String, l: int) -> String:
 		"frost":
 			return "얼음 폭발 1개 추가" if l % 2 == 0 else "범위와 둔화 증가"
 		"trap":
-			return "동시 설치 +1" if l % 2 == 0 else "피해와 속박 시간 증가"
+			return "한 번에 던지는 덫 +1" if l % 3 == 0 else "최대 덫 +1, 피해와 속박 시간 증가"
 		"wolf":
 			return "늑대 1마리 추가" if l % 3 == 0 else "공격력과 속도 증가"
 		"orb":
@@ -1174,7 +1176,11 @@ static func weapon_level_desc(id: String, l: int) -> String:
 		"bonespear":
 			return "창 1개 추가" if l % 2 == 0 else "공격력과 관통 증가"
 		"skeleton":
-			return "해골 1마리 추가" if l % 2 == 0 else "해골 공격력 증가"
+			if l == 3:
+				return "해골 전사로 진화: 공격력 ×1.4, 더 오래 산다"
+			if l == 5:
+				return "해골 기사로 진화: 공격력 ×1.9, 내려치면 둘레도 맞는다"
+			return "한 번에 일으키는 시체 +1, 최대 수 +1" if l % 2 == 0 else "해골 공격력 증가, 쿨타임 감소"
 		"corpse":
 			return "동시 폭발 +1" if l % 3 == 0 else "폭발 피해 증가"
 		_:
@@ -1239,7 +1245,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"weapon": "hammer", "cost": 1600, "sprite": "hero_paladin", "tint": Color(1.0, 0.92, 0.65),
 		"hp": 50.0, "might": 0.25, "speed": -0.1, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.9},
 	{"id": "necromancer", "name": "네크로맨서", "desc": "군단을 부리는 사령술사. 혼자는 약하다", "trait": "사령: 공격력 -10%, 자석 범위 +20%, 최대 체력 +15",
-		"weapon": "bonespear", "cost": 2000, "sprite": "hero_necromancer", "tint": Color(0.62, 0.95, 0.68),
+		"weapon": "skeleton", "cost": 2000, "sprite": "hero_necromancer", "tint": Color(0.62, 0.95, 0.68),
 		"hp": 15.0, "might": -0.1, "speed": 0.0, "area": 0.0, "magnet": 0.2, "cdr": 1.0, "crit": 0.0, "taken": 1.0}
 ]
 

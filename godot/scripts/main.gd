@@ -120,6 +120,8 @@ var dbg_mid := false
 var dbg_bag := false
 ## 확인용: 2초 뒤 강화 창을 연다(--statview, 강화 점수 6)
 var dbg_stat := false
+## 확인용: 2초 뒤부터 기술 1칸을 누른 채 끄는 것처럼 방향 표시(--aimview)
+var dbg_aim := false
 ## 디버그 인자로 지정한 캐릭터/정령/첫 화면
 var dbg_char := ""
 var dbg_spirit := ""
@@ -471,8 +473,13 @@ func _ready() -> void:
 	ui.on_pause = _pause
 	ui.on_bag = _open_loadout
 	ui.on_stat = _open_stat
+	ui.on_special = func(): cls.cast_special()
 	ui.on_ult = func(): skills.try_cast()
-	ui.on_skill = func(k: int): actives.try_cast(k)
+	ui.on_skill = func(k: int):
+		# 방향 지정으로 이미 쓴 직후의 버튼 신호는 무시한다
+		if Time.get_ticks_msec() - aim_done_ms < 250 or aim_k >= 0:
+			return
+		actives.try_cast(k)
 	_apply_settings()
 	get_viewport().size_changed.connect(_layout)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -547,6 +554,8 @@ func _ready() -> void:
 			dbg_bag = true
 		elif a == "--statview":
 			dbg_stat = true
+		elif a == "--aimview":
+			dbg_aim = true
 		elif a == "--epic":  # 확인용: 3초 뒤 이 장소의 유니크 장비를 얻는다 (획득 연출)
 			dbg_epic = true
 		elif a == "--mid":
@@ -735,8 +744,10 @@ func _show_title() -> void:
 		"spirit_unknown": Save.spirits.is_empty(),
 		"gold": Save.gold, "ach": str(Ach.unlocked_count()),
 		"title": Rewards.title(int(Save.attend.get("best", 0))), "streak": int(Save.attend.get("streak", 0)),
+		"hero_atlas": _menu_hero(cd)[0], "hero_frames": _menu_hero(cd)[1], "hero_ms": HERO_MS["idle"], "hero_art": _menu_art(cd["id"]), "n_heroes": _unlocked_heroes().size(),
 	}, {
 		"start": func(): _open_chars(true), "chars": func(): _open_chars(false),
+		"prev": func(): _cycle_hero(-1), "next": func(): _cycle_hero(1),
 		"spirits": func(): _open_spirits(false), "shop": _open_shop, "ach": _open_achievements,
 		"gear": func(): _open_gear(),
 		"weapons": func(): _open_weapons(Save.sel_char),
@@ -746,6 +757,48 @@ func _show_title() -> void:
 
 
 # ---------- 캐릭터, 정령 선택 ----------
+## 판 중과 같은 주인공 그림: [AtlasData, 숨 쉬기 프레임 이름들]. 직업 아틀라스에 있으면 그것, 없으면 공용 아틀라스
+func _menu_hero(cd: Dictionary) -> Array:
+	var spr: String = cd["sprite"]
+	if not catlas_cache.has(cd["id"]):
+		catlas_cache[cd["id"]] = AtlasData.load_class(cd["id"])
+	var ha: AtlasData = catlas_cache[cd["id"]]
+	if ha == null or not ha.has_anim(spr + "_idle"):
+		ha = atlas
+	if not ha.has_anim(spr + "_idle"):
+		spr = "hero"
+	var fr: Array = []
+	for k in ha.count(spr + "_idle"):
+		fr.append("%s_idle_%d" % [spr, k])
+	return [ha, fr]
+
+
+## 메인 화면 전신 그림(docs/atlas/62). 없으면 null → 게임 스프라이트를 키워 쓴다.
+func _menu_art(id: String) -> Texture2D:
+	var p := "res://assets/ui/hero_%s.png" % id
+	return load(p) if ResourceLoader.exists(p) else null
+
+
+func _unlocked_heroes() -> Array:
+	var out: Array = []
+	for cd in Data.CHARACTERS:
+		if Save.char_unlocked(cd["id"]):
+			out.append(cd["id"])
+	return out
+
+
+## 메인 화면 화살표: 해금한 영웅 사이를 돈다
+func _cycle_hero(d: int) -> void:
+	var hs := _unlocked_heroes()
+	if hs.size() < 2:
+		return
+	var i := (maxi(0, hs.find(Save.sel_char)) + d + hs.size()) % hs.size()
+	Save.sel_char = hs[i]
+	Save.use_class(hs[i])
+	Save.save_data()
+	_show_title()
+
+
 func _char_icon(cd: Dictionary) -> String:
 	if atlas.has_frame("portrait_" + cd["id"]):
 		return "portrait_" + cd["id"]
@@ -836,16 +889,17 @@ func _open_chars(start_mode: bool, msg: String = "", view: int = -1) -> void:
 			var names: Array[String] = []
 			for sid in slots[k]:
 				names.append(tr(Data.skill_def(sid)["name"]))
-			sk += TranslationServer.translate("[color=#%s]기술 %d · Lv%d 고르기[/color]  진화 Lv%d") % [gold_hex, k + 1, int(slv["open"][k]), int(slv["evo"][k])] + cost_t + "\n%s\n" % " / ".join(names)
+			sk += TranslationServer.translate("[color=#%s]기술 %d · Lv%d 고르기[/color]  기술 Lv4 진화, Lv7 각성") % [gold_hex, k + 1, int(slv["open"][k])] + cost_t + "\n%s\n" % " / ".join(names)
 		sk += TranslationServer.translate("[color=#ff9a50]궁극기 %s[/color]  %d초") % [tr(ult["name"]), int(ult["cd"])] + "  " + tr("판마다 %d회") % (Data.ULT_BASE_CHARGES + Save.level("ult_cap")) + "\n%s" % tr(ult["desc"])
 		var uev: Dictionary = Data.ULT_EVO.get(Data.CHAR_ULT[cid], {})
 		if not uev.is_empty():
-			sk += "\n" + tr("Lv%d 궁극기 진화: %s") % [int(slv["ult"]), tr(uev["name"])]
+			sk += "\n" + tr("궁극기 Lv%d 진화: %s") % [Skills.ULT_LV_MAX, tr(uev["name"])]
 		detail = _affinity_line(cid) + "\n" + detail
 		detail += "\n" + tr("숙련도 Lv%d") % Save.mastery_level(cid) + "\n" + _stats_line(Data.class_stats(cid, 1, Save.mastery_level(cid)), cid)
 		rows.append({
 			"name": TranslationServer.translate(cd["name"]), "locked": not ok, "sel": cid == Save.sel_char, "cost": int(cd["cost"]),
 			"icon": _char_icon(cd), "color": _char_tint(cd), "sub": TranslationServer.translate(cd["desc"]), "detail": detail, "skills": sk,
+			"hero_atlas": _menu_hero(cd)[0], "hero_frames": _menu_hero(cd)[1], "hero_ms": HERO_MS["idle"], "hero_art": _menu_art(cd["id"]),
 		})
 	ui.char_select(rows, view, Save.gold, start_mode, msg,
 		func(k: int): _open_chars(start_mode, "", k),
@@ -2644,14 +2698,34 @@ func _input(event: InputEvent) -> void:
 		if sk >= 0:
 			actives.try_cast(sk)
 			return
+	# 방향 기술: 버튼을 누른 채 끌면 방향과 범위가 보이고 놓으면 쓴다(첫 손가락 = 마우스, 다른 손가락 = 터치)
+	if state == State.PLAYING and aim_k >= 0:
+		if aim_finger < 0 and event is InputEventMouseMotion:
+			aim_vec = event.position - aim_center
+			return
+		if aim_finger >= 0 and event is InputEventScreenDrag and event.index == aim_finger:
+			aim_vec = event.position - aim_center
+			return
+		if (aim_finger < 0 and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) \
+				or (aim_finger >= 0 and event is InputEventScreenTouch and not event.pressed and event.index == aim_finger):
+			_aim_release()
+			return
+	if state == State.PLAYING and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var ak := ui.skill_hit(event.position)
+		if ak >= 0 and _aim_start(ak, -1):
+			return
 	# 첫 번째 손가락은 마우스로 에뮬레이션된다(조이스틱, 버튼). 이동 중 다른 손가락으로 누른 기술 버튼은 여기서 받는다.
 	if state == State.PLAYING and event is InputEventScreenTouch and event.pressed and event.index > 0:
 		if ui.ult_hit(event.position):
 			skills.try_cast()
 			return
+		if ui.special_hit(event.position):
+			cls.cast_special()
+			return
 		var sk := ui.skill_hit(event.position)
 		if sk >= 0:
-			actives.try_cast(sk)
+			if not _aim_start(sk, event.index):
+				actives.try_cast(sk)
 			return
 	if state == State.PLAYING:
 		# 터치는 마우스로 에뮬레이션되므로 마우스 이벤트만 처리한다
@@ -2666,6 +2740,75 @@ func _input(event: InputEvent) -> void:
 	if state != State.PLAYING and joy_active:
 		joy_active = false
 		joy_vec = Vector2.ZERO
+
+
+## 방향 지정 중인 기술 칸(-1 = 아님), 손가락(-1 = 마우스/첫 손가락), 버튼 가운데, 끈 벡터(화면 픽셀)
+var aim_k := -1
+var aim_finger := -1
+var aim_center := Vector2.ZERO
+var aim_vec := Vector2.ZERO
+var aim_done_ms := -10000
+## 이만큼 끌어야 방향으로 친다(덜 끌면 자동 조준)
+const AIM_DEAD := 22.0
+
+
+func _aim_start(k: int, finger: int) -> bool:
+	if actives.aim_shape(k).is_empty() or not actives.is_ready(k):
+		return false
+	aim_k = k
+	aim_finger = finger
+	aim_center = ui.skill_center(k)
+	aim_vec = Vector2.ZERO
+	return true
+
+
+func _aim_release() -> void:
+	var k := aim_k
+	var dir := aim_vec.normalized() if aim_vec.length() >= AIM_DEAD else Vector2.ZERO
+	aim_k = -1
+	aim_done_ms = Time.get_ticks_msec()
+	actives.try_cast(k, true, dir)
+
+
+## 지금 조준 방향(끌지 않았으면 자동 조준: 가까운 적 쪽)
+func aim_now() -> Vector2:
+	if aim_vec.length() >= AIM_DEAD:
+		return aim_vec.normalized()
+	return actives._aim(460.0)
+
+
+## 방향 지정 표시: 주인공에서 나가는 사각형(폭·길이) + 화살촉 + 사거리 원
+func _draw_aim(rr: Skills.RingNode) -> void:
+	if aim_k < 0 or state != State.PLAYING:
+		skills.aim_node.hide_aim()
+		return
+	var sh: Array = actives.aim_shape(aim_k)
+	if sh.is_empty():
+		aim_k = -1
+		skills.aim_node.hide_aim()
+		return
+	var dir := aim_now()
+	var ln: float = float(sh[0]) * area * Actives.SKILL_SCALE
+	var w: float = float(sh[1]) * area * Actives.SKILL_SCALE * 0.5
+	var col: Color = actives.defs[aim_k].get("color", Color(1.0, 0.85, 0.4))
+	var a := ppos
+	if Skills.AimNode.ok():
+		# 정식 가이드 그림(docs/atlas/63)
+		skills.aim_node.show_aim(a, dir, ln, w, col.lerp(Color.WHITE, 0.35))
+		return
+	var side := Vector2(-dir.y, dir.x) * w
+	var b := a + dir * ln
+	var c1 := Color(col, 0.9)
+	rr.seg(a + side, b + side, c1, 3.0)
+	rr.seg(a - side, b - side, c1, 3.0)
+	rr.seg(b + side, b - side, c1, 3.0)
+	rr.seg(a + side, a - side, Color(col, 0.5), 2.0)
+	# 안쪽 채움 느낌: 가운데 굵은 반투명 선 + 화살촉
+	rr.seg(a, b, Color(col, 0.28), w * 1.6)
+	var hd := dir * minf(40.0, ln * 0.2)
+	rr.seg(b, b - hd + side * 0.9, Color(1, 1, 1, 0.9), 3.0)
+	rr.seg(b, b - hd - side * 0.9, Color(1, 1, 1, 0.9), 3.0)
+	rr.circle(a, ln, Color(col, 0.25), 2.0)
 
 
 ## 밸런스 측정용 간단한 봇: 몬스터와 탄환에서 멀어지고, 위협이 적으면 보석/상자를 줍는다.
@@ -4134,18 +4277,26 @@ func _spawn_ring(count: int, ring: bool) -> void:
 	var total := 0.0
 	for t in _stage_mons():
 		elig.append(t)
-		total += Data.MON_WEIGHT[t]
+		total += _spawn_w(t)
 	for k in count:
 		var a := (float(k) / count) * TAU if ring else randf() * TAU
 		var r := r0 + (0.0 if ring else randf() * 120.0)
 		var roll := randf() * total
 		var t := elig[0]
 		for e in elig:
-			roll -= Data.MON_WEIGHT[e]
+			roll -= _spawn_w(e)
 			if roll <= 0.0:
 				t = e
 				break
 		monsters.spawn(t, ppos + Vector2(cos(a), sin(a)) * r, hp_mult, false)
+
+
+## 쏘는 몬스터는 덜 나온다(2026-12-11 사용자 요청: 근접이 더 많고 원거리는 줄이기)
+const SHOOTER_SPAWN := 0.55
+
+
+func _spawn_w(t: int) -> float:
+	return Data.MON_WEIGHT[t] * (SHOOTER_SPAWN if MobAI.SHOOTERS.has(t) else 1.0)
 
 
 ## 보스가 나오면 궁극기를 바로 쓸 수 있게 한다 (궁극기 쿨타임이 길어서 보스마다 쓸 수단을 보장)
@@ -4282,6 +4433,10 @@ func _process(delta: float) -> void:
 	if state != State.TITLE:
 		var gg := cls.gauge()
 		ui.set_class_gauge(gg[0], gg[1], gg[2], gg[3], CLASS_GAUGE_ICON.get(cls.id, ""))
+		ui.set_special(tr(ClassSys.SPECIAL.get(cls.id, "")) if ClassSys.SPECIAL.has(cls.id) and not dbg_no_class else "", cls.special_ratio(), cls.special_ready(), gg[2], ClassSys.SPECIAL_ICON.get(cls.id, "icon_might"))
+		ui.set_raise(cls.raise_info())
+		if state == State.PLAYING and (bot or autopick) and cls.special_ready():
+			cls.cast_special()
 		var stg: Dictionary = Data.STAGES[stage - 1]
 		if boss.active or boss_done:
 			ui.set_objective("", 0.0)
@@ -4391,6 +4546,10 @@ func _simulate(dt: float) -> void:
 	weapons.update(dt)
 	spirit.update(dt)
 	_update_meet(dt)
+	if dbg_aim and time >= 2.0 and state == State.PLAYING and aim_k < 0:
+		aim_k = 0
+		aim_finger = 99
+		aim_vec = Vector2(60, -40)
 	if dbg_stat and time >= 2.0 and state == State.PLAYING:
 		dbg_stat = false
 		sp_pts += 6

@@ -975,6 +975,14 @@ func _build_skills(defs: Array, evo: Array = []) -> void:
 		sk_btns.append({"btn": b, "icon": ic, "ring": ring, "cd": cdl, "col": icol, "cost": costl})
 
 
+## 기술 버튼 k의 화면 가운데 (방향 지정 끌기의 기준)
+func skill_center(k: int) -> Vector2:
+	if k < 0 or k >= sk_btns.size():
+		return Vector2.ZERO
+	var b: Button = sk_btns[k]["btn"]
+	return b.get_global_rect().get_center()
+
+
 ## 다른 손가락으로 누른 위치가 기술 버튼이면 그 번호, 아니면 -1
 func skill_hit(pos: Vector2) -> int:
 	if not hud.visible:
@@ -1041,7 +1049,7 @@ func set_ult(ult_name: String, ratio: float, ready: bool, active: bool, time: fl
 func hud_blocks(pos: Vector2) -> bool:
 	if not hud.visible:
 		return false
-	return pause_btn.get_global_rect().has_point(pos) or (bag_btn != null and bag_btn.get_global_rect().has_point(pos)) or (stat_btn != null and stat_btn.get_global_rect().has_point(pos)) or (ult_btn.visible and ult_btn.get_global_rect().has_point(pos)) or skill_hit(pos) >= 0
+	return pause_btn.get_global_rect().has_point(pos) or (bag_btn != null and bag_btn.get_global_rect().has_point(pos)) or (stat_btn != null and stat_btn.get_global_rect().has_point(pos)) or special_hit(pos) or (ult_btn.visible and ult_btn.get_global_rect().has_point(pos)) or skill_hit(pos) >= 0
 
 
 func ult_hit(pos: Vector2) -> bool:
@@ -1075,6 +1083,156 @@ func set_class_gauge(name: String, ratio: float, col: Color, text: String, icon:
 	var s := name + ("  " + text if text != "" else "")
 	if cg_label.text != s:
 		cg_label.text = s
+
+
+## 직업 특수기 버튼(2026-12-11): 직업 게이지가 가득 차면 빛나고 누르면 on_special. 기술 버튼 왼쪽 아래
+var on_special := Callable()
+var sp_btn: Button
+var sp_ring: SkillRing
+var sp_icon: TextureRect
+var sp_lbl: Label
+const SP_SIZE := 80.0
+
+
+func _make_special() -> void:
+	sp_btn = Button.new()
+	sp_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	var c := Vector2(-18.0 - ULT_SIZE / 2.0 - 232.0, -18.0 - ULT_SIZE / 2.0 + 8.0)
+	sp_btn.offset_left = c.x - SP_SIZE / 2.0
+	sp_btn.offset_right = c.x + SP_SIZE / 2.0
+	sp_btn.offset_top = c.y - SP_SIZE / 2.0
+	sp_btn.offset_bottom = c.y + SP_SIZE / 2.0
+	sp_btn.focus_mode = Control.FOCUS_NONE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.1, 0.07, 0.14, 0.82)
+	st.set_corner_radius_all(int(SP_SIZE / 2.0))
+	st.set_border_width_all(3)
+	st.border_color = Color(0.4, 0.36, 0.5)
+	for x in ["normal", "hover", "pressed", "disabled"]:
+		sp_btn.add_theme_stylebox_override(x, st)
+	sp_btn.set_meta("st", st)
+	sp_icon = TextureRect.new()
+	sp_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sp_icon.offset_left = 16.0
+	sp_icon.offset_top = 12.0
+	sp_icon.offset_right = -16.0
+	sp_icon.offset_bottom = -20.0
+	sp_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sp_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sp_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sp_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sp_btn.add_child(sp_icon)
+	sp_ring = SkillRing.new()
+	sp_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sp_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sp_btn.add_child(sp_ring)
+	sp_lbl = _label("", 10, sp_btn)
+	sp_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	sp_lbl.offset_top = -22.0
+	sp_lbl.offset_bottom = -2.0
+	sp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sp_btn.pressed.connect(func():
+		if on_special.is_valid():
+			on_special.call())
+	hud.add_child(sp_btn)
+
+
+## name이 비면 숨긴다. ratio 0~1, ready면 빛난다
+func set_special(name: String, ratio: float, ready: bool, col: Color, icon: String) -> void:
+	if sp_btn == null:
+		if name == "":
+			return
+		_make_special()
+	sp_btn.visible = name != ""
+	if name == "":
+		return
+	if sp_icon.get_meta("id", "") != icon and atlas.has_frame(icon):
+		sp_icon.texture = _atlas_tex(icon)
+		sp_icon.set_meta("id", icon)
+	if sp_lbl.text != name:
+		sp_lbl.text = name
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 140.0)
+	sp_ring.col = col
+	sp_ring.remain = 0.0 if ready else 1.0 - clampf(ratio, 0.0, 1.0)
+	sp_ring.pulse = pulse
+	sp_ring.queue_redraw()
+	var st: StyleBoxFlat = sp_btn.get_meta("st")
+	if ready:
+		st.border_color = Color(1.0, 0.86, 0.3).lerp(col, 0.5 * pulse)
+		sp_btn.modulate = Color(1.15 + 0.25 * pulse, 1.1 + 0.2 * pulse, 1.05, 1.0)
+		sp_btn.scale = Vector2.ONE * (1.0 + 0.05 * pulse)
+		sp_btn.pivot_offset = Vector2(SP_SIZE, SP_SIZE) / 2.0
+		sp_icon.modulate = Color.WHITE
+	else:
+		st.border_color = Color(0.4, 0.36, 0.5)
+		sp_btn.modulate = Color(1, 1, 1, 0.8)
+		sp_btn.scale = Vector2.ONE
+		sp_icon.modulate = Color(0.45, 0.45, 0.5)
+
+
+func special_hit(pos: Vector2) -> bool:
+	return sp_btn != null and sp_btn.visible and hud.visible and sp_btn.get_global_rect().grow(6.0).has_point(pos)
+
+
+## 네크로맨서 시체 일으키기 쿨타임 표시(체력바 옆): info = [남은 비율, 내 해골 수, 최대] (빈 배열이면 숨김)
+var raise_box: Control
+var raise_ring: SkillRing
+var raise_lbl: Label
+
+
+func set_raise(info: Array) -> void:
+	if raise_box == null:
+		if info.is_empty():
+			return
+		raise_box = Control.new()
+		raise_box.position = Vector2(12 + HpBar.HEART + 4.0 + HP_W + 10.0, 30.0)
+		raise_box.size = Vector2(56, 56)
+		raise_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(raise_box)
+		var bg := Panel.new()
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.06, 0.1, 0.07, 0.8)
+		st.set_corner_radius_all(28)
+		bg.add_theme_stylebox_override("panel", st)
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		raise_box.add_child(bg)
+		var ic := TextureRect.new()
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.offset_left = 10.0
+		ic.offset_top = 8.0
+		ic.offset_right = -10.0
+		ic.offset_bottom = -12.0
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for cand in ["icon_skeleton", "mon_skeleton_move_0", "icon_kills"]:
+			if atlas.has_frame(cand):
+				ic.texture = _atlas_tex(cand)
+				break
+		ic.modulate = Color(0.7, 1.0, 0.7)
+		raise_box.add_child(ic)
+		raise_ring = SkillRing.new()
+		raise_ring.col = Color(0.45, 1.0, 0.5)
+		raise_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+		raise_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		raise_box.add_child(raise_ring)
+		raise_lbl = _label("", 10, raise_box)
+		raise_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		raise_lbl.offset_top = -16.0
+		raise_lbl.offset_bottom = 4.0
+		raise_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		raise_lbl.add_theme_color_override("font_color", Color(0.7, 1.0, 0.7))
+	raise_box.visible = not info.is_empty()
+	if info.is_empty():
+		return
+	raise_ring.remain = float(info[0])
+	raise_ring.pulse = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)
+	raise_ring.queue_redraw()
+	var tx := "%d/%d" % [int(info[1]), int(info[2])]
+	if raise_lbl.text != tx:
+		raise_lbl.text = tx
 
 
 ## 판 목표 진행. text가 비면 숨긴다(보스전 중에는 보스 체력바가 대신한다)
@@ -1591,111 +1749,144 @@ func _msg(_box: Node, msg: String) -> void:
 		tw.tween_property(pc, "modulate:a", 0.0, 0.5), CONNECT_ONE_SHOT)
 
 
-## 메인 화면. info: {char_name, char_icon, char_color, spirit_name, spirit_color, gold, ach}
-## cb: {start, chars, spirits, shop, ach, settings}
+## 메인 화면. info: {char_name, char_icon, char_color, hero_atlas, hero_frames, hero_ms, spirit_name, spirit_color, gold, ach, n_heroes}
+## cb: {start, chars, prev, next, spirits, shop, ach, settings, weapons, gear, daily}
+## (2026-12-11 새 디자인) 가운데 받침대 위에 판 중과 같은 주인공 그림(전신, 숨 쉬기 동작)을 크게 세우고,
+## 양옆 화살표로 영웅을 바꾸며, 메뉴는 양쪽 세로 타일로 둔다.
 func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	var box := _begin("던전 챔피언", 48)
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 2)
 	_title_art(box)
-	var sub := _label("던전에서 살아남아라", 15, box)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.modulate = Color(1, 1, 1, 0.7)
+	var mb := cur_bg as MenuBg
+	if mb and is_instance_valid(mb):
+		mb.dim = 0.62
 	var notice: String = info.get("notice", "")
-	if notice != "":
-		sub.text = "★ " + notice
-		sub.modulate = Color(1, 1, 1, 1)
-		sub.add_theme_color_override("font_color", Color(0.5, 1.0, 0.55))
-	var vw := get_viewport().get_visible_rect().size.x
+	var sub := _label("★ " + notice if notice != "" else "", 14, box)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_color", Color(0.5, 1.0, 0.55))
+	sub.visible = notice != ""
+	var vp := get_viewport().get_visible_rect().size
 
-	# 가운데 줄: 왼쪽 영웅 카드 | (배경 그림이 보이는 빈 곳) | 오른쪽 메뉴
+	# 가운데 줄: 왼쪽 메뉴 타일 | 영웅 무대 | 오른쪽 메뉴 타일
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(minf(vw - 60.0, 900.0), 0)
+	row.custom_minimum_size = Vector2(minf(vp.x - 40.0, 1180.0), 0)
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.add_theme_constant_override("separation", 0)
+	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
+	var lcol := VBoxContainer.new()
+	lcol.alignment = BoxContainer.ALIGNMENT_CENTER
+	lcol.add_theme_constant_override("separation", 8)
+	row.add_child(lcol)
+	_tile(lcol, "무기고", "icon_slash", cb["weapons"])
+	_tile(lcol, "장비 · 대장간", "icon_hammer", cb["gear"])
+	var spt := _tile(lcol, "???" if info.get("spirit_unknown", false) else "정령", "icon_spirit_wind", cb["spirits"])
+	spt.disabled = info.get("spirit_unknown", false)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(270, 0)
-	panel.add_theme_stylebox_override("panel", _frame_style())
-	row.add_child(panel)
+	# 영웅 무대
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.add_theme_constant_override("separation", 0)
+	row.add_child(mid)
+	var stage_row := HBoxContainer.new()
+	stage_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stage_row.add_theme_constant_override("separation", 0)
+	mid.add_child(stage_row)
+	var many := int(info.get("n_heroes", 1)) > 1
+	var pb := _arrow_btn("◀", cb.get("prev", Callable()))
+	pb.visible = many
+	stage_row.add_child(pb)
+	var st := HeroStage.new()
+	st.at = info.get("hero_atlas", atlas)
+	st.frames = info.get("hero_frames", [])
+	st.ms = info.get("hero_ms", [200.0])
+	st.tint = info.get("char_color", Color.WHITE)
+	st.art = info.get("hero_art")
+	st.custom_minimum_size = Vector2(300, minf(300.0, vp.y - 330.0))
+	st.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if st.art != null else CanvasItem.TEXTURE_FILTER_NEAREST
+	st.mouse_filter = Control.MOUSE_FILTER_STOP
+	st.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			cb["chars"].call())
+	stage_row.add_child(st)
+	var nb := _arrow_btn("▶", cb.get("next", Callable()))
+	nb.visible = many
+	stage_row.add_child(nb)
+	# 이름판: 직업 이름 + 영웅 이름·칭호 + 숙련도 + 정령
+	var plate := PanelContainer.new()
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = Color(0.09, 0.06, 0.05, 0.88)
+	ps.border_color = Color(0.85, 0.66, 0.3)
+	ps.set_border_width_all(2)
+	ps.border_width_top = 3
+	ps.set_corner_radius_all(10)
+	ps.content_margin_left = 18
+	ps.content_margin_right = 18
+	ps.content_margin_top = 2
+	ps.content_margin_bottom = 4
+	plate.add_theme_stylebox_override("panel", ps)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mid.add_child(plate)
 	var pv := VBoxContainer.new()
-	pv.alignment = BoxContainer.ALIGNMENT_CENTER
-	pv.add_theme_constant_override("separation", 3)
-	panel.add_child(pv)
-	var hdr := _label(info.get("hero", "") if info.get("hero", "") != "" else tr("출정 준비"), 15, pv)
-	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
-	var ttl: String = info.get("title", "")
-	if ttl != "":
-		var tl := _label("《%s》" % ttl, 12, pv)
-		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.add_theme_color_override("font_color", Color(1.0, 0.6, 0.3))
-	var icons := HBoxContainer.new()
-	icons.alignment = BoxContainer.ALIGNMENT_CENTER
-	icons.add_theme_constant_override("separation", 6)
-	pv.add_child(icons)
-	var hi := TextureRect.new()
-	hi.texture = _atlas_tex(info["char_icon"])
-	hi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	hi.custom_minimum_size = Vector2(108, 108)
-	hi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hi.modulate = info["char_color"]
-	icons.add_child(hi)
-	# 영웅이 숨 쉬듯 살짝 오르내린다
-	hi.pivot_offset = Vector2(54, 108)
-	var bt := hi.create_tween().set_loops()
-	bt.tween_property(hi, "scale", Vector2(1.0, 1.04), 1.1).set_trans(Tween.TRANS_SINE)
-	bt.tween_property(hi, "scale", Vector2(1.0, 1.0), 1.1).set_trans(Tween.TRANS_SINE)
-	_sync_loop(bt, 2.2)
-	var si := TextureRect.new()
-	var sicon: String = info.get("spirit_icon", "")
-	si.texture = _atlas_tex(sicon if sicon != "" else "fx_puff")
-	si.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	si.custom_minimum_size = Vector2(44, 44)
-	si.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	si.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	si.modulate = Color.WHITE if sicon != "" else info["spirit_color"]
-	si.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	si.visible = not info.get("no_spirit", false)
-	icons.add_child(si)
+	pv.add_theme_constant_override("separation", 0)
+	plate.add_child(pv)
 	var cn := _label(info["char_name"], 22, pv)
 	cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cn.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
 	cn.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.0))
 	cn.add_theme_constant_override("outline_size", 5)
-	var mlv := _label(TranslationServer.translate("숙련도 Lv%d") % int(info.get("mastery", 1)), 14, pv)
-	mlv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mlv.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
-	if int(info.get("streak", 0)) > 1:
-		mlv.text += "  ·  " + TranslationServer.translate("연속 출석 %d일") % int(info["streak"])
-	var sn := _label("정령: " + info["spirit_name"], 14, pv)
-	sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sn.add_theme_color_override("font_color", info["spirit_color"])
-	# 아직 정령을 한 번도 만나지 않았으면 정령 이야기를 꺼내지 않는다 (던전에서 발견해야 한다)
-	sn.visible = not info.get("spirit_unknown", false)
-	_menu_btn(pv, "캐릭터", cb["chars"], false, 200, "icon_might")
+	var line := TranslationServer.translate("숙련도 Lv%d") % int(info.get("mastery", 1))
+	var hero: String = info.get("hero", "")
+	if hero != "":
+		line = hero + "  ·  " + line
+	var ttl: String = info.get("title", "")
+	if ttl != "":
+		line = "《%s》 " % ttl + line
+	var ml := _label(line, 12, pv)
+	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ml.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
+	if not info.get("spirit_unknown", false):
+		var sn := _label(TranslationServer.translate("정령: ") + info["spirit_name"], 12, pv)
+		sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sn.add_theme_color_override("font_color", info["spirit_color"])
+	# 영웅 선택 버튼: 금빛 리본 모양
+	var hb := Button.new()
+	hb.text = "⚔  " + tr("영웅 선택") + "  ⚔"
+	hb.focus_mode = Control.FOCUS_NONE
+	hb.custom_minimum_size = Vector2(230, 40)
+	hb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hb.add_theme_font_size_override("font_size", fs(15))
+	for stn in ["normal", "hover", "pressed"]:
+		var x := StyleBoxFlat.new()
+		x.bg_color = Color(0.32, 0.2, 0.06) if stn == "normal" else (Color(0.45, 0.3, 0.08) if stn == "hover" else Color(0.22, 0.13, 0.04))
+		x.border_color = Color(1.0, 0.82, 0.38)
+		x.set_border_width_all(2)
+		x.corner_radius_top_left = 4
+		x.corner_radius_top_right = 4
+		x.corner_radius_bottom_left = 18
+		x.corner_radius_bottom_right = 18
+		x.shadow_color = Color(1.0, 0.7, 0.2, 0.35)
+		x.shadow_size = 6
+		hb.add_theme_stylebox_override(stn, x)
+	hb.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
+	hb.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.85))
+	hb.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.0))
+	hb.add_theme_constant_override("outline_size", 4)
+	hb.pressed.connect(func(): cb["chars"].call())
+	var hbw := CenterContainer.new()
+	hbw.add_child(hb)
+	mid.add_child(hbw)
 
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(gap)
-
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 4)
-	row.add_child(col)
-	const MW := 236.0
-	_menu_btn(col, "무기고", cb["weapons"], false, MW, "icon_slash")
-	_menu_btn(col, "장비 · 대장간", cb["gear"], false, MW, "icon_hammer")
-	var spb := _menu_btn(col, "???" if info.get("spirit_unknown", false) else "정령", cb["spirits"], false, MW, "icon_spirit_wind")
-	spb.disabled = info.get("spirit_unknown", false)
-	_menu_btn(col, "상점", cb["shop"], false, MW, "icon_gold")
+	var rcol := VBoxContainer.new()
+	rcol.alignment = BoxContainer.ALIGNMENT_CENTER
+	rcol.add_theme_constant_override("separation", 8)
+	row.add_child(rcol)
+	_tile(rcol, "상점", "icon_gold", cb["shop"])
 	var dn: int = info.get("daily_ready", 0)
-	var db := _menu_btn(col, (TranslationServer.translate("임무 · 출석") + ("  (!%d)" % dn if dn > 0 else "")), cb["daily"], false, MW, "icon_time")
+	var db := _tile(rcol, "임무 · 출석", "icon_time", cb["daily"])
 	if dn > 0:
-		db.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
 		_badge(db)
-	_menu_btn(col, TranslationServer.translate("업적  (%s)") % info["ach"], cb["ach"], false, MW, "icon_kills")
+	_tile(rcol, TranslationServer.translate("업적  (%s)") % info["ach"], "icon_kills", cb["ach"])
 
 	# 아래: 출정 버튼 (빛이 천천히 숨 쉰다)
 	var sb := _menu_btn(box, "게임 시작", cb["start"], true, 380)
@@ -1705,9 +1896,6 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	pt.tween_property(sb, "modulate", Color(1.18, 1.1, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
 	pt.tween_property(sb, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
 	_sync_loop(pt, 1.8)
-	var hint := _label("이동: 화면 드래그   공격: 자동   기술·궁극기: 오른쪽 아래 버튼", 12, box)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate = Color(1, 1, 1, 0.45)
 
 	# 오른쪽 위: 골드 + 설정
 	var top := HBoxContainer.new()
@@ -1743,12 +1931,124 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	if atlas.has_frame("ui_btn_settings_0"):
 		setb.icon = _atlas_tex("ui_btn_settings_0")
 		setb.expand_icon = true
-		for st in ["normal", "hover", "pressed"]:
-			setb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		for stn in ["normal", "hover", "pressed"]:
+			setb.add_theme_stylebox_override(stn, StyleBoxEmpty.new())
 	else:
 		setb.text = tr("설정")
 	setb.pressed.connect(func(): cb["settings"].call())
 	top.add_child(setb)
+
+
+## 메인 메뉴 타일: 큰 아이콘 + 이름 (세로)
+func _tile(parent: Node, text: String, icon_id: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(178, 74)
+	style_btn(b, "normal")
+	b.pressed.connect(func(): cb.call())
+	parent.add_child(b)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	if atlas.has_frame(icon_id):
+		var ic := TextureRect.new()
+		ic.texture = _atlas_tex(icon_id)
+		ic.custom_minimum_size = Vector2(34, 34)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(ic)
+	var l := _label(text, 14, v)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+	return b
+
+
+## 영웅 바꾸기 화살표
+func _arrow_btn(t: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(52, 72)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 26)
+	b.flat = true
+	b.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.7))
+	b.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.0))
+	b.add_theme_constant_override("outline_size", 6)
+	b.pressed.connect(func():
+		if cb.is_valid():
+			cb.call())
+	return b
+
+
+## 메인 화면 영웅 무대: 빛나는 받침대 + 뒤쪽 빛줄기 + 판 중과 같은 주인공 그림(정수 배율, 숨 쉬기 동작)
+class HeroStage extends Control:
+	var at: AtlasData
+	var art: Texture2D  # 메인 화면 전신 그림(있으면 스프라이트 대신)
+	var frames: Array = []
+	var ms: Array = [200.0]
+	var tint := Color.WHITE
+	var t := 0.0
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y - 20.0)
+		# 뒤쪽 빛줄기(천천히 돈다)
+		for k in 10:
+			var a := t * 0.15 + TAU * k / 10.0
+			var d1 := Vector2.from_angle(a - 0.07)
+			var d2 := Vector2.from_angle(a + 0.07)
+			var o := c - Vector2(0, size.y * 0.42)
+			draw_colored_polygon(PackedVector2Array([o, o + d1 * size.y * 0.55, o + d2 * size.y * 0.55]), Color(1.0, 0.8, 0.4, 0.05))
+		# 받침대: 겹친 타원 빛
+		var pr := minf(130.0, size.x * 0.43)
+		for k in 6:
+			draw_set_transform(c, 0.0, Vector2(1.0, 0.26))
+			draw_circle(Vector2.ZERO, pr * (1.0 - k * 0.14), Color(1.0, 0.72, 0.3, 0.05 + 0.035 * k + 0.02 * sin(t * 2.0)))
+		draw_set_transform(c, 0.0, Vector2(1.0, 0.26))
+		draw_arc(Vector2.ZERO, pr, 0.0, TAU, 64, Color(1.0, 0.85, 0.45, 0.7), 3.0 if pr > 80.0 else 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if art != null:
+			var asz := art.get_size()
+			var k := minf((size.y - 16.0) / asz.y, (size.x - 10.0) / asz.x)
+			var ad := asz * k
+			draw_set_transform(c, 0.0, Vector2(1.0, 0.3))
+			draw_circle(Vector2.ZERO, ad.x * 0.3, Color(0, 0, 0, 0.45))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var bob := roundf(sin(t * 2.2) * 2.0)
+			draw_texture_rect(art, Rect2(Vector2(c.x - ad.x * 0.5, c.y - ad.y + 6.0 + bob), ad), false, tint)
+			return
+		if at == null or frames.is_empty():
+			return
+		var cyc := 0.0
+		for f in frames.size():
+			cyc += float(ms[f % ms.size()])
+		var tt := fmod(t * 1000.0, maxf(cyc, 1.0))
+		var idx := 0
+		for f in frames.size():
+			tt -= float(ms[f % ms.size()])
+			if tt < 0.0:
+				idx = f
+				break
+		var r: Rect2 = at.region(String(frames[idx]))
+		if r.size.y <= 0.0:
+			return
+		var sc := maxf(1.0, floorf(minf((size.y - 24.0) / r.size.y, (size.x - 20.0) / r.size.x)))
+		var dst := r.size * sc
+		# 그림자
+		draw_set_transform(c, 0.0, Vector2(1.0, 0.3))
+		draw_circle(Vector2.ZERO, dst.x * 0.32, Color(0, 0, 0, 0.45))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_texture_rect_region(at.texture, Rect2(Vector2(roundf(c.x - dst.x * 0.5), roundf(c.y - dst.y + 6.0)), dst), r, tint)
 
 
 ## 왼쪽 위 뒤로 가기 버튼(모든 메뉴 화면). 아래쪽 버튼이 화면 밖으로 잘리지 않게 위로 올렸다.
@@ -1878,14 +2178,27 @@ func char_select(rows: Array, view: int, gold: int, start_mode: bool, msg: Strin
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	pv.add_child(head)
-	var ic := TextureRect.new()
-	ic.texture = _atlas_tex(r["icon"])
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ic.custom_minimum_size = Vector2(72, 72)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.modulate = r["color"] if not r["locked"] else Color(0.3, 0.3, 0.35)
-	head.add_child(ic)
+	if r.has("hero_frames") and not (r["hero_frames"] as Array).is_empty():
+		# 판 중과 같은 주인공 그림 (메인 화면과 같은 무대)
+		var hs := HeroStage.new()
+		hs.at = r["hero_atlas"]
+		hs.frames = r["hero_frames"]
+		hs.ms = r.get("hero_ms", [200.0])
+		hs.tint = Color.WHITE if not r["locked"] else Color(0.15, 0.15, 0.2)
+		hs.art = r.get("hero_art")
+		hs.custom_minimum_size = Vector2(110, 104)
+		hs.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if hs.art != null else CanvasItem.TEXTURE_FILTER_NEAREST
+		hs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(hs)
+	else:
+		var ic := TextureRect.new()
+		ic.texture = _atlas_tex(r["icon"])
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.custom_minimum_size = Vector2(72, 72)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.modulate = r["color"] if not r["locked"] else Color(0.3, 0.3, 0.35)
+		head.add_child(ic)
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hv)
@@ -3823,6 +4136,14 @@ class MenuBg extends Control:
 			var off := Vector2(-free.x * (0.5 + 0.45 * sin(t * 0.05)), -free.y * (0.5 + 0.45 * cos(t * 0.037)))
 			draw_texture_rect(tex, Rect2(off, ds), false)
 		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.04, 0.02, 0.06, dim))
+		# 메인 화면: 배경 그림 아래쪽의 영웅 그림(판 중 모습과 다르다)을 어둠으로 덮는다. 가운데 무대의 주인공만 보이게
+		if main:
+			var y0 := sz.y * 0.56
+			var y1 := sz.y * 0.74
+			for k in 16:
+				var a := (k + 1) / 16.0
+				draw_rect(Rect2(0.0, y0 + (y1 - y0) * k / 16.0, sz.x, (y1 - y0) / 16.0 + 1.0), Color(0.03, 0.015, 0.04, 0.96 * a))
+			draw_rect(Rect2(0.0, y1, sz.x, sz.y - y1), Color(0.03, 0.015, 0.04, 0.96))
 		# 횃불 빛: 양옆 아래에서 깜박이는 주황 빛
 		var fl1 := 0.75 + 0.15 * sin(t * 7.3) + 0.1 * sin(t * 13.1 + 1.0)
 		var fl2 := 0.75 + 0.15 * sin(t * 6.1 + 2.0) + 0.1 * sin(t * 11.7)

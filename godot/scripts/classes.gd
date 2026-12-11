@@ -17,7 +17,7 @@ const ELEM_COL := [Color.WHITE, Color(1.0, 0.55, 0.25), Color(0.45, 0.8, 1.0), C
 const GOLD := Color(1.0, 0.86, 0.35)
 const SOUL := Color(0.55, 1.0, 0.55)
 const CORPSE_CAP := 80
-const MINION_CAP := 40
+const MINION_CAP := 30  # 2026-12-11 특수기 시체 대군으로 늘 꽉 차서 40 → 30 (성능)
 const STATUS_MAX := 60  # 원소 표식 최대 개수
 const REACT_PER_SEC := 5.0  # 원소 반응은 초당 이만큼만 터진다
 const REACT_MAX := 4.0
@@ -51,6 +51,16 @@ var minions: Array = []  # {pos, vel, cd, life, lord, face}
 var legion_t := 0.0
 var legion_spawn := 0.0
 var cds := {}
+## 시체 일으키기 쿨타임 표시용(HUD): 전체 시간
+var raise_max := 1.0
+## 되살린 해골 등급(2026-12-11 사용자 요청: 레벨에 따라 진화). 시체 일으키기 Lv3 전사, Lv5 기사, Lv8(진화) 군주
+const SKEL_TIER_NAME := ["해골 병사", "해골 전사", "해골 기사", "해골 군주"]
+const SKEL_TIER_DMG := [1.0, 1.4, 1.9, 2.2]
+const SKEL_TIER_LIFE := [0.0, 3.0, 6.0, 8.0]
+const SKEL_TIER_SCALE := [1.0, 1.1, 1.2, 1.0]
+const SKEL_TIER_TINT := [Color(1, 1, 1), Color(1.0, 0.93, 0.72), Color(0.72, 1.0, 0.78), Color(1, 1, 1)]
+var skel_tier_seen := 0
+var _mpos := PackedVector2Array()
 var focus_shots: Array = []  # 집중 사격 화살 그림 {pos, dir, life}
 var fx_t := {}  # 자주 터지는 작은 이펙트의 재생 간격
 var qlist := PackedInt32Array()
@@ -78,16 +88,21 @@ func reset(char_id: String) -> void:
 	cds.clear()
 	for a in [orbs, hammers, sancts, spears, minions]:
 		a.clear()
+	elem_charge = 0.0
+	volley = 0.0
+	fury_t = 0.0
+	skel_tier_seen = 0
+	special_cd = 0.0
 
 
 # ---------- main.gd가 부르는 연결 지점 ----------
 ## 능력치 배율 (main._simulate가 매 프레임 기본값에 곱한다)
 func might_mult() -> float:
-	return 1.0 + 0.5 * rage / 100.0 if id == "warrior" else 1.0
+	return 1.0 + 0.5 * maxf(rage, 100.0 if fury_t > 0.0 else 0.0) / 100.0 if id == "warrior" else 1.0
 
 
 func cdr_mult() -> float:
-	return 1.0 - 0.3 * rage / 100.0 if id == "warrior" else 1.0
+	return 1.0 - 0.3 * maxf(rage, 100.0 if fury_t > 0.0 else 0.0) / 100.0 if id == "warrior" else 1.0
 
 
 func speed_mult() -> float:
@@ -97,6 +112,21 @@ func speed_mult() -> float:
 		"elf":
 			return 1.0 + 0.25 * clampf(move_t / 2.0, 0.0, 1.0)
 	return 1.0
+
+
+## 시체 일으키기 쿨타임 [남은 비율 0~1(0 = 준비), 내 해골 수, 최대]. 네크로맨서가 아니거나 시체 일으키기가 없으면 빈 배열
+func raise_info() -> Array:
+	if id != "necromancer" or g.weapons.level("skeleton") <= 0:
+		return []
+	var l: int = g.weapons.level("skeleton")
+	var evo: bool = g.weapons.is_evolved("skeleton")
+	var cap := (4 + l / 2) if evo else (3 + l / 2)
+	var mine := 0
+	for mn in minions:
+		if mn["life"] < 100.0 and not mn.get("ult", false):
+			mine += 1
+	var left: float = maxf(0.0, float(cds.get("skeleton", 0.0)))
+	return [clampf(left / maxf(raise_max, 0.1), 0.0, 1.0), mine, cap]
 
 
 ## 게이지 [이름, 0~1, 색, 숫자 표시]. 고유 시스템이 없으면 이름이 ""
@@ -109,13 +139,13 @@ func gauge() -> Array:
 			return [TranslationServer.translate(sys["name"]), rage / 100.0, sys["color"], "%d" % int(rage)]
 		"mage":
 			var e := (orb_i % 3) + 1
-			return ["다음: " + ["", "불", "얼음", "번개"][e], 1.0, ELEM_COL[e], ""]
+			return [TranslationServer.translate(sys["name"]), elem_charge / 100.0, ELEM_COL[e], TranslationServer.translate("다음: ") + TranslationServer.translate(["", "불", "얼음", "번개"][e])]
 		"elf":
-			return [TranslationServer.translate(sys["name"]), focus / 100.0, sys["color"], "준비!" if focus >= 100.0 else "%d%%" % int(focus)]
+			return [TranslationServer.translate(sys["name"]), volley / 100.0, sys["color"], "%d%%" % int(volley)]
 		"paladin":
-			return [sys["name"], faith / 100.0, sys["color"], TranslationServer.translate("막기 %d회") % int(faith / 30.0)]
+			return [TranslationServer.translate(sys["name"]), faith / 100.0, sys["color"], TranslationServer.translate("막기 %d회") % int(faith / 30.0)]
 		_:
-			return [TranslationServer.translate(sys["name"]), minf(1.0, corpse_pos.size() / 30.0), sys["color"], "%d" % corpse_pos.size()]
+			return [TranslationServer.translate(sys["name"]), minf(1.0, corpse_pos.size() / NEC_SPECIAL), sys["color"], "%d" % corpse_pos.size()]
 
 
 func on_kill(p: Vector2, elite: bool, boss: bool) -> void:
@@ -188,12 +218,9 @@ func _add_rage(v: float) -> void:
 	rage = minf(100.0, rage + v)
 	rage_idle = 0.0
 	if was and rage >= 100.0:
-		g.toast("분노 폭발!", Color(1.0, 0.35, 0.25))
-		g.sfx.play("roar", -3.0)
-		# 분노가 가득 차는 순간: 주변을 밀쳐내는 포효 충격파
-		var r: float = 150.0 * g.area
-		g.skills._aoe(g.ppos, r, 20.0 * g.might, 320.0)
-		g.skills.rings.add(g.ppos, 20.0, r, 0.35, Color(1.0, 0.35, 0.25, 0.9), 6.0)
+		# 분노가 가득 차면 특수기 버튼이 빛난다(cast_special)
+		g.toast(TranslationServer.translate("분노 가득! 특수기 준비"), Color(1.0, 0.35, 0.25))
+		g.sfx.play("roar", -8.0)
 ## 대지 분쇄 위력 배율. 분노를 모두 쓴다.
 func use_rage_for_quake() -> float:
 	if id != "warrior":
@@ -201,6 +228,111 @@ func use_rage_for_quake() -> float:
 	var k := 1.0 + 1.5 * rage / 100.0
 	rage = 0.0
 	return k
+
+
+# ---------- 직업 특수기 (2026-12-11) ----------
+## 체력바 아래 직업 게이지가 가득 차면 특수기 버튼이 빛나고, 누르면 쓴다(main → cast_special).
+## 전사 분노 100, 마법사 원소 반응 충전 100, 엘프 집중 사격 10번, 성전사 신앙 100, 네크로맨서 시체 NEC_SPECIAL구
+const SPECIAL := {"warrior": "분노 폭발", "mage": "원소 폭풍", "elf": "일제 사격", "paladin": "신성 폭발", "necromancer": "시체 대군"}
+const SPECIAL_ICON := {"warrior": "icon_might", "mage": "icon_spirit_fire", "elf": "icon_arrow", "paladin": "icon_heart", "necromancer": "icon_kills"}
+const NEC_SPECIAL := 12.0
+var elem_charge := 0.0
+var volley := 0.0
+## 분노 폭발 뒤 분노 최대 효과가 이어지는 시간
+var fury_t := 0.0
+## 특수기 최소 재사용 대기(시체가 금방 쌓이는 네크로맨서가 연타하지 않게)
+const SPECIAL_CD := 10.0
+var special_cd := 0.0
+
+
+func special_ratio() -> float:
+	match id:
+		"warrior":
+			return rage / 100.0
+		"mage":
+			return elem_charge / 100.0
+		"elf":
+			return volley / 100.0
+		"paladin":
+			return faith / 100.0
+		"necromancer":
+			return minf(minf(1.0, corpse_pos.size() / NEC_SPECIAL), 1.0 - special_cd / SPECIAL_CD)
+	return 0.0
+
+
+func special_ready() -> bool:
+	return SPECIAL.has(id) and special_cd <= 0.0 and special_ratio() >= 1.0
+
+
+func cast_special() -> bool:
+	if not special_ready() or g.state != Main.State.PLAYING:
+		return false
+	special_cd = SPECIAL_CD
+	var pp: Vector2 = g.ppos
+	var a: float = g.area
+	match id:
+		"warrior":
+			# 분노 폭발: 큰 포효 충격파 세 겹 + 8초간 분노 최대 효과
+			rage = 0.0
+			fury_t = 8.0
+			var dmg: float = (60.0 + 6.0 * g.plevel) * g.might
+			g.skills._aoe(pp, 270.0 * a, dmg, 650.0)
+			for k in 3:
+				g.skills.rings.add(pp, 20.0, (180.0 + 90.0 * k) * a, 0.45, Color(1.0, 0.3 + 0.15 * k, 0.2, 0.95), 9.0 - k * 2.0, 0.08 * k)
+			g.fx_play(true, [["fx_rage_burst", 2.2], ["fx_hit_ring", 3.4, Color(1.0, 0.35, 0.25)]], pp - Vector2(0, 14), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
+			g.sfx.play("roar", -1.0)
+		"mage":
+			# 원소 폭풍: 적이 모인 곳 여섯 군데에서 세 가지 반응이 차례로 터진다
+			elem_charge = 0.0
+			var m: Monsters = g.monsters
+			var c := m.query(pp.x, pp.y, 460.0)
+			var spots: Array[Vector2] = []
+			for k in 6:
+				spots.append(m.pos[m.qbuf[randi() % c]] if c > 0 else pp + Vector2.from_angle(TAU * k / 6.0) * 160.0)
+			for k in spots.size():
+				var q: Vector2 = spots[k]
+				var sum := 3 + k % 3
+				g.actives.later.append({"t": g.actives.t + 0.12 * k, "f": func(): _react(q, sum, false)})
+			g.skills.rings.add(pp, 20.0, 300.0 * a, 0.5, Color(0.8, 0.6, 1.0), 8.0)
+			g.sfx.play("magic", -1.0)
+		"elf":
+			# 일제 사격: 사방 16줄 집중 사격
+			volley = 0.0
+			var dmg: float = (45.0 + 5.0 * g.plevel) * g.might * 1.2
+			for k in 16:
+				_focus_line(Vector2.from_angle(TAU * k / 16.0 + t), dmg)
+			g.skills.rings.add(pp, 20.0, 240.0 * a, 0.4, Color(0.75, 0.95, 1.0), 7.0)
+			g.sfx.play("snipe", -1.0)
+		"paladin":
+			# 신성 폭발: 체력 30% 회복, 2초 무적, 주변에 신성 피해
+			faith = 0.0
+			g.php = minf(g.max_hp, g.php + g.max_hp * 0.3)
+			g.iframes = maxf(g.iframes, 2.0)
+			g.skills._aoe(pp, 250.0 * a, (55.0 + 5.5 * g.plevel) * g.might, 500.0)
+			for k in 2:
+				g.skills.rings.add(pp, 20.0, (220.0 + 60.0 * k) * a, 0.5, GOLD, 8.0, 0.1 * k)
+			g.fx_play(true, [["fx_faith_block", 2.0], ["fx_guard", 3.0, GOLD]], pp - Vector2(0, 10), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
+			g.sfx.play("holy", -1.0)
+		"necromancer":
+			# 시체 대군: 둘레 시체를 한꺼번에 해골로 일으킨다(최대 12, 해골 군주 셋)
+			var n := 0
+			while n < 12:
+				var k := _take_corpse_near(pp, 640.0)
+				if k < 0:
+					break
+				var cp := _remove_corpse(k)
+				g.skills.rings.add_line(pp - Vector2(0, 14), cp - Vector2(0, 8), 0.4, SOUL, 3.0)
+				_raise(cp, n < 3, 16.0)
+				n += 1
+			g.skills.rings.add(pp, 20.0, 320.0 * a, 0.5, SOUL, 8.0)
+			g.sfx.play("dark", -1.0)
+	g.toast(TranslationServer.translate(SPECIAL[id]) + "!", Color(1.0, 0.86, 0.3))
+	g.fx.skill_shake(0.8)
+	g.vibrate(220, 1.0)
+	g.hero_play("levelup" if g.hatlas.has_anim(g.hero_base + "_levelup") else "atk")
+	if g.log_on:
+		print("  SPECIAL %s t=%ds" % [id, int(g.time)])
+	return true
 
 
 # ---------- 마법사 원소 ----------
@@ -225,7 +357,9 @@ func elem_hit(i: int, e: int) -> void:
 
 
 ## a+b 합으로 반응을 고른다: 불(1)+얼음(2)=3 증기, 불(1)+번개(3)=4 과부하, 얼음(2)+번개(3)=5 초전도
-func _react(p: Vector2, sum: int) -> void:
+func _react(p: Vector2, sum: int, charge: bool = true) -> void:
+	if charge:
+		elem_charge = minf(100.0, elem_charge + 4.0)
 	var dmg: float = (25.0 + 3.0 * minf(g.plevel, 50.0)) * g.might
 	var a: float = g.area
 	match sum:
@@ -304,8 +438,14 @@ func _update_focus(dt: float) -> void:
 	if tgt < 0:
 		return
 	focus = 0.0
-	var dir := (m.pos[tgt] - pp).normalized()
-	var dmg: float = (45.0 + 5.0 * g.plevel) * g.might
+	volley = minf(100.0, volley + 10.0)
+	_focus_line((m.pos[tgt] - pp).normalized(), (45.0 + 5.0 * g.plevel) * g.might)
+
+
+## 집중 사격 한 줄: 주인공에서 dir로 720 길이를 꿰뚫는다
+func _focus_line(dir: Vector2, dmg: float) -> void:
+	var m: Monsters = g.monsters
+	var pp: Vector2 = g.ppos
 	var seen := {}
 	var a := pp - Vector2(0, 14)
 	var b := a + dir * 720.0
@@ -518,30 +658,54 @@ func _update_spears(dt: float) -> void:
 	spears.resize(w)
 
 
+static func skel_tier(l: int) -> int:
+	return 3 if l >= 8 else (2 if l >= 5 else (1 if l >= 3 else 0))
+
+
 func _raise(p: Vector2, lord: bool, life: float) -> void:
 	if minions.size() >= MINION_CAP:
 		return
-	minions.append({"pos": p, "vel": Vector2.ZERO, "cd": 0.3, "life": life, "lord": lord, "face": 1.0, "age": 0.0, "ph": randf() * 4.0, "wind": 0.0})
+	var tier := 3 if lord else mini(2, skel_tier(g.weapons.level("skeleton")))
+	minions.append({"pos": p, "vel": Vector2.ZERO, "cd": 0.3, "life": life + SKEL_TIER_LIFE[tier], "lord": lord, "tier": tier,
+		"face": 1.0, "age": 0.0, "ph": randf() * 4.0, "wind": 0.0})
 	g.fx_play(false, [["ally_skeleton_rise"], ["fx_spawn", 0.8, SOUL]], p, 60.0)
 
 
+## 네크로맨서 기본 공격: 시체 일으키기 (2026-12-11). 쿨타임마다 가까운 시체를 1 + 레벨/2 구 일으킨다.
+## 시체가 없으면 주인 둘레 땅에서 짧게 사는 해골을 하나 불러낸다(판 시작에도 싸울 수 있게)
 func _summon(l: int, evo: bool) -> void:
-	var cap := (3 + l / 2) if evo else (2 + l / 2)
+	var cap := (4 + l / 2) if evo else (3 + l / 2)
 	var mine := 0
 	for mn in minions:
 		if mn["life"] < 100.0 and not mn.get("ult", false):
 			mine += 1
-	if mine >= cap:
+	var tr_ := skel_tier(l)
+	if tr_ > skel_tier_seen:
+		skel_tier_seen = tr_
+		g.toast(TranslationServer.translate("해골 진화: %s") % TranslationServer.translate(SKEL_TIER_NAME[tr_]), Color(0.6, 1.0, 0.6))
+		g.skills.rings.add(g.ppos, 20.0, 260.0, 0.6, SOUL, 6.0)
+	var n := mini(1 + l / 2, cap - mine)
+	if n <= 0:
+		cds["skeleton"] = 0.3
 		return
-	var k := _take_corpse_near(g.ppos, 420.0)
-	if k < 0:
-		cds["skeleton"] = 0.4
-		return
-	var cp := _remove_corpse(k)
-	g.fx_play(true, [["fx_soul_wisp"]], cp - Vector2(0, 10), 80.0)
-	# 주인이 영혼을 불어넣는다: 네크로맨서 손에서 시체로 초록 빛줄기
-	g.skills.rings.add_line(g.ppos - Vector2(0, 14), cp - Vector2(0, 8), 0.35, SOUL, 3.0)
-	_raise(cp, evo, 18.0)
+	var raised := 0
+	for j in n:
+		var k := _take_corpse_near(g.ppos, 420.0)
+		if k < 0:
+			break
+		var cp := _remove_corpse(k)
+		g.fx_play(true, [["fx_soul_wisp"]], cp - Vector2(0, 10), 80.0)
+		# 주인이 영혼을 불어넣는다: 네크로맨서 손에서 시체로 초록 빛줄기
+		g.skills.rings.add_line(g.ppos - Vector2(0, 14), cp - Vector2(0, 8), 0.35, SOUL, 3.0)
+		g.skills.rings.add(cp, 6.0, 46.0, 0.35, SOUL, 4.0)
+		_raise(cp, evo, 18.0)
+		raised += 1
+	if raised == 0:
+		var q: Vector2 = g.ppos + Vector2.from_angle(randf() * TAU) * randf_range(50.0, 90.0)
+		g.skills.rings.add_line(g.ppos - Vector2(0, 14), q - Vector2(0, 8), 0.35, SOUL, 3.0)
+		g.skills.rings.add(q, 6.0, 46.0, 0.35, SOUL, 4.0)
+		_raise(q, evo, 10.0)
+	g.sfx.play("dark", -8.0, 200)
 
 
 func _explode_corpses(l: int) -> void:
@@ -586,6 +750,10 @@ func _update_minions(dt: float, l: int) -> void:
 	var boss_i: int = g.boss.find() if g.boss.active else -1
 	var w := 0
 	var nn := minions.size()
+	# 서로 밀어내기용 위치(사전 조회를 n×n번 하지 않게 한 번 모은다)
+	_mpos.resize(nn)
+	for k in nn:
+		_mpos[k] = minions[k]["pos"]
 	for mn in minions:
 		mn["life"] -= dt
 		var lord: bool = mn["lord"]
@@ -630,12 +798,16 @@ func _update_minions(dt: float, l: int) -> void:
 				if tgt >= 0 and (m.pos[tgt] - p).length() < reach + 14.0:
 					var goal_: Vector2 = m.pos[tgt]
 					var d := (goal_ - p).normalized()
-					var dmg: float = (10.0 + 5.0 * l) * g.might * (2.2 if lord else 1.0) * (2.5 if golem else 1.0)
+					var tier: int = int(mn.get("tier", 3 if lord else 0))
+					var dmg: float = (10.0 + 5.0 * l) * g.might * SKEL_TIER_DMG[tier] * (2.5 if golem else 1.0)
 					if golem:
 						g.skills._aoe(goal_, 75.0 * g.area, dmg, 380.0)
 						g.skills.rings.add(goal_, 10.0, 75.0 * g.area, 0.25, SOUL, 5.0)
 					elif lord:
 						g.skills._aoe(goal_, 40.0, dmg, 260.0)
+					elif tier >= 2:
+						# 해골 기사: 내려치면 둘레도 맞는다
+						g.skills._aoe(goal_, 30.0, dmg, 220.0)
 					else:
 						g.hit(tgt, dmg, d.x, d.y, 180.0)
 					mn["vel"] = d * 40.0
@@ -668,12 +840,12 @@ func _update_minions(dt: float, l: int) -> void:
 		var v: Vector2 = dv.normalized() * minf(top * gait, dv.length() * 6.0) if dv.length() > 0.5 else Vector2.ZERO
 		# 서로 밀어낸다 (해골은 많아야 MINION_CAP)
 		var rad := 52.0 if golem else (38.0 if lord else 30.0)
-		for o_mn in minions:
-			if is_same(o_mn, mn):
-				continue
-			var o: Vector2 = (o_mn["pos"] as Vector2) - p
-			var dd := o.length()
-			if dd < rad and dd > 0.01:
+		var rad2 := rad * rad
+		for q in _mpos:
+			var o: Vector2 = q - p
+			var d2 := o.length_squared()
+			if d2 < rad2 and d2 > 0.0001:
+				var dd := sqrt(d2)
 				v -= o / dd * (rad - dd) * 7.0
 		mn["vel"] = (mn["vel"] as Vector2).lerp(v, 1.0 - exp(-8.0 * dt))
 		mn["pos"] = p + mn["vel"] * dt
@@ -756,8 +928,10 @@ func _update_ults(dt: float) -> void:
 # ---------- 매 프레임 ----------
 func update(dt: float) -> void:
 	t += dt
+	special_cd = maxf(0.0, special_cd - dt)
 	react_budget = minf(REACT_MAX, react_budget + REACT_PER_SEC * dt)
 	block_cd -= dt
+	fury_t = maxf(0.0, fury_t - dt)
 	if id == "warrior":
 		rage_idle += dt
 		if rage_idle > 2.5:
@@ -792,7 +966,8 @@ func update(dt: float) -> void:
 				cds[wid] = 0.9 * g.cdr
 				_fire_spears(l)
 			"skeleton":
-				cds[wid] = (2.4 - 0.1 * l) * g.cdr
+				cds[wid] = (2.6 - 0.15 * l) * g.cdr
+				raise_max = cds[wid]
 				_summon(l, evo)
 			"corpse":
 				cds[wid] = (3.0 - 0.12 * l) * g.cdr
@@ -871,11 +1046,25 @@ func draw(sk) -> void:
 		if float(mn.get("age", 9.0)) < SKEL_RISE_T * 0.8:
 			continue
 		var p0: Vector2 = mn["pos"]
-		var s0 := 1.8 if mn.get("golem", false) else (1.25 if mn["lord"] else 1.0)
+		var tier0: int = int(mn.get("tier", 3 if mn["lord"] else 0))
+		var s0: float = 1.8 if mn.get("golem", false) else (1.25 if mn["lord"] else SKEL_TIER_SCALE[tier0])
 		var a0 := 1.0 if mn["life"] > 1.0 else float(mn["life"])
 		# 발밑 영혼 고리(납작한 타원, 천천히 숨쉬듯)
 		var br := 1.0 + 0.08 * sin(t * 4.0 + float(mn["ph"]))
-		rr.ellipse(p0 + Vector2(0, 22.0 * s0), 14.0 * s0 * br, 5.0 * s0 * br, Color(SOUL, 0.75 * a0), 2.0)
+		rr.ellipse(p0 + Vector2(0, 22.0 * s0), 15.0 * s0 * br, 5.5 * s0 * br, Color(SOUL, 0.95 * a0), 3.0)
+		rr.ellipse(p0 + Vector2(0, 22.0 * s0), 9.0 * s0 * br, 3.2 * s0 * br, Color(0.85, 1.0, 0.85, 0.6 * a0), 2.0)
+		# 내 소환수 표시(2026-12-11): 머리 위 초록 영혼 표식(아래를 가리키는 작은 삼각형, 둥실 떠 있다)
+		var hy := p0.y - 30.0 * s0 - 3.0 * sin(t * 3.0 + float(mn["ph"]))
+		var hx := p0.x
+		var mc := Color(0.55, 1.0, 0.55, 0.95 * a0)
+		# 등급만큼 표식이 겹쳐 쌓인다(병사 1, 전사 2, 기사 3, 군주 금색 3)
+		if tier0 == 3:
+			mc = Color(1.0, 0.85, 0.35, 0.95 * a0)
+		for kk in mini(tier0, 2) + 1:
+			var yy := hy - 6.0 * kk
+			rr.seg(Vector2(hx - 5.0, yy - 4.0), Vector2(hx + 5.0, yy - 4.0), mc, 2.5)
+			rr.seg(Vector2(hx - 5.0, yy - 4.0), Vector2(hx, yy + 3.0), mc, 2.5)
+			rr.seg(Vector2(hx + 5.0, yy - 4.0), Vector2(hx, yy + 3.0), mc, 2.5)
 		# 영혼 실: 주인 가까운 해골만(최대 14), 가는 물결선 + 흐르는 빛
 		var d0 := p0 - pp
 		if tethers < 14 and d0.length() < 360.0 and d0.length() > 24.0:
@@ -902,7 +1091,9 @@ func draw(sk) -> void:
 		var p: Vector2 = mn["pos"]
 		var a := 1.0 if mn["life"] > 1.0 else float(mn["life"])
 		# 뼈 골렘(직업 기술)은 해골 군주 그림을 크게 그린다
-		var s := 1.8 if mn.get("golem", false) else 1.0
+		var tier: int = int(mn.get("tier", 3 if lord else 0))
+		var s: float = 1.8 if mn.get("golem", false) else SKEL_TIER_SCALE[tier]
+		var tc: Color = SKEL_TIER_TINT[tier]
 		var fc: float = mn["face"]
 		var ph: float = mn["ph"]
 		var spd: float = (mn["vel"] as Vector2).length()
@@ -915,25 +1106,25 @@ func draw(sk) -> void:
 			# 일어나자마자 주인 쪽으로 고개 숙여 인사
 			var bk := sin(bow_t / SKEL_BOW_T * PI)
 			var fm := 1.0 if pp.x > p.x else -1.0
-			sk._air(sp, p.x, y + 2.0 * bk, fm * s, s * (1.0 - 0.12 * bk), fm * 0.45 * bk, 0, a)
+			sk._air(sp, p.x, y + 2.0 * bk, fm * s, s * (1.0 - 0.12 * bk), fm * 0.45 * bk, 0, a, tc)
 			continue
 		if float(mn.get("wind", 0.0)) > 0.0:
 			# 팔을 뒤로 젖힌다: 뒤로 기울고 몸을 편다
-			sk._air(sp, p.x, y - 1.0, fc * s, s * 1.04, -fc * 0.18, 0, a)
+			sk._air(sp, p.x, y - 1.0, fc * s, s * 1.04, -fc * 0.18, 0, a, tc)
 		elif at > 0.0 and sa.ok():
-			sk._air(sa, p.x, y, fc * s, s, fc * 0.08, sk.atk_frame(sa, at), a)
+			sk._air(sa, p.x, y, fc * s, s, fc * 0.08, sk.atk_frame(sa, at), a, tc)
 		elif spd < 14.0:
 			# 서 있을 때: 해골이 덜그럭거리며 천천히 흔들린다
 			if si.ok():
-				sk._air(si, p.x, y, fc * s, s, 0.0, si.fi(t + p.x * 0.01, 5.0), a)
+				sk._air(si, p.x, y, fc * s, s, 0.0, si.fi(t + p.x * 0.01, 5.0), a, tc)
 			else:
-				sk._air(sp, p.x, y, fc * s, s, sin(t * 2.2 + p.x * 0.05) * 0.04, 0, a)
+				sk._air(sp, p.x, y, fc * s, s, sin(t * 2.2 + p.x * 0.05) * 0.04, 0, a, tc)
 		else:
 			# 비틀걸음: 이동 거리에 맞춘 다리 + 걸음마다 좌우로 기우뚱, 살짝 튐
 			var f := int(ph) % sp.uvs.size()
 			var sway := sin(ph * PI * 0.5) * (0.09 if not lord else 0.06)
 			var bob := absf(sin(ph * PI * 0.5)) * 2.0
-			sk._air(sp, p.x, y - bob, fc * s, s, sway, f, a)
+			sk._air(sp, p.x, y - bob, fc * s, s, sway, f, a, tc)
 	var fa: Skills.Spr = sk.spr["focus_arrow"]
 	if fa.ok():
 		for s in focus_shots:
