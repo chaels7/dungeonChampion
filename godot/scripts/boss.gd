@@ -270,7 +270,7 @@ func _update_special(i: int, bp: Vector2, dt: float) -> void:
 				e["t"] -= dt
 				var ep: Vector2 = e["p"]
 				if (pp - ep).length() < 34.0:
-					g.fx_play(true, [["fx_death_bug", 1.0], ["fx_hit_ring", 0.8, Boss.POISON]], ep, 40.0)
+					g.fx_play(true, [["fx_death_bug", 0.35], ["fx_hit_ring", 0.8, Boss.POISON]], ep, 40.0)
 					g.sfx.play("hit", -4.0)
 					continue
 				if e["t"] <= 0.0:

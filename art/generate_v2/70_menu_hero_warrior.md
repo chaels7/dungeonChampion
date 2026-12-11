@@ -1,6 +1,6 @@
 # 70. menu_hero_warrior
 
-- 상태: 생성 전
+- 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/62_menu_heroes.md`](../../docs/atlas/62_menu_heroes.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/메인 영웅 전사.png`
 - 첨부할 기준 이미지: `img/픽셀 기사 애니메이션 스프라이트 시트.png`

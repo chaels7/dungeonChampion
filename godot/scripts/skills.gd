@@ -97,7 +97,8 @@ class RingNode:
 			draw_arc(r["p"], rad, 0.0, TAU, 64, Color(c.r, c.g, c.b, c.a * (1.0 - k)), w)
 
 
-## 기술 조준 가이드 그림(docs/atlas/63). 그림이 있으면 더하기 섞기로 띠·화살촉·사거리·발밑을 그린다.
+## 기술 조준 가이드 그림(docs/atlas/63). 그림이 있으면 더하기 섞기로 그리고 코드가 움직인다:
+## 띠 위로 화살표 무늬가 흐르고(aim_flow), 화살촉이 고동치고, 사거리 원과 발밑 고리 둘이 서로 반대로 돌고, 끝 불꽃 8칸 시트가 돈다.
 ## 그림이 없으면 ok()가 false라 main._draw_aim이 선으로 그린다.
 class AimNode:
 	extends Node2D
@@ -109,57 +110,99 @@ class AimNode:
 	var ln := 0.0
 	var w := 0.0
 	var col := Color.WHITE
+	var t := 0.0  # 누르기 시작한 뒤 시간(나타나는 연출, 회전, 흐름)
 
 	func _ready() -> void:
 		var m := CanvasItemMaterial.new()
 		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = m
+		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # 흐름 무늬를 가로로 이어 붙인다
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		set_process(false)
 
 	static func ok() -> bool:
 		if not loaded:
 			loaded = true
-			for k in ["band", "head", "range", "origin"]:
+			for k in ["band", "flow", "head", "range", "origin", "runes", "spark"]:
 				var p := "res://assets/ui/aim_%s.png" % k
 				if ResourceLoader.exists(p):
 					tex[k] = load(p)
 		return tex.has("band")
 
 	func show_aim(p: Vector2, d: Vector2, length: float, half_w: float, c: Color) -> void:
+		if not on:
+			t = 0.0
 		on = true
 		a = p
 		dir = d
 		ln = length
 		w = half_w
 		col = c
-		queue_redraw()
+		set_process(true)
 
 	func hide_aim() -> void:
 		if on:
 			on = false
+			set_process(false)
 			queue_redraw()
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+
+	func _ring(k: String, r: float, rot: float, c: Color) -> void:
+		if not tex.has(k):
+			return
+		var tx: Texture2D = tex[k]
+		draw_set_transform(a, rot, Vector2.ONE)
+		draw_texture_rect(tx, Rect2(-Vector2(r, r), Vector2(r, r) * 2.0), false, c)
 
 	func _draw() -> void:
 		if not on or not ok():
 			return
-		var c := Color(col.r, col.g, col.b, 0.95)
-		if tex.has("range"):
-			var rt: Texture2D = tex["range"]
-			draw_texture_rect(rt, Rect2(a - Vector2(ln, ln), Vector2(ln, ln) * 2.0), false, Color(c, 0.45))
-		if tex.has("origin"):
-			var ot: Texture2D = tex["origin"]
-			var orr := maxf(w * 1.3, 34.0)
-			draw_texture_rect(ot, Rect2(a - Vector2(orr, orr), Vector2(orr, orr) * 2.0), false, c)
+		# 처음 누를 때: 0.18초 동안 밝아지고 발밑 고리가 1.6배에서 줄어든다
+		var intro := clampf(t / 0.18, 0.0, 1.0)
+		var e := 1.0 - pow(1.0 - intro, 3.0)
+		var c := Color(col.r, col.g, col.b, 0.95 * e)
+		# 사거리 원: 천천히 돈다
+		_ring("range", ln, t * TAU / 10.0, Color(c, 0.4 * e))
+		# 발밑: 안쪽 고리 시계 방향, 룬 고리 반대 방향
+		var orr := maxf(w * 1.3, 34.0) * lerpf(1.6, 1.0, e)
+		_ring("origin", orr, t * 1.6, c)
+		_ring("runes", orr * 1.25, -t * 0.9, Color(c, 0.8 * e))
 		draw_set_transform(a, dir.angle(), Vector2.ONE)
 		var hl := 0.0
 		if tex.has("head"):
 			hl = minf(w * 2.0, ln * 0.35)
+		# 띠는 앞으로 뻗어 나가며 나타난다
+		var body := (ln - hl) * e
 		var bt: Texture2D = tex["band"]
-		draw_texture_rect(bt, Rect2(Vector2(0, -w * 1.25), Vector2(ln - hl, w * 2.5)), false, c)
+		draw_texture_rect(bt, Rect2(Vector2(0, -w * 1.1), Vector2(body, w * 2.2)), false, Color(c, 0.7 * e))
+		# 흐름 무늬: 이어 붙인 타일이 기술 방향으로 흐른다(초당 무늬 한 칸 반)
+		if tex.has("flow") and body > 1.0:
+			var ft: Texture2D = tex["flow"]
+			var fs := ft.get_size()
+			var fh := w * 1.6
+			var px_per_unit := fs.y / fh  # 화면 1픽셀이 무늬 그림 몇 픽셀인지
+			var off := fmod(t * 1.5 * fs.x / 3.0, fs.x)  # 무늬 하나 = 그림 폭의 1/3
+			var src := Rect2(Vector2(-off, 0), Vector2(body * px_per_unit, fs.y))
+			draw_texture_rect_region(ft, Rect2(Vector2(0, -fh * 0.5), Vector2(body, fh)), src, Color(c, 0.85 * e))
+		# 화살촉: 크기·밝기 고동
 		if hl > 0.0:
+			var pulse := 0.5 + 0.5 * sin(t * TAU * 2.5)
+			var hs := 1.0 + 0.06 * pulse
 			var ht: Texture2D = tex["head"]
-			draw_texture_rect(ht, Rect2(Vector2(ln - hl, -w * 1.25), Vector2(hl, w * 2.5)), false, c)
+			var hx := body
+			draw_texture_rect(ht, Rect2(Vector2(hx, -w * 1.25 * hs), Vector2(hl * hs, w * 2.5 * hs)), false, Color(c, (0.75 + 0.25 * pulse) * e))
+		# 끝 불꽃: 8칸 시트를 초당 12프레임으로 반복
+		if tex.has("spark"):
+			var st: Texture2D = tex["spark"]
+			var cell := st.get_size().y
+			var nf := maxi(1, int(st.get_size().x / cell))
+			var f := int(t * 12.0) % nf
+			var sr := maxf(w * 1.2, 30.0)
+			draw_texture_rect_region(st, Rect2(Vector2(body + hl * 0.8 - sr, -sr), Vector2(sr, sr) * 2.0), Rect2(f * cell, 0, cell, cell), c)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 
 var g
 var rings := RingNode.new()
@@ -251,7 +294,7 @@ const SPRITES := {
 	"loot_crystal": [["item_ult_crystal", 1.0], ["pick_xp_l", 1.8, Color(1.0, 0.72, 0.3)]],
 	"loot_heal": [["item_heal_potion", 1.0], ["pick_heart", 0.85, Color(1.0, 0.45, 0.45)]],
 	"loot_coin": [["pick_gold", 0.8], ["pick_xp_l", 1.0, Color(1.0, 0.8, 0.25)]],
-	"loot_pouch": [["item_gold_pouch", 1.0], ["icon_gold", 0.6]],
+	"loot_pouch": [["item_gold_pouch", 0.45], ["icon_gold", 0.6]],
 	# 공격 동작, 상태 표시 (정식 그림이 없으면 기존 표시를 쓴다)
 	"wolf_bite": [["ally_wolf_bite", 1.0]],
 	"skel_atk": [["ally_skeleton_atk", 1.0]],
@@ -262,6 +305,9 @@ const SPRITES := {
 	"wolf_leap": [["ally_wolf_leap", 1.0]],
 	"wolf_howl": [["ally_wolf_howl", 1.0]],
 	"skel_idle": [["ally_skeleton_idle", 1.0]],
+	# 해골 등급 그림(docs/atlas/64 시트 6). 없으면 기본 해골에 색·크기만 바꿔 쓴다(classes.SKEL_TIER_*)
+	"skel_t1": [["ally_skeleton_t1_walk", 1.0]], "skel_t1_atk": [["ally_skeleton_t1_atk", 1.0]], "skel_t1_idle": [["ally_skeleton_t1_idle", 1.0]],
+	"skel_t2": [["ally_skeleton_t2_walk", 1.0]], "skel_t2_atk": [["ally_skeleton_t2_atk", 1.0]], "skel_t2_idle": [["ally_skeleton_t2_idle", 1.0]],
 	"skel_lord_idle": [["ally_skeleton_lord_idle", 1.0]],
 	"holy_aura": [["fx_holy_aura", 1.0]],
 	"rage_aura": [["fx_rage_aura", 1.0]],

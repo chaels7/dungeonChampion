@@ -162,7 +162,7 @@ func _t_sword() -> void:
 	var dir := _aim()
 	_line(pp, dir, 280.0 * g.area, 30.0, _dmg(22.0, 2.4), 140.0)
 	g.skills.rings.add_line(pp, pp + dir * 280.0 * g.area, 0.22, Color(0.85, 0.95, 1.0), 10.0)
-	g.fx_play(true, [["fx_slash_wave", 1.3], ["fx_slash", 1.4, Color(0.8, 0.95, 1.0)]], pp + dir * 60.0, 40.0, dir.angle())
+	g.fx_play(true, [["fx_slash_wave", 0.75], ["fx_slash", 1.4, Color(0.8, 0.95, 1.0)]], pp + dir * 60.0, 40.0, dir.angle())
 	g.sfx.skill("wt_sword", "swing", -4.0)
 
 
@@ -176,7 +176,7 @@ func _t_axe() -> void:
 	g.hit(i, _dmg(40.0, 4.0) * (2.0 if big else 1.0), 0.0, 1.0, 120.0)
 	g.skills._aoe(p, 60.0 * g.area, _dmg(16.0, 1.6), 160.0)
 	g.skills.rings.add(p, 10.0, 70.0 * g.area, 0.25, Color(1.0, 0.5, 0.3), 7.0)
-	g.fx_play(true, [["fx_axe_hit", 1.4], ["fx_hit_ring", 2.0, Color(1.0, 0.5, 0.3)]], p, 40.0)
+	g.fx_play(true, [["fx_axe_hit", 0.6], ["fx_hit_ring", 2.0, Color(1.0, 0.5, 0.3)]], p, 40.0)
 	if g.char_id == "warrior":
 		g.cls._add_rage(8.0)
 	g.sfx.skill("wt_axe", "heavy", -3.0)
@@ -374,7 +374,7 @@ func _t_scythe() -> void:
 	var k := _kills(list)
 	if k > 0 and g.actives.res_kind == "soul":
 		g.actives.gain(3.0 * k)
-	g.fx_play(true, [["fx_slash_wave", 1.5, Color(0.6, 1.0, 0.7)], ["fx_slash", 1.8, Color(0.6, 1.0, 0.7)]], pp + dir * 50.0, 40.0, dir.angle())
+	g.fx_play(true, [["fx_slash_wave", 0.85, Color(0.6, 1.0, 0.7)], ["fx_slash", 1.8, Color(0.6, 1.0, 0.7)]], pp + dir * 50.0, 40.0, dir.angle())
 	g.sfx.skill("wt_scythe", "swing", -4.0)
 
 
@@ -452,7 +452,7 @@ func _t_halberd() -> void:
 		var big: bool = g.monsters.elite[i] == 1 or Data.is_boss(g.monsters.type[i])
 		g.hit(i, _dmg(22.0, 2.2) * (1.5 if big else 1.0), d.x, d.y, 380.0)
 	g.skills.rings.add(pp, 20.0, r, 0.3, Color(1.0, 0.8, 0.55), 10.0)
-	g.fx_play(true, [["fx_slash_wave", 1.8, Color(1.0, 0.8, 0.55)]], pp, 40.0, randf() * TAU)
+	g.fx_play(true, [["fx_slash_wave", 1.0, Color(1.0, 0.8, 0.55)]], pp, 40.0, randf() * TAU)
 	g.sfx.skill("wt_halberd", "heavy", -3.0)
 
 

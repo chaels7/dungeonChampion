@@ -5,7 +5,7 @@
 
 - 이 폴더는 `python3 tools/make_gen_tasks.py`가 정의서(`docs/atlas/`)에서 만듭니다. 직접 고치지 말고 정의서를 고친 뒤 다시 실행합니다.
 - **완료 표시**는 저장할 파일이 실제로 있는지로 정합니다. 파일을 넣고 다시 실행하면 갱신됩니다.
-- 진행: **55 / 78**
+- 진행: **73 / 87**
 
 ## 공통 작업 방법
 1. 작업 파일의 "첨부할 기준 이미지"를 함께 올리고 프롬프트를 붙여 넣습니다. 기준 이미지가 있어야 기존 그림과 크기, 외곽선, 색감이 맞습니다.
@@ -87,15 +87,24 @@
 | 67 | [witem3_elf](67_witem3_elf.md) | `img/무기 아이템3 엘프.png` | ⬜ | 엘프 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
 | 68 | [witem3_paladin](68_witem3_paladin.md) | `img/무기 아이템3 성전사.png` | ⬜ | 성전사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
 | 69 | [witem3_necromancer](69_witem3_necromancer.md) | `img/무기 아이템3 네크로맨서.png` | ⬜ | 네크로맨서 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
-| 70 | [menu_hero_warrior](70_menu_hero_warrior.md) | `img/메인 영웅 전사.png` | ⬜ | 전사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_warrior.png). 참고 시트를 꼭 붙인다 |
-| 71 | [menu_hero_mage](71_menu_hero_mage.md) | `img/메인 영웅 마법사.png` | ⬜ | 마법사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_mage.png). 참고 시트를 꼭 붙인다 |
-| 72 | [menu_hero_elf](72_menu_hero_elf.md) | `img/메인 영웅 엘프.png` | ⬜ | 엘프 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_elf.png). 참고 시트를 꼭 붙인다 |
-| 73 | [menu_hero_paladin](73_menu_hero_paladin.md) | `img/메인 영웅 성전사.png` | ⬜ | 성전사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_paladin.png). 참고 시트를 꼭 붙인다 |
-| 74 | [menu_hero_necromancer](74_menu_hero_necromancer.md) | `img/메인 영웅 네크로맨서.png` | ⬜ | 네크로맨서 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_necromancer.png). 참고 시트를 꼭 붙인다 |
-| 75 | [aim_band](75_aim_band.md) | `img/조준 가이드 띠.png` | ⬜ | 기술 조준 가이드: 방향 띠 몸통, 가로로 늘려 쓴다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_band.png) |
-| 76 | [aim_head](76_aim_head.md) | `img/조준 가이드 화살촉.png` | ⬜ | 기술 조준 가이드: 띠 끝 화살촉 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_head.png) |
-| 77 | [aim_range](77_aim_range.md) | `img/조준 가이드 사거리.png` | ⬜ | 기술 조준 가이드: 최대 사거리 원 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_range.png) |
-| 78 | [aim_origin](78_aim_origin.md) | `img/조준 가이드 발밑.png` | ⬜ | 기술 조준 가이드: 캐릭터 발밑 고리 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_origin.png) |
+| 70 | [menu_hero_warrior](70_menu_hero_warrior.md) | `img/메인 영웅 전사.png` | ✅ | 전사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_warrior.png). 참고 시트를 꼭 붙인다 |
+| 71 | [menu_hero_mage](71_menu_hero_mage.md) | `img/메인 영웅 마법사.png` | ✅ | 마법사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_mage.png). 참고 시트를 꼭 붙인다 |
+| 72 | [menu_hero_elf](72_menu_hero_elf.md) | `img/메인 영웅 엘프.png` | ✅ | 엘프 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_elf.png). 참고 시트를 꼭 붙인다 |
+| 73 | [menu_hero_paladin](73_menu_hero_paladin.md) | `img/메인 영웅 성전사.png` | ✅ | 성전사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_paladin.png). 참고 시트를 꼭 붙인다 |
+| 74 | [menu_hero_necromancer](74_menu_hero_necromancer.md) | `img/메인 영웅 네크로맨서.png` | ✅ | 네크로맨서 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_necromancer.png). 참고 시트를 꼭 붙인다 |
+| 75 | [aim_band](75_aim_band.md) | `img/조준 가이드 띠.png` | ✅ | 기술 조준 가이드: 띠 테두리(고정), 가로로 늘려 쓴다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_band.png) |
+| 76 | [aim_flow](76_aim_flow.md) | `img/조준 가이드 흐름.png` | ✅ | 기술 조준 가이드: 띠 안을 흐르는 화살표 무늬, 이음매 없는 타일 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_flow.png) |
+| 77 | [aim_head](77_aim_head.md) | `img/조준 가이드 화살촉.png` | ✅ | 기술 조준 가이드: 띠 끝 화살촉, 고동친다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_head.png) |
+| 78 | [aim_range](78_aim_range.md) | `img/조준 가이드 사거리.png` | ✅ | 기술 조준 가이드: 최대 사거리 원, 천천히 돈다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_range.png) |
+| 79 | [aim_origin](79_aim_origin.md) | `img/조준 가이드 발밑.png` | ✅ | 기술 조준 가이드: 발밑 안쪽 고리, 시계 방향으로 돈다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_origin.png) |
+| 80 | [aim_runes](80_aim_runes.md) | `img/조준 가이드 룬.png` | ✅ | 기술 조준 가이드: 발밑 룬 고리, 반대로 돈다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_runes.png) |
+| 81 | [aim_spark](81_aim_spark.md) | `img/조준 가이드 불꽃.png` | ✅ | 기술 조준 가이드: 띠 끝 불꽃 8칸 시트 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_spark.png) |
+| 82 | [fx_extra_hit](82_fx_extra_hit.md) | `img/추가 타격 이펙트.png` | ✅ | 도끼 타격, 검기, 늑대 물기, 벌레 터짐 (지금은 다른 그림에 색을 입혀 대신 씀) |
+| 83 | [fx_extra_burst](83_fx_extra_burst.md) | `img/추가 폭발 이펙트.png` | ✅ | 불꽃 폭발(불벽·불기둥), 전사 분노 폭발, 정령 등장·퇴장 |
+| 84 | [fx_extra_vine](84_fx_extra_vine.md) | `img/추가 덩굴 뼈창.png` | ✅ | 엘프 덩굴 기술, 네크로맨서 뼈 일제 발사 창 |
+| 85 | [fx_special](85_fx_special.md) | `img/특수기 이펙트.png` | ✅ | 직업 특수기 발동 이펙트 4종(마법사·엘프·성전사·네크로맨서, 전사는 83번 분노 폭발) |
+| 86 | [icons_special](86_icons_special.md) | `img/특수기 아이콘.png` | ✅ | 특수기 버튼 아이콘 5 + 자물쇠 + 금화 주머니 |
+| 87 | [ally_skel_tiers](87_ally_skel_tiers.md) | `img/해골 등급 시트.png` | ✅ | 네크로맨서 해골 전사(Lv3)·해골 기사(Lv5) 걷기·서기·공격 |
 
 ## 우선순위 이유
 - 01~03: 새 스테이지 보스. 지금은 다른 보스에 색만 입혀서 가장 눈에 띈다.

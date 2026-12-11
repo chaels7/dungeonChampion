@@ -61,7 +61,7 @@ CLASS_OF_SHEET = {
     "hero_elf": "elf", "cls_elf": "elf", "cls_elf_focus": "elf",
     "hero_paladin": "paladin", "cls_paladin_hammer": "paladin", "cls_paladin_fx": "paladin",
     "hero_necromancer": "necromancer", "cls_necro": "necromancer", "cls_necro_fx": "necromancer",
-    "ally_wolf_motion": "elf", "ally_skel_motion": "necromancer",
+    "ally_wolf_motion": "elf", "ally_skel_motion": "necromancer", "ally_skel_tiers": "necromancer",
     # docs/atlas/57~58: 직업 새 기술 효과, 기술 자세
     **{f"sx_{c}": c for c in ("warrior", "mage", "elf", "paladin", "necromancer")},
     **{f"pose_{c}": c for c in ("warrior", "mage", "elf", "paladin", "necromancer")},

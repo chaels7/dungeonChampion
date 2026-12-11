@@ -196,8 +196,23 @@ TASKS_V2 = [
 ] + [
     ("%02d" % (75 + k), "aim_" + c, "63_aim_guides.md", k, "img/조준 가이드 %s.png" % n, [], "",
      "기술 조준 가이드: " + d + " (검정 배경, 아틀라스 아님, godot/assets/ui/aim_" + c + ".png)")
-    for k, (c, n, d) in enumerate([("band", "띠", "방향 띠 몸통, 가로로 늘려 쓴다"), ("head", "화살촉", "띠 끝 화살촉"),
-                                     ("range", "사거리", "최대 사거리 원"), ("origin", "발밑", "캐릭터 발밑 고리")])
+    for k, (c, n, d) in enumerate([("band", "띠", "띠 테두리(고정), 가로로 늘려 쓴다"), ("flow", "흐름", "띠 안을 흐르는 화살표 무늬, 이음매 없는 타일"),
+                                     ("head", "화살촉", "띠 끝 화살촉, 고동친다"), ("range", "사거리", "최대 사거리 원, 천천히 돈다"),
+                                     ("origin", "발밑", "발밑 안쪽 고리, 시계 방향으로 돈다"), ("runes", "룬", "발밑 룬 고리, 반대로 돈다"),
+                                     ("spark", "불꽃", "띠 끝 불꽃 8칸 시트")])
+] + [
+    ("82", "fx_extra_hit", "64_skill_fx_extra.md", 0, "img/추가 타격 이펙트.png", ["img/전사 기술 이펙트 시트.png"], "fx_extra_hit",
+     "도끼 타격, 검기, 늑대 물기, 벌레 터짐 (지금은 다른 그림에 색을 입혀 대신 씀)"),
+    ("83", "fx_extra_burst", "64_skill_fx_extra.md", 1, "img/추가 폭발 이펙트.png", ["img/마젠타 픽셀 폭발 이펙트 스프라이트 시트.png"], "fx_extra_burst",
+     "불꽃 폭발(불벽·불기둥), 전사 분노 폭발, 정령 등장·퇴장"),
+    ("84", "fx_extra_vine", "64_skill_fx_extra.md", 2, "img/추가 덩굴 뼈창.png", ["img/네크로맨서 해골 스프라이트 시트.png"], "fx_extra_vine",
+     "엘프 덩굴 기술, 네크로맨서 뼈 일제 발사 창"),
+    ("85", "fx_special", "64_skill_fx_extra.md", 3, "img/특수기 이펙트.png", ["img/성전사 신성 이펙트 시트.png"], "fx_special",
+     "직업 특수기 발동 이펙트 4종(마법사·엘프·성전사·네크로맨서, 전사는 83번 분노 폭발)"),
+    ("86", "icons_special", "64_skill_fx_extra.md", 4, "img/특수기 아이콘.png", ["img/직업 기술 아이콘.png"], "icons_special",
+     "특수기 버튼 아이콘 5 + 자물쇠 + 금화 주머니"),
+    ("87", "ally_skel_tiers", "64_skill_fx_extra.md", 5, "img/해골 등급 시트.png", ["img/네크로맨서 해골 스프라이트 시트.png"], "ally_skel_tiers",
+     "네크로맨서 해골 전사(Lv3)·해골 기사(Lv5) 걷기·서기·공격"),
 ]
 
 BLOCK = re.compile(r"```([a-zA-Z]*)\n(.*?)```", re.S)

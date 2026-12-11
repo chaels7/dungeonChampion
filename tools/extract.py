@@ -173,6 +173,20 @@ SHEETS = {
     "ally_skel_motion": dict(cells=True, file="해골 움직임", f=5, K=0.54, labels=False, pv="b", colors=40, rgap=12, rows=[
         R(("ally_skeleton_shamble", 6), ("ally_skeleton_idle", 4), ("ally_skeleton_die", 5)),
         R(("ally_skeleton_lord_shamble", 6), ("ally_skeleton_lord_idle", 4), ("ally_skeleton_lord_die", 5))]),
+    # 64_skill_fx_extra.md: 빠진 이펙트, 직업 특수기, 해골 등급 (2026-12-11)
+    "fx_extra_hit": dict(cells=True, file="추가 타격 이펙트", f=3, K=0.54, labels=False, pv="c", colors=32, rgap=12, rows=[
+        R(("fx_axe_hit", 5)), R(("fx_slash_wave", 5)), R(("fx_bite", 4)), R(("fx_death_bug", 5))]),
+    "fx_extra_burst": dict(cells=True, file="추가 폭발 이펙트", f=3, K=0.54, labels=False, pv="c", colors=32, rgap=12, rows=[
+        R(("fx_fire_burst", 6)), R(("fx_rage_burst", 6)), R(("fx_spirit_appear", 6)), R(("fx_spirit_vanish", 5))]),
+    "fx_extra_vine": dict(cells=True, file="추가 덩굴 뼈창", f=3, K=0.54, labels=False, pv="c", colors=32, rgap=12, rows=[
+        R(("sx_vines", 6), pv="b"), R(("proj_bonespear", 2))]),
+    "fx_special": dict(file="특수기 이펙트", ycuts=[270, 507, 758], even=True, f=3, K=0.54, labels=False, pv="c", colors=40, rgap=12, rows=[
+        R(("fx_special_mage", 6)), R(("fx_special_elf", 6)), R(("fx_special_paladin", 6)), R(("fx_special_necromancer", 6))]),
+    "icons_special": dict(cells=True, file="특수기 아이콘", f=3, K=0.54, labels=False, pv="c", colors=64, rows=[
+        R(ids=[f"icon_special_{c}" for c in ("warrior", "mage", "elf", "paladin", "necromancer")] + ["icon_lock", "item_gold_pouch"], groups=[("x", 7)])]),
+    "ally_skel_tiers": dict(cells=True, file="해골 등급", f=5, K=0.54, labels=False, pv="b", colors=40, rgap=12, rows=[
+        R(("ally_skeleton_t1_walk", 6), ("ally_skeleton_t1_idle", 4), ("ally_skeleton_t1_atk", 3)),
+        R(("ally_skeleton_t2_walk", 6), ("ally_skeleton_t2_idle", 4), ("ally_skeleton_t2_atk", 3))]),
     "cls_necro_fx": dict(cells=True, file="네크로맨서 이펙트", f=3, K=0.54, labels=False, pv="c", colors=32, rgap=12, rows=[
         R(("fx_bone_hit", 4)), R(("fx_corpse_explode", 6)), R(("ult_legion_rift", 5), pv="b"), R(("fx_bone_shield", 4))]),
     # 33_spirits.md

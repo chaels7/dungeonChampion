@@ -1414,7 +1414,7 @@ func _firewall(e: bool) -> bool:
 func _fire_spot(q: Vector2, life: float, dmg: float, delay: float) -> void:
 	zones.append({"kind": "fire", "pos": q, "r": 32.0 * g.area, "life": life, "tick": delay, "gap": 0.3, "dmg": dmg,
 		"st": Monsters.ST_BURN, "st_t": 3.0, "st_v": dmg * 0.6, "col": FIRE})
-	_sx("firewall", q - Vector2(0, 14), 0.8, 0.0, [["fx_fire_burst", 1.0], ["es_fireball", 1.4]], true, 80.0)
+	_sx("firewall", q - Vector2(0, 14), 0.8, 0.0, [["fx_fire_burst", 0.45], ["es_fireball", 1.4]], true, 80.0)
 
 
 ## 얼음 미끄럼: 앞으로 미끄러지며 얼음 길(적 느려짐). 진화(빙결 질주): 길 위 적 1초 얼림
@@ -1543,7 +1543,7 @@ func _pillar_at(q: Vector2, e: bool) -> void:
 		g.hit(i, dmg, 0.0, -1.0, 120.0)
 		g.cls.elem_hit(i, ClassSys.FIRE)
 		g.monsters.status(i, Monsters.ST_BURN, 2.5, dmg * 0.15)
-	_sx("pillar", q - Vector2(0, 30), 1.1, 0.0, [["fx_fire_burst", 1.8], ["es_fireball", 2.4]])
+	_sx("pillar", q - Vector2(0, 30), 1.1, 0.0, [["fx_fire_burst", 0.8], ["es_fireball", 2.4]])
 	g.skills.rings.add(q, 8.0, r, 0.3, FIRE, 5.0)
 	g.sfx.skill("sk_firewall", "fire", -5.0, 80)
 	if e:
@@ -1753,7 +1753,7 @@ func _vines(e: bool) -> bool:
 		return false
 	zones.append({"kind": "vine", "pos": c, "r": 150.0 * g.area, "life": 5.0 if e else 3.0, "tick": 0.0, "gap": 0.5,
 		"dmg": (10.0 + 1.2 * _lv()) * _pow(), "st": Monsters.ST_ROOT, "st_t": 0.6, "col": VINE, "evo": e})
-	g.fx_play(false, [["sx_vines", 1.2], ["fx_trap_snap", 1.6, Color.WHITE, false], ["fx_ground_crack", 1.4, VINE]], c, 60.0)
+	g.fx_play(false, [["sx_vines", 0.9], ["fx_trap_snap", 1.6, Color.WHITE, false], ["fx_ground_crack", 1.4, VINE]], c, 60.0)
 	g.skills.rings.add(c, 150.0 * g.area, 20.0, 0.35, VINE, 7.0)
 	_pose("cast")
 	g.sfx.skill("sk_vines", "magic")
@@ -2301,7 +2301,7 @@ func _update_zones(dt: float) -> void:
 						g.hit(i, dmg, d.x, d.y, 420.0)
 						if z.get("evo", false):
 							m.status(i, Monsters.ST_ROOT, 1.0)
-					_sx("bombtrap", p - Vector2(0, 14), 1.2, 0.0, [["fx_fire_burst", 1.6], ["fx_corpse_explode", 1.2]])
+					_sx("bombtrap", p - Vector2(0, 14), 1.2, 0.0, [["fx_fire_burst", 0.7], ["fx_corpse_explode", 1.2]])
 					g.skills.rings.add(p, 10.0, rr, 0.3, Color(1.0, 0.8, 0.35), 6.0)
 					g.sfx.play("explode", -6.0, 60)
 					gone = true
@@ -2419,7 +2419,7 @@ func _update_shots(dt: float) -> void:
 				_hammer_land(p, s["dmg"], s.get("evo", false))
 			elif kind == "bigarrow" and s.get("evo", false):
 				g.skills._aoe(p, 130.0 * g.area, float(s["dmg"]) * 1.5, 500.0)
-				g.fx_play(true, [["fx_fire_burst", 2.4], ["fx_hit_ring", 2.6, Color(0.8, 1.0, 0.5)]], p, 45.0)
+				g.fx_play(true, [["fx_fire_burst", 1.0], ["fx_hit_ring", 2.6, Color(0.8, 1.0, 0.5)]], p, 45.0)
 				g.sfx.play("explode", -2.0)
 			continue
 		if s["home"]:
@@ -2528,7 +2528,7 @@ func _update_pets(dt: float) -> void:
 								a["tick"] = 0.35 if big else 0.45
 								var dmg := (20.0 + 2.0 * _lv()) * _pow() * (2.2 if big else 0.8)
 								g.skills._aoe(to, (60.0 if big else 34.0) * g.area, dmg, 200.0)
-								g.fx_play(true, [["fx_bite", 1.4 if big else 1.0], ["fx_slash_hit", 1.2, Color(0.9, 0.95, 1.0)]], to - Vector2(0, 8), 40.0)
+								g.fx_play(true, [["fx_bite", 0.8 if big else 0.6], ["fx_slash_hit", 1.2, Color(0.9, 0.95, 1.0)]], to - Vector2(0, 8), 40.0)
 				else:
 					var home: Vector2 = pp + Vector2(-g.pface * 50.0, 10.0)
 					if p.distance_squared_to(home) > 40.0 * 40.0:
@@ -2592,12 +2592,12 @@ func hero_lift() -> float:
 # ---------- 그리기 (skills.render가 부른다) ----------
 ## 그림 후보 해석 (직업 아틀라스 → 공용 아틀라스). 없으면 빈 Spr.
 const SPR_ALT := {
-	"sx_firewall": [["fx_fire_burst", 0.8]], "sx_banner": [["fx_levelup_pillar", 0.8, RAGE]],
+	"sx_firewall": [["fx_fire_burst", 0.4]], "sx_banner": [["fx_levelup_pillar", 0.8, RAGE]],
 	"sx_gravity": [["fx_summon_portal", 1.4, ARCANE]], "sx_blizzard": [["fx_frost_ring", 1.4]],
 	"sx_deadgate": [["fx_summon_portal", 1.6, SOULC]], "sx_bombtrap": [["fx_summon_rune_0", 0.5, Color(1.0, 0.8, 0.35)]],
 	"sx_sanctum": [["skill_sanctuary", 1.0]], "sx_purge": [["fx_levelup_ring", 1.4, GOLD]],
 	"sx_bonewall": [["fx_death_bone", 1.0]], "sx_missile": [["fx_orb_pop_shock", 0.8, ARCANE]],
-	"sx_bonevolley": [["proj_bonespear", 1.0], ["fx_death_bone", 0.6]], "sx_bigarrow": [["proj_arrow", 2.4, Color(0.85, 1.0, 0.6)]],
+	"sx_bonevolley": [["proj_bonespear", 0.35], ["fx_death_bone", 0.6]], "sx_bigarrow": [["proj_arrow", 2.4, Color(0.85, 1.0, 0.6)]],
 	"sx_hammerthrow": [["proj_hammer", 1.0], ["fx_hammer_burst", 0.6]], "sx_grove": [["fx_summon_portal", 1.0, VINE]],
 	"sx_wolfking": [["ally_wolf_gallop", 2.0], ["mon_wolf_move", 2.0, Color(0.8, 0.9, 1.0)]],
 	"ghost": [["fx_soul_wisp", 1.4], ["fx_death_soul", 1.0]], "soul": [["fx_soul_wisp", 1.0]],

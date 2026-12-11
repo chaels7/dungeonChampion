@@ -234,7 +234,13 @@ func use_rage_for_quake() -> float:
 ## 체력바 아래 직업 게이지가 가득 차면 특수기 버튼이 빛나고, 누르면 쓴다(main → cast_special).
 ## 전사 분노 100, 마법사 원소 반응 충전 100, 엘프 집중 사격 10번, 성전사 신앙 100, 네크로맨서 시체 NEC_SPECIAL구
 const SPECIAL := {"warrior": "분노 폭발", "mage": "원소 폭풍", "elf": "일제 사격", "paladin": "신성 폭발", "necromancer": "시체 대군"}
+## 특수기 버튼 아이콘: 정식 `icon_special_<직업>`(docs/atlas/64 시트 5)이 있으면 그것, 없으면 아래 공용 아이콘
 const SPECIAL_ICON := {"warrior": "icon_might", "mage": "icon_spirit_fire", "elf": "icon_arrow", "paladin": "icon_heart", "necromancer": "icon_kills"}
+
+
+func special_icon() -> String:
+	var formal := "icon_special_" + id
+	return formal if g.atlas.has_frame(formal) else String(SPECIAL_ICON.get(id, "icon_might"))
 const NEC_SPECIAL := 12.0
 var elem_charge := 0.0
 var volley := 0.0
@@ -279,7 +285,7 @@ func cast_special() -> bool:
 			g.skills._aoe(pp, 270.0 * a, dmg, 650.0)
 			for k in 3:
 				g.skills.rings.add(pp, 20.0, (180.0 + 90.0 * k) * a, 0.45, Color(1.0, 0.3 + 0.15 * k, 0.2, 0.95), 9.0 - k * 2.0, 0.08 * k)
-			g.fx_play(true, [["fx_rage_burst", 2.2], ["fx_hit_ring", 3.4, Color(1.0, 0.35, 0.25)]], pp - Vector2(0, 14), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
+			g.fx_play(true, [["fx_rage_burst", 1.6], ["fx_hit_ring", 3.4, Color(1.0, 0.35, 0.25)]], pp - Vector2(0, 14), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
 			g.sfx.play("roar", -1.0)
 		"mage":
 			# 원소 폭풍: 적이 모인 곳 여섯 군데에서 세 가지 반응이 차례로 터진다
@@ -326,6 +332,10 @@ func cast_special() -> bool:
 				n += 1
 			g.skills.rings.add(pp, 20.0, 320.0 * a, 0.5, SOUL, 8.0)
 			g.sfx.play("dark", -1.0)
+	if id != "warrior":
+		# 직업 특수기 발동 그림(docs/atlas/64 시트 4). 없으면 직업 색 고리
+		var sc_col: Color = {"mage": Color(0.7, 0.6, 1.0), "elf": Color(0.6, 1.0, 0.6), "paladin": GOLD, "necromancer": SOUL}.get(id, Color.WHITE)
+		g.fx_play(true, [["fx_special_" + id, 2.2], ["fx_hit_ring", 3.4, sc_col]], pp - Vector2(0, 14), 50.0, 0.0, 1.0, 0.0, 0.0, 1, true)
 	g.toast(TranslationServer.translate(SPECIAL[id]) + "!", Color(1.0, 0.86, 0.3))
 	g.fx.skill_shake(0.8)
 	g.vibrate(220, 1.0)
@@ -1094,6 +1104,19 @@ func draw(sk) -> void:
 		var tier: int = int(mn.get("tier", 3 if lord else 0))
 		var s: float = 1.8 if mn.get("golem", false) else SKEL_TIER_SCALE[tier]
 		var tc: Color = SKEL_TIER_TINT[tier]
+		if tier == 1 or tier == 2:
+			# 등급 정식 그림이 있으면 그것을(색·크기는 그림에 맡긴다)
+			var tsp: Skills.Spr = sk.spr["skel_t%d" % tier]
+			if tsp.ok():
+				sp = tsp
+				var tsa: Skills.Spr = sk.spr["skel_t%d_atk" % tier]
+				var tsi: Skills.Spr = sk.spr["skel_t%d_idle" % tier]
+				if tsa.ok():
+					sa = tsa
+				if tsi.ok():
+					si = tsi
+				s = 1.2 if tier == 1 else 1.3  # 정식 그림이 기본 해골보다 작게 잘려서 키운다
+				tc = Color.WHITE
 		var fc: float = mn["face"]
 		var ph: float = mn["ph"]
 		var spd: float = (mn["vel"] as Vector2).length()

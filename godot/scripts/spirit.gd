@@ -88,7 +88,8 @@ func _init(game, atlas: AtlasData, mat: Material) -> void:
 ## 정식 이펙트가 있으면 그것을, 없으면 임시 이펙트를 재생한다
 func _fx(own: String, temp: String, p: Vector2, ms: float, sc: float, temp_sc: float, col: Color, fl: float = 1.0) -> void:
 	if g.fx_over.has(own):
-		g.fx_over.play(own, p, ms, sc, 0.0, fl, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+		# 정식 그림 중 흰빛 등장·퇴장 그림은 정령 색을 입힌다
+		g.fx_over.play(own, p, ms, sc, 0.0, fl, col if own.begins_with("fx_spirit_appear") or own.begins_with("fx_spirit_vanish") else Color.WHITE, 0.0, 0.0, 1, 1.0, true)
 	elif temp != "":
 		g.fx_over.play(temp, p, ms, temp_sc, 0.0, fl, col, 0.0, 0.0, 1, 1.0, true)
 
@@ -306,7 +307,7 @@ func _vanish() -> void:
 	active = false
 	rest_t = rest_time()
 	tor_t = 0.0
-	_fx("fx_spirit_vanish", "fx_puff", pos, 50.0, 1.0, 2.5 + form, color)
+	_fx("fx_spirit_vanish", "fx_puff", pos, 50.0, 0.6, 2.5 + form, color)
 	g.on_spirit_change()
 
 

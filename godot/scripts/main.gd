@@ -4433,7 +4433,7 @@ func _process(delta: float) -> void:
 	if state != State.TITLE:
 		var gg := cls.gauge()
 		ui.set_class_gauge(gg[0], gg[1], gg[2], gg[3], CLASS_GAUGE_ICON.get(cls.id, ""))
-		ui.set_special(tr(ClassSys.SPECIAL.get(cls.id, "")) if ClassSys.SPECIAL.has(cls.id) and not dbg_no_class else "", cls.special_ratio(), cls.special_ready(), gg[2], ClassSys.SPECIAL_ICON.get(cls.id, "icon_might"))
+		ui.set_special(tr(ClassSys.SPECIAL.get(cls.id, "")) if ClassSys.SPECIAL.has(cls.id) and not dbg_no_class else "", cls.special_ratio(), cls.special_ready(), gg[2], cls.special_icon())
 		ui.set_raise(cls.raise_info())
 		if state == State.PLAYING and (bot or autopick) and cls.special_ready():
 			cls.cast_special()

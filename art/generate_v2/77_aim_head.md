@@ -1,10 +1,10 @@
-# 76. aim_head
+# 77. aim_head
 
-- 상태: 생성 전
+- 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/63_aim_guides.md`](../../docs/atlas/63_aim_guides.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/조준 가이드 화살촉.png`
 - 첨부할 기준 이미지: 없음
-- 메모: 기술 조준 가이드: 띠 끝 화살촉 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_head.png)
+- 메모: 기술 조준 가이드: 띠 끝 화살촉, 고동친다 (검정 배경, 아틀라스 아님, godot/assets/ui/aim_head.png)
 
 ## 프롬프트 (그대로 복사)
 
