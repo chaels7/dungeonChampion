@@ -1288,6 +1288,7 @@ func _combo_hit(aim: Vector2, last: bool, e: bool) -> void:
 	var dmg := (16.0 + 1.6 * _lv()) * _pow()
 	g.skills._aoe(c, 75.0 * g.area, dmg, 200.0, aim)
 	_sx("combo", c - Vector2(0, 10), 1.0, aim.angle(), [["fx_slash_hit", 1.4, Color(1.0, 0.6, 0.5)]])
+	g.face_to(aim.x)
 	g.hero_play("atk")
 	g.sfx.skill("sk_combo", "heavy", -4.0, 40)
 	if last:
@@ -2592,6 +2593,7 @@ func hero_lift() -> float:
 # ---------- 그리기 (skills.render가 부른다) ----------
 ## 그림 후보 해석 (직업 아틀라스 → 공용 아틀라스). 없으면 빈 Spr.
 const SPR_ALT := {
+	"fx_slash_wave": [["fx_slash", 1.2, Color(0.8, 0.95, 1.0)]],
 	"sx_firewall": [["fx_fire_burst", 0.4]], "sx_banner": [["fx_levelup_pillar", 0.8, RAGE]],
 	"sx_gravity": [["fx_summon_portal", 1.4, ARCANE]], "sx_blizzard": [["fx_frost_ring", 1.4]],
 	"sx_deadgate": [["fx_summon_portal", 1.6, SOULC]], "sx_bombtrap": [["fx_summon_rune_0", 0.5, Color(1.0, 0.8, 0.35)]],
@@ -2688,7 +2690,7 @@ func draw(sk) -> void:
 			sk._air(bs, p.x, p.y, s, s, 0.0, bs.fi(t, 14.0))
 	# 투사체
 	for s in shots:
-		var key: String = {"missile": "sx_missile", "bone": "sx_bonevolley", "bigarrow": "sx_bigarrow", "hammer": "sx_hammerthrow", "soul": "soul"}.get(s["kind"], "")
+		var key: String = {"missile": "sx_missile", "bone": "sx_bonevolley", "bigarrow": "sx_bigarrow", "hammer": "sx_hammerthrow", "soul": "soul", "wave": "fx_slash_wave"}.get(s["kind"], "")
 		var sp := sprite(key)
 		if not sp.ok():
 			continue
@@ -2696,6 +2698,8 @@ func draw(sk) -> void:
 		var sc := 1.0
 		if s["kind"] == "bigarrow":
 			sc = float(s["r"]) / 34.0
+		elif s["kind"] == "wave":
+			sc = 0.5 * float(s["r"]) / 26.0
 		var rot := v.angle() if s["kind"] != "hammer" else t * 18.0
 		sk._air(sp, s["pos"].x, s["pos"].y, sc, sc, rot, sp.fi(t, 14.0))
 	# 소환수

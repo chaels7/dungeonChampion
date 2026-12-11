@@ -767,7 +767,7 @@ func update(dt: float) -> void:
 
 
 func _throw_axes(l: int, evo: bool) -> void:
-	var count := 6 if evo else 1 + l / 2
+	var count: int = (6 if evo else 1 + l / 2) + g.lv_extra() / 2
 	var dmg: float = (24.0 + 8.0 * l) * g.might * (1.8 if evo else 1.0)
 	for k in count:
 		var v: Vector2
@@ -867,7 +867,7 @@ func _update_dash(dt: float) -> void:
 func _fireballs(l: int, evo: bool) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
-	var count := 6 if evo else 1 + l / 2
+	var count: int = (6 if evo else 1 + l / 2) + g.lv_extra() / 2
 	var c := m.query(pp.x, pp.y, 460.0)
 	if c == 0:
 		cds["fireball"] = 0.3

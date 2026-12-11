@@ -1861,5 +1861,13 @@
  "가방이 비었다. 던전에서 무기와 장비를 찾자": "Bag is empty. Find weapons and gear in the dungeon",
  "빈 칸: %s": "Empty slot: %s",
  "창고에서 장비를 눌러 고른 뒤 장착하세요": "Pick gear from storage, then equip it",
- "해제": "Unequip"
+ "해제": "Unequip",
+ "분노가 찰수록 치명타 확률이 오른다(최대 +12%)": "More Rage, higher crit chance (up to +12%)",
+ "치명타가 드물지만 한 방이 가장 크다": "Crits are rare but hit the hardest",
+ "치명타가 가장 잦고, 멀리 있는 적일수록 치명타 피해가 크다(최대 +40%)": "Crits most often; farther enemies take more crit damage (up to +40%)",
+ "치명타를 넣을 때 체력을 조금 회복한다": "Critical hits restore a little HP",
+ "치명타를 맞은 적은 저주에 걸려 3초 동안 더 아프게 맞는다": "Enemies hit by a crit are cursed and take more damage for 3s",
+ "예리한": "Keen",
+ "치명의": "Deadly",
+ "치명타 %d%% · 피해 ×%.1f: %s": "Crit %d%% · Damage ×%.1f: %s"
 }

@@ -196,8 +196,21 @@ func _fire_slash(l: int, evo: bool) -> void:
 	var near := m.nearest(pp.x, pp.y, 320.0)
 	if near >= 0:
 		dir = 1.0 if m.pos[near].x >= pp.x else -1.0
+	g.face_to(dir)
 	_do_slash(dir, l, evo)
 	g.hero_play("atk")
+	# 레벨 5마다 검기 1개: 가까운 적들에게 꿰뚫는 검기를 날린다(lv_extra)
+	var nw: int = g.lv_extra()
+	if nw > 0:
+		var picked := PackedInt32Array()
+		var dmg_w: float = (14.0 + 5.0 * l) * g.might * (1.6 if evo else 1.0)
+		for k in nw:
+			var t := m.nearest(pp.x, pp.y, 520.0, picked)
+			var a := (m.pos[t] - pp).angle() if t >= 0 else (0.0 if dir > 0.0 else PI) + (k - (nw - 1) * 0.5) * 0.3
+			if t >= 0:
+				picked.append(t)
+			g.actives._shot("wave", pp - Vector2(0, 10), Vector2.from_angle(a) * 640.0, dmg_w, 0.6, false,
+				{"r": 26.0 * g.area * g.lv_area(), "pierce": 4})
 	g.fx_over.play("fx_slash_wind", pp + Vector2(-dir * 26.0, -6.0), 50.0, 1.0, 0.0, -dir)
 	# 레벨 4부터(진화 시 항상) 반대쪽도 약간 늦게 한 번 더 벤다 (시뮬레이션 시간 기준)
 	if l >= 4 or evo:
@@ -207,8 +220,8 @@ func _fire_slash(l: int, evo: bool) -> void:
 func _do_slash(dir: float, l: int, evo: bool, back: bool = false) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
-	var half_w: float = (78.0 + 9.0 * l) * g.area * (1.5 if evo else 1.0)
-	var half_h: float = (40.0 + 3.0 * l) * g.area * (1.4 if evo else 1.0)
+	var half_w: float = (78.0 + 9.0 * l) * g.area * g.lv_area() * (1.5 if evo else 1.0)
+	var half_h: float = (40.0 + 3.0 * l) * g.area * g.lv_area() * (1.4 if evo else 1.0)
 	var c := Vector2(pp.x + dir * half_w * 0.75, pp.y)
 	var dmg: float = (20.0 + 7.0 * l) * g.might * (2.2 if evo else 1.0)
 	g.sfx.swing()
@@ -276,7 +289,7 @@ func _orbit_radius() -> float:
 func _fire_arrows(l: int, evo: bool) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
-	var count := 7 if evo else 1 + l / 2
+	var count: int = (7 if evo else 1 + l / 2) + g.lv_extra()
 	var pierce: int = (8 if evo else 1 + l / 3) + g.w_pierce
 	var dmg: float = (12.0 + 4.0 * l) * g.might * (2.0 if evo else 1.0)
 	if g.w_no_pierce > 0.0:   # 관통 불가 무기: 첫 적에서 멈추는 대신 더 아프다

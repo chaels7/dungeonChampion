@@ -120,7 +120,7 @@ func raise_info() -> Array:
 		return []
 	var l: int = g.weapons.level("skeleton")
 	var evo: bool = g.weapons.is_evolved("skeleton")
-	var cap := (4 + l / 2) if evo else (3 + l / 2)
+	var cap: int = ((4 + l / 2) if evo else (3 + l / 2)) + g.lv_extra()
 	var mine := 0
 	for mn in minions:
 		if mn["life"] < 100.0 and not mn.get("ult", false):
@@ -402,14 +402,14 @@ func _fire_orbs(l: int, evo: bool) -> void:
 	if tgt < 0:
 		cds["orb"] = 0.25
 		return
-	var count := 5 if evo else 1 + l / 2
+	var count: int = (5 if evo else 1 + l / 2) + g.lv_extra()
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var e := (orb_i % 3) + 1
 		orb_i += 1
 		var a := base + (k - (count - 1) * 0.5) * 0.22
 		orbs.append({"pos": pp - Vector2(0, 16), "vel": Vector2.from_angle(a) * 400.0, "life": 1.3, "e": e,
-			"dmg": (14.0 + 5.0 * l) * g.might * (1.3 if evo else 1.0), "r": (30.0 + 3.0 * l) * g.area})
+			"dmg": (14.0 + 5.0 * l) * g.might * (1.3 if evo else 1.0), "r": (30.0 + 3.0 * l) * g.area * g.lv_area()})
 	g.hero_play("shoot")
 	g.sfx.play("fire", -8.0, 120)
 
@@ -488,12 +488,13 @@ func _throw_hammers(l: int, evo: bool) -> void:
 	if tgt < 0:
 		cds["hammer"] = 0.3
 		return
-	var count := 5 if evo else 1 + l / 2
+	var count: int = (5 if evo else 1 + l / 2) + (g.lv_extra() + 1) / 2
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var a := base + (k - (count - 1) * 0.5) * 0.5
 		hammers.append({"pos": pp - Vector2(0, 14), "vel": Vector2.from_angle(a) * 520.0, "out": (260.0 + 12.0 * l) / 520.0,
 			"back": false, "dmg": (22.0 + 8.0 * l) * g.might * (1.6 if evo else 1.0), "hit": [], "evo": evo})
+	g.face_to(cos(base))
 	g.hero_play("atk")
 	g.sfx.play("heavy", -6.0, 120)
 
@@ -626,7 +627,7 @@ func _fire_spears(l: int) -> void:
 	if tgt < 0:
 		cds["bonespear"] = 0.25
 		return
-	var count := 1 + l / 2
+	var count: int = 1 + l / 2 + g.lv_extra()
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var a := base + (k - (count - 1) * 0.5) * 0.16
@@ -694,7 +695,7 @@ func _summon(l: int, evo: bool) -> void:
 		skel_tier_seen = tr_
 		g.toast(TranslationServer.translate("해골 진화: %s") % TranslationServer.translate(SKEL_TIER_NAME[tr_]), Color(0.6, 1.0, 0.6))
 		g.skills.rings.add(g.ppos, 20.0, 260.0, 0.6, SOUL, 6.0)
-	var n := mini(1 + l / 2, cap - mine)
+	var n := mini(1 + l / 2 + g.lv_extra() / 2, cap - mine)
 	if n <= 0:
 		cds["skeleton"] = 0.3
 		return

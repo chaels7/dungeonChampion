@@ -69,6 +69,18 @@ const BOSS_SKILLS: Array[String] = [
 	"화염 고리: 사방으로 불덩이를 뿜는다\n운석 낙하: 주위 여섯 곳에 차례로 운석이 떨어진다\n(분노) 용암 돌진: 예고 뒤 돌진한다",
 	"지옥불: 회전하는 불덩이 고리\n조준 사격: 세 갈래 화염탄을 노려 쏜다\n(분노) 종말: 운석을 떨어뜨리고 임프 군단을 부른다",
 ]
+## 몬스터 죽는 소리(2026-12-12 "몬스터마다 다르게"): [묶음, 높낮이]. 묶음 파일 sfx_mdie_<묶음>_N (tools/make_sfx_mdie.py)
+## 같은 묶음도 높낮이를 달리해 종류마다 다르게 들린다. 인덱스 = 몬스터 종류(일반 0~10, 보스 11~16, 새 일반 17~28, 중간 보스 29~34)
+const MON_DIE: Array = [
+	["goblin", 1.0], ["bone", 1.0], ["bat", 1.0], ["zombie", 1.0], ["goblin", 1.3], ["zombie", 1.2], ["beast", 1.0],
+	["bone", 1.15], ["frog", 0.85], ["female", 1.0], ["caster", 1.0],
+	["boss", 1.1], ["boss", 0.9], ["boss", 1.25], ["boss", 1.05], ["boss", 0.8], ["boss", 0.7],
+	["ghost", 1.0], ["bone", 0.85], ["bug", 1.0], ["big", 1.15], ["frog", 1.1], ["bug", 0.8], ["ghost", 1.25],
+	["big", 0.95], ["lizard", 1.0], ["slime", 1.0], ["beast", 0.8], ["caster", 0.85],
+	["big", 0.85], ["big", 0.75], ["female", 0.85], ["big", 1.05], ["lizard", 0.7], ["big", 0.7],
+]
+
+
 ## 일반 몬스터 이름 (MON_IDS 0~10)
 const MON_NAMES: Array[String] = ["고블린", "해골", "박쥐", "좀비", "임프", "구울", "늑대", "해골 궁수", "어인", "서큐버스", "사령술사"]
 ## 새 일반 몬스터(17~28) 이름
@@ -1240,7 +1252,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"hp": -20.0, "might": 0.1, "speed": 0.0, "area": 0.1, "magnet": 0.0, "cdr": 0.95, "crit": 0.0, "taken": 1.0},
 	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +60",
 		"weapon": "arrow", "cost": 1200, "sprite": "hero_elf", "tint": Color(0.62, 1.0, 0.62),
-		"hp": 60.0, "might": 0.0, "speed": 0.12, "area": 0.0, "magnet": 0.3, "cdr": 1.0, "crit": 0.1, "taken": 1.0},
+		"hp": 60.0, "might": 0.0, "speed": 0.12, "area": 0.0, "magnet": 0.3, "cdr": 1.0, "crit": 0.0, "taken": 1.0},
 	{"id": "paladin", "name": "성전사", "desc": "불굴의 수호자. 버티며 반격한다", "trait": "수호: 최대 체력 +50, 받는 피해 -10%, 공격력 +25%, 이동속도 -10%",
 		"weapon": "hammer", "cost": 1600, "sprite": "hero_paladin", "tint": Color(1.0, 0.92, 0.65),
 		"hp": 50.0, "might": 0.25, "speed": -0.1, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.9},
@@ -1254,6 +1266,15 @@ const CHARACTERS: Array[Dictionary] = [
 const CLASS_WEAPONS := {
 	"warrior": ["slash", "axe", "fissure"], "mage": ["orb", "fireball", "frost"], "elf": ["arrow", "trap", "wolf"],
 	"paladin": ["hammer", "aura", "sanctuary"], "necromancer": ["bonespear", "skeleton", "corpse"],
+}
+## 직업마다 치명타(2026-12-12): p 기본 확률(공통 8%에 더함), x 치명타 피해 배율(무기·장비 치명타 피해는 여기에 더함),
+## col 치명타 숫자·섬광 색, desc 특징(선택 화면). 특징 동작은 main.hit
+const CLASS_CRIT := {
+	"warrior": {"p": 0.04, "x": 2.2, "col": Color(1.0, 0.42, 0.22), "desc": "분노가 찰수록 치명타 확률이 오른다(최대 +12%)"},
+	"mage": {"p": 0.0, "x": 2.6, "col": Color(0.78, 0.55, 1.0), "desc": "치명타가 드물지만 한 방이 가장 크다"},
+	"elf": {"p": 0.10, "x": 1.9, "col": Color(0.55, 1.0, 0.4), "desc": "치명타가 가장 잦고, 멀리 있는 적일수록 치명타 피해가 크다(최대 +40%)"},
+	"paladin": {"p": 0.03, "x": 2.0, "col": Color(1.0, 0.88, 0.45), "desc": "치명타를 넣을 때 체력을 조금 회복한다"},
+	"necromancer": {"p": 0.05, "x": 2.0, "col": Color(0.45, 1.0, 0.6), "desc": "치명타를 맞은 적은 저주에 걸려 3초 동안 더 아프게 맞는다"},
 }
 ## 직업 고유 시스템 (선택 화면과 HUD 게이지에 표시)
 const CLASS_SYSTEM := {
@@ -1981,6 +2002,8 @@ const GEAR_AFFIXES := [
 	["lucky", "행운의", Color(0.4, 1.0, 0.55), {"luck": 5.0}],
 	["ward", "수호의", Color(0.85, 0.9, 1.0), {"res": 5.0, "thorns": 0.2}],
 	["time", "시간의", Color(0.6, 0.75, 1.0), {"scdr": 0.02, "int": 2.0}],
+	["keen", "예리한", Color(1.0, 0.85, 0.3), {"crit": 0.03, "dex": 1.0}],
+	["deadly", "치명의", Color(1.0, 0.35, 0.3), {"crit_dmg": 0.2, "crit": 0.01}],
 ]
 const GEAR_AFFIX_P := 0.25
 

@@ -63,7 +63,7 @@ func _init(a: AtlasData, mat: Material) -> void:
 	col.resize(CAP)
 	kind.resize(CAP)
 	debris = MM.new(a.texture, mat, CAP)
-	digits = MM.new(a.texture, mat, MAX_NUMS * 7)
+	digits = MM.new(a.texture, mat, MAX_NUMS * 14)  # 치명타는 그림자 글자를 한 벌 더 그린다
 	uv_dot = a.uv("fx_dot")
 	uv_puff = a.uv("fx_puff")
 	uv_spark = a.uv("fx_spark")
@@ -170,14 +170,14 @@ func death_burst(x: float, y: float, blood: Color, big: bool) -> void:
 	_emit(KIND_PUFF, x, y, 0, 0, 0.45 if big else 0.28, 4.5 if big else 2.6, Color(0.54, 0.51, 0.6), 0.0)
 
 
-func number(x: float, y: float, v: float, crit: bool) -> void:
+func number(x: float, y: float, v: float, crit: bool, ccol: Color = Color(1.0, 0.78, 0.2)) -> void:
 	if nums.size() >= MAX_NUMS:
 		return
 	if not crit and nums.size() >= 24 and randf() < 0.6:
 		return
 	nums.append({
 		"x": x + (randf() - 0.5) * 18.0, "y": y - 14.0, "vy": -150.0 if crit else -95.0, "t": 0.0,
-		"life": 0.8 if crit else 0.55, "v": maxi(1, roundi(v)), "crit": crit, "s": 5.0 if crit else 3.0,
+		"life": 1.0 if crit else 0.55, "v": maxi(1, roundi(v)), "crit": crit, "s": 5.6 if crit else 3.0, "c": ccol,
 	})
 
 
@@ -280,8 +280,20 @@ func update(dt: float, raw_dt: float) -> void:
 		var shake := sin(t * 160.0) * 2.0 if crit and t < 0.25 else 0.0
 		var x0: float = nm["x"] - (len - 1) * adv * 0.5 + shake
 		var a: float = (nm["life"] - t) / 0.2 if t > nm["life"] - 0.2 else 1.0
-		var tint := Color(1.0, 0.78, 0.2, a) if crit else Color(1, 1, 1, a)
+		var tint := Color(1, 1, 1, a)
 		var tab := uv_crit if crit else uv_digit
+		if crit:
+			# 치명타(2026-12-12 "티 나게"): 처음 0.1초는 흰빛으로 번쩍이고 직업 색으로 바뀐다. 뒤에 짙은 그림자 글자를 크게 깐다
+			var cc: Color = nm.get("c", Color(1.0, 0.78, 0.2))
+			tint = Color(1, 1, 1).lerp(cc, clampf((t - 0.04) / 0.1, 0.0, 1.0))
+			tint.a = a
+			var sh := Color(cc.r * 0.25, cc.g * 0.12, cc.b * 0.12, a * 0.9)
+			var k2 := k * 1.18
+			var x2 := x0 - (k2 - k) * gsz.x * 0.5
+			for c in str.length():
+				var uv2: Vector4 = tab[str.unicode_at(c) - 48]
+				digits.put(pi, x2 + c * adv + 1.5, nm["y"] + 2.0, gsz.x * k2, gsz.y * k2, 0.0, uv2, sh)
+				pi += 1
 		for c in str.length():
 			var uv: Vector4 = tab[str.unicode_at(c) - 48]
 			digits.put(pi, x0 + c * adv, nm["y"], gsz.x * k, gsz.y * k, 0.0, uv, tint)

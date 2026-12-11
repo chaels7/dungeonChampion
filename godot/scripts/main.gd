@@ -210,6 +210,10 @@ var mag_t := 0.0       # 남은 발동 시간
 var mag_full := false  # 아이템 자석(화면 전체)
 var mag_fx_t := 0.0
 var crit_chance := 0.08
+## 직업 치명타 색 (Data.CLASS_CRIT)
+var crit_col := Color(1.0, 0.78, 0.2)
+## 치명타 큰 연출(고리) 간격
+var crit_fx_cd := 0.0
 var max_hp := 0.0
 var xp_mult := 1.0
 var passives := {}
@@ -225,6 +229,8 @@ var run_overflow_g := 0
 var ppos := Vector2.ZERO
 var php := 0.0
 var pface := 1.0
+## 공격한 쪽을 잠깐 바라본다(이 시간 동안은 움직여도 몸이 돌지 않는다)
+var face_lock := 0.0
 var iframes := 0.0
 var plevel := 1
 ## 레벨업 강화 카드(2026-12-10): 남은 장수와 카드가 열려 있는지. 직업 무기 레벨, 기술 레벨(진화·각성)을 골라 올린다
@@ -904,7 +910,7 @@ func _open_chars(start_mode: bool, msg: String = "", view: int = -1) -> void:
 		var uev: Dictionary = Data.ULT_EVO.get(Data.CHAR_ULT[cid], {})
 		if not uev.is_empty():
 			sk += "\n" + tr("궁극기 Lv%d 진화: %s") % [Skills.ULT_LV_MAX, tr(uev["name"])]
-		detail = _affinity_line(cid) + "\n" + detail
+		detail = _affinity_line(cid) + "\n" + _crit_line(cid) + "\n" + detail
 		detail += "\n" + tr("숙련도 Lv%d") % Save.mastery_level(cid) + "\n" + _stats_line(Data.class_stats(cid, 1, Save.mastery_level(cid)), cid)
 		rows.append({
 			"name": TranslationServer.translate(cd["name"]), "locked": not ok, "sel": cid == Save.sel_char, "cost": int(cd["cost"]),
@@ -1198,7 +1204,7 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 	var stay := func(m: String = ""): _open_weapons(cid, m)
 	ui.weapon_screen({"cls_name": tr(Data.char_def(cid)["name"]), "gold": Save.gold, "msg": msg, "bag_load": Save.bag_load(cid), "bag_cap": Save.bag_cap(cid),
 		"cells": cells, "sel": wsel if wsel != "" else "we:" + eid, "slots": slots, "stats": stats,
-		"summary": _affinity_line(cid) + _set_status(),
+		"summary": _affinity_line(cid) + "\n" + _crit_line(cid) + _set_status(),
 		"items": items, "forge": forge, "sell_hot": sell_sel}, {
 		"prev_cls": func(): go.call(ids[(k + ids.size() - 1) % ids.size()]),
 		"next_cls": func(): go.call(ids[(k + 1) % ids.size()]),
@@ -1807,6 +1813,22 @@ func _reopen_pause() -> void:
 
 ## 능력치 6개 한 줄 + 주 능력치 표시 (★). 예: ★힘 24  민첩 7 ...
 ## 직업 아이템 빨 한 줄: "장비 특성 [중무장] ..."
+## 몬스터 종류마다 다른 죽는 소리 (Data.MON_DIE)
+func _mon_die_sfx(t: int, vol_db: float, gap_ms: int) -> void:
+	if t < 0 or t >= Data.MON_DIE.size():
+		return
+	var d: Array = Data.MON_DIE[t]
+	sfx.mdie(d[0], float(d[1]), vol_db, gap_ms)
+
+
+## 직업 치명타 한 줄: 기본 확률 · 피해 배율 · 특징 (Data.CLASS_CRIT)
+func _crit_line(cls: String) -> String:
+	var c: Dictionary = Data.CLASS_CRIT.get(cls, {})
+	if c.is_empty():
+		return ""
+	return tr("치명타 %d%% · 피해 ×%.1f: %s") % [roundi((0.08 + float(c["p"])) * 100.0), float(c["x"]), tr(c["desc"])]
+
+
 func _affinity_line(cls: String) -> String:
 	var af: Dictionary = Data.CLASS_AFFINITY.get(cls, {})
 	if af.is_empty():
@@ -2266,6 +2288,7 @@ func start(weapon: String) -> void:
 	ppos = Vector2.ZERO
 	spirit.pos = Vector2(-30, -40)
 	pface = 1.0
+	face_lock = 0.0
 	iframes = 0.0
 	plevel = 1
 	sp_pts = 0
@@ -2700,7 +2723,10 @@ func _recalc() -> void:
 	mag_power += float(wb.get("magnet", 0.0))
 	scdr *= 1.0 - float(wb.get("scdr", 0.0))
 	wregen = float(wb.get("regen", 0.0))
-	w_crit_dmg = 2.0 + float(wb.get("crit_dmg", 0.0))
+	var ccrit: Dictionary = Data.CLASS_CRIT.get(char_id, {})
+	crit_chance += float(ccrit.get("p", 0.0))
+	w_crit_dmg = float(ccrit.get("x", 2.0)) + float(wb.get("crit_dmg", 0.0))
+	crit_col = ccrit.get("col", Color(1.0, 0.78, 0.2))
 	w_elite = 1.0 + float(wb.get("elite", 0.0))
 	w_kb = 1.0 + float(wb.get("kb", 0.0))
 	w_execute = float(wb.get("execute", 0.0))
@@ -2975,11 +3001,21 @@ func hit(i: int, dmg: float, dx: float, dy: float, kb: float) -> void:
 		return
 	var t := m.type[i]
 	var boss := Data.is_boss(t)
-	var crit := randf() < crit_chance + actives.crit_full()
+	var cc: float = crit_chance + actives.crit_full()
+	if char_id == "warrior":
+		cc += 0.12 * cls.rage / 100.0
+	var crit := randf() < cc
 	if crit:
 		dmg *= w_crit_dmg
 		if w_crit_heal > 0.0:
 			php = minf(max_hp, php + w_crit_heal)
+		match char_id:
+			"elf":  # 멀리 있는 적일수록 치명타 피해 +최대 40%
+				dmg *= 1.0 + 0.4 * clampf(((m.pos[i] - ppos).length() - 120.0) / 360.0, 0.0, 1.0)
+			"paladin":
+				php = minf(max_hp, php + max_hp * 0.004)
+			"necromancer":
+				m.status(i, Monsters.ST_CURSE, 3.0)
 	if w_elite > 1.0 and (boss or m.elite[i] == 1):
 		dmg *= w_elite
 	if w_rage > 0.0 and php < max_hp * 0.5:
@@ -3006,13 +3042,18 @@ func hit(i: int, dmg: float, dx: float, dy: float, kb: float) -> void:
 	fx.hit_burst(p.x, p.y, dx, dy, crit, BONE_COL if bone else BLOOD)
 	var hp2 := p + Vector2(randf() - 0.5, randf() - 0.5) * 10.0 - Vector2(0, 8)
 	if crit:
-		fx_over.play("fx_hit_crit", hp2, 45.0, 1.0, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+		# 치명타: 직업 색 섬광 + 흰 섬광, 가끔(0.12초에 한 번) 직업 색 고리가 퍼진다
+		fx_over.play("fx_hit_crit", hp2, 45.0, 1.5, randf() * TAU, 1.0, crit_col, 0.0, 0.0, 1, 1.0, true)
+		fx_over.play("fx_hit_crit", hp2, 45.0, 0.9, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+		if crit_fx_cd <= 0.0:
+			crit_fx_cd = 0.12
+			skills.rings.add(hp2, 8.0, 46.0, 0.22, crit_col, 4.0)
 	else:
 		fx_over.play("fx_hit_spark", hp2, 40.0, 0.9, randf() * TAU)
 		if not bone and randf() < 0.3:
 			fx_under.play("fx_blood_splat", p, 45.0, 0.7, atan2(dy, dx))
 	if Save.settings.get("numbers", true):
-		fx.number(p.x, p.y, dmg, crit)
+		fx.number(p.x, p.y, dmg, crit, crit_col)
 	sfx.hit(crit, bone)
 	if state == State.PLAYING:
 		_hit_buzz(crit, boss or m.elite[i] == 1)
@@ -3204,6 +3245,7 @@ func _on_death(i: int) -> void:
 	if Data.is_boss(t):
 		_death_visual(i, false)
 		cls.on_kill(p, false, true)
+		_mon_die_sfx(t, 1.0, 0)
 		_on_boss_death(t, p)
 		return
 	if Data.is_mid(t):
@@ -3215,6 +3257,7 @@ func _on_death(i: int) -> void:
 		_drop_chest(p + Vector2(0, -30), _roll_tier(2))
 		spirit_xp(Data.SPIRIT_XP_ELITE * 3)
 		midboss.on_death(p)
+		_mon_die_sfx(t, 0.0, 0)
 		return
 	kills += 1
 	var el := m.elite[i] == 1
@@ -3224,6 +3267,7 @@ func _on_death(i: int) -> void:
 	_death_visual(i, el)
 	_drop_gem(p, 30.0 if el else float(Data.MON_XP[t]))
 	sfx.kill(el)
+	_mon_die_sfx(t, -2.0 if el else -6.0, 0 if el else 70)
 	_weapon_on_kill(p)
 	mobai.on_death(t, p, el)
 	relics.on_kill(p)
@@ -4042,6 +4086,25 @@ func _levelup_fx() -> void:
 func _heal_fx() -> void:
 	fx_over.play("fx_heal", ppos - Vector2(0, 30), 80.0, 1.4, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
 ## 한 번만 재생하는 주인공 동작(atk, shoot, hurt, levelup, die). 사망 중에는 바꾸지 않는다.
+## 플레이어 레벨이 기본 공격에 주는 덤(2026-12-12 "마법사가 너무 어렵다, 레벨이 오르면 기본 공격이 늘어나게"):
+## 5레벨마다 +1(최대 6). 직업마다 쓰는 곳: 전사 검기, 마법사 원소 구, 엘프 화살, 성전사 망치, 네크로맨서 해골·뼈창
+func lv_extra() -> int:
+	return mini(6, plevel / 5)
+
+
+## 레벨에 따른 기본 공격 범위 배율: 레벨마다 +1.5%(최대 +60%)
+func lv_area() -> float:
+	return 1.0 + 0.015 * clampf(float(plevel - 1), 0.0, 40.0)
+
+
+## 공격 방향(x 부호)으로 몸을 돌리고 잠깐 그대로 둔다. 칼질이 뒤로 나가는데 앞을 보는 일을 막는다
+func face_to(dx: float, t: float = 0.35) -> void:
+	if absf(dx) < 0.05:
+		return
+	pface = 1.0 if dx > 0.0 else -1.0
+	face_lock = t
+
+
 func hero_play(name: String) -> void:
 	if hero_anim == "die":
 		return
@@ -4591,7 +4654,7 @@ func _simulate(dt: float) -> void:
 	pmoving = mv != Vector2.ZERO
 	if pmoving:
 		ppos += mv * Cfg.PLAYER_SPEED * haste * (0.6 if pslow_t > 0.0 else 1.0) * dt
-		if absf(mv.x) > 0.1:
+		if absf(mv.x) > 0.1 and face_lock <= 0.0:
 			pface = 1.0 if mv.x > 0.0 else -1.0
 		panim += dt * 9.0
 		dust_t -= dt
@@ -4624,6 +4687,8 @@ func _simulate(dt: float) -> void:
 	if iframes > 0.0:
 		iframes -= dt
 	pslow_t -= dt
+	crit_fx_cd -= dt
+	face_lock -= dt
 	w_shield_t -= dt
 	w_thorn_t -= dt
 	php = minf(max_hp, php + (float(Data.CLASS_REGEN.get(char_id, REGEN)) + wregen) * dt)

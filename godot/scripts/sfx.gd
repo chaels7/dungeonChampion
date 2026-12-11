@@ -302,6 +302,14 @@ func skill(key: String, alt: String, vol_db: float = -4.0, gap_ms: int = 60) -> 
 		_play(key, vol_db, 0.95 + randf() * 0.1)
 
 
+## 몬스터 죽는 소리(2026-12-12): 종류마다 묶음(sfx_mdie_<묶음>)과 높낮이가 다르다(Data.MON_DIE). 파일이 없으면 처치음.
+## 한꺼번에 많이 죽으면 간격(gap_ms)으로 거르고, 목소리가 모자라면 낮은 우선순위라 빠진다
+func mdie(fam: String, pitch: float, vol_db: float = -6.0, gap_ms: int = 70) -> void:
+	var key := "mdie_" + fam
+	if _ensure(key, "kill") and _gate("mdie" if gap_ms > 0 else key, gap_ms):
+		_play(key, vol_db, pitch * (0.95 + randf() * 0.1), -1, gap_ms > 0)
+
+
 ## 궁극기 고유 소리 (skill과 같은 규칙)
 func ult_skill(key: String, alt: String) -> void:
 	ult(key if _ensure(key, alt) else alt)
