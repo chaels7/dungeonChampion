@@ -516,7 +516,7 @@ func ratio() -> float:
 
 ## 발동 성공 시 true
 func try_cast() -> bool:
-	if not is_ready() or g.state != Main.State.PLAYING:
+	if not is_ready() or g.state != Main.State.PLAYING or g.actives.spinning():
 		return false
 	ult_cd = ult_max()
 	ult_charges -= 1
@@ -815,7 +815,7 @@ func update(dt: float) -> void:
 			_update_wolves(dt, w["lvl"])
 			continue
 		cds[id] = float(cds.get(id, 0.3)) - dt
-		if cds[id] > 0.0:
+		if cds[id] > 0.0 or g.actives.spinning():
 			continue
 		var l: int = w["lvl"]
 		var evo: bool = w["evo"]
@@ -848,7 +848,7 @@ func update(dt: float) -> void:
 
 
 func _throw_axes(l: int, evo: bool) -> void:
-	var count: int = (6 if evo else 1 + l / 2) + g.lv_extra() / 2
+	var count: int = (6 if evo else 1 + l / 3) + g.lv_extra() / 2
 	var dmg: float = (24.0 + 8.0 * l) * g.might * (1.8 if evo else 1.0)
 	for k in count:
 		var v: Vector2
@@ -948,7 +948,7 @@ func _update_dash(dt: float) -> void:
 func _fireballs(l: int, evo: bool) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
-	var count: int = (6 if evo else 1 + l / 2) + g.lv_extra() / 2
+	var count: int = (6 if evo else 1 + l / 3) + g.lv_extra() / 2
 	var c := m.query(pp.x, pp.y, 460.0)
 	if c == 0:
 		cds["fireball"] = 0.3
@@ -1034,11 +1034,11 @@ func _frost(l: int) -> void:
 	rings.add(pp, 16.0, r, 0.4, ICE, 7.0)
 	g.fx_play(true, [["fx_frost_ring", r / 64.0]], pp, 55.0)
 	rings.add(pp, 8.0, r * 0.75, 0.55, Color(0.85, 0.95, 1.0, 0.8), 3.0, 0.08)
-	# Lv2부터 2레벨마다: 멀리 있는 적 무리에 얼음 폭발이 하나씩 더 터진다
+	# Lv3부터 3레벨마다: 멀리 있는 적 무리에 얼음 폭발이 하나씩 더 터진다
 	var far := m.query(pp.x, pp.y, 380.0)
 	if far > 0:
 		var picks := PackedInt32Array()
-		for k in mini(l / 2, 4):
+		for k in mini(l / 3, 4):
 			picks.append(m.qbuf[randi() % far])
 		for j in picks:
 			var q: Vector2 = m.pos[j]

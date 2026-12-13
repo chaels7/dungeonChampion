@@ -23,6 +23,9 @@ const LOCKED := {"id": "", "name": "", "cd": 1.0, "tmp": "ui_lock", "color": Col
 
 var g
 var id := ""
+## 마법사 타고난 마나 방패: 받는 피해 35%를 마나로(피해 1당 마나 1.2). 마나 방패 기술을 쓰는 동안은 기술이 모두 막는다
+const MAGE_SHIELD := 0.35
+const MAGE_SHIELD_COST := 1.2
 var defs: Array = []  # 칸마다 고른 기술 정의 (안 골랐으면 LOCKED)
 var slots: Array = []  # 칸마다 후보 id 목록
 var evo := [false, false, false]
@@ -519,6 +522,14 @@ func on_player_hit(dmg: float) -> float:
 				_shot("missile", g.ppos - Vector2(0, 16), Vector2.from_angle(rng.randf() * TAU) * 260.0, (12.0 + 1.2 * _lv()) * g.might, 2.5, true)
 		g.fx_play(true, [["au_mana", 0.9], ["fx_hit_ring", 1.4, ARCANE]], g.ppos - Vector2(0, 16), 40.0)
 		dmg -= absorb
+	elif id == "mage" and res > 2.0:
+		# 마법사 타고난 마나 방패(2026-12-13 사용자 요청): 받는 피해의 MAGE_SHIELD만큼 마나로 막는다(피해 1 = 마나 MAGE_SHIELD_COST)
+		var ab := minf(dmg * MAGE_SHIELD, res / MAGE_SHIELD_COST)
+		res -= ab * MAGE_SHIELD_COST
+		dmg -= ab
+		g.skills.rings.add(g.ppos - Vector2(0, 14), 18.0, 34.0, 0.2, Color(ARCANE.r, ARCANE.g, ARCANE.b, 0.8), 3.0)
+		g.fx_play(true, [["au_mana", 0.6], ["fx_hit_ring", 1.0, ARCANE]], g.ppos - Vector2(0, 16), 40.0)
+		g.sfx.skill("au_shield", "magic", -8.0, 200)
 	if has("reflect"):
 		var k := 6.0 * (2.0 if is_evo("reflect") else 1.0)
 		var n: int = g.skills._aoe(g.ppos, 140.0 * g.area, maxf(dmg, 5.0) * k * g.might, 260.0)
@@ -619,7 +630,7 @@ func try_cast(k: int, by_hand: bool = true, dir: Vector2 = Vector2.ZERO) -> bool
 
 
 func _try_cast(k: int, by_hand: bool) -> bool:
-	if not is_ready(k) or g.state != Main.State.PLAYING:
+	if not is_ready(k) or g.state != Main.State.PLAYING or spinning():
 		return false
 	manual = by_hand
 	var need := cost(k)
@@ -1224,11 +1235,24 @@ func _parry(e: bool) -> bool:
 
 
 ## 회오리 베기. 진화(폭풍 칼날): 5초, 범위 +40%, 주변 적을 끌어당긴다
+## 2026-12-13: 쓰는 동안 주인공이 빙글빙글 돌고(main 그리기가 whirl_spin으로 몸 폭을 cos로 접는다),
+## 다른 기술·기본 공격·궁극기·특수기는 잠시 못 쓴다(spinning()). 이동은 된다
 func _whirl(e: bool) -> bool:
 	whirl_t = 5.0 if e else 3.0
 	whirl_tick = 0.0
 	g.sfx.skill("sk_whirl", "heavy")
+	g.hero_play("atk")
 	return true
+
+
+## 회오리 베기 중이면 true: 다른 공격을 막는다
+func spinning() -> bool:
+	return whirl_t > 0.0
+
+
+## 회오리 베기 중 몸이 도는 각도(1초에 약 3바퀴)
+func whirl_spin() -> float:
+	return t * 19.0
 
 
 func _update_whirl(dt: float) -> void:
@@ -1239,6 +1263,7 @@ func _update_whirl(dt: float) -> void:
 	if whirl_tick > 0.0:
 		return
 	whirl_tick = 0.2
+	g.sfx.layer("ba_slash", -10.0, 150, true, randf_range(0.9, 1.1))
 	var pp: Vector2 = g.ppos
 	var e := is_evo("whirl")
 	var r: float = 95.0 * g.area * (1.4 if e else 1.0)
@@ -2677,13 +2702,7 @@ func draw(sk) -> void:
 				var p: Vector2 = pp + Vector2.from_angle(ang) * wr - Vector2(0, 10)
 				sk._air(sp, p.x, p.y, 1.2, 1.2, ang + PI / 2.0 if not sp.spin else t * 20.0, sp.fi(t, 16.0))
 		r.circle(pp, wr * 1.64, Color(1.0, 0.85, 0.6, 0.35), 2.0)
-	# 방패 돌진이 준비되면 돌진할 방향을 발밑에 점선으로 보여 준다
-	for k in defs.size():
-		if String(defs[k]["id"]) == "bash" and is_ready(k) and move_t <= 0.0:
-			var dir := _dir()
-			for s in 5:
-				var p: Vector2 = pp + Vector2(0, 10) + dir * (40.0 + s * 46.0)
-				r.circle(p, 4.0 + s * 0.6, Color(0.75, 0.88, 1.0, 0.55 - s * 0.08), 2.0)
+	# (방패 돌진 방향 점선은 2026-12-13에 뺐다: 방향이 바뀔 때마다 보여 뜻을 알기 어렵다. 방향은 기술 버튼을 끌어 조준한다)
 	if guard_t > 0.0:
 		var gc := RAGE if id == "warrior" else Color(0.85, 0.9, 1.0)
 		r.circle(pp - Vector2(0, 6), 26.0 + 2.0 * sin(t * 10.0), Color(gc.r, gc.g, gc.b, 0.7), 2.0)

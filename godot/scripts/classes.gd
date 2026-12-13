@@ -120,7 +120,7 @@ func raise_info() -> Array:
 		return []
 	var l: int = g.weapons.level("skeleton")
 	var evo: bool = g.weapons.is_evolved("skeleton")
-	var cap: int = ((4 + l / 2) if evo else (3 + l / 2)) + g.lv_extra()
+	var cap: int = ((4 + l / 3) if evo else (3 + l / 3)) + g.lv_extra()
 	var mine := 0
 	for mn in minions:
 		if mn["life"] < 100.0 and not mn.get("ult", false):
@@ -271,7 +271,7 @@ func special_ready() -> bool:
 
 
 func cast_special() -> bool:
-	if not special_ready() or g.state != Main.State.PLAYING:
+	if not special_ready() or g.state != Main.State.PLAYING or g.actives.spinning():
 		return false
 	special_cd = SPECIAL_CD
 	var pp: Vector2 = g.ppos
@@ -402,7 +402,7 @@ func _fire_orbs(l: int, evo: bool) -> void:
 	if tgt < 0:
 		cds["orb"] = 0.25
 		return
-	var count: int = (5 if evo else 1 + l / 2) + g.lv_extra()
+	var count: int = (5 if evo else 1 + l / 3) + g.lv_extra()
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var e := (orb_i % 3) + 1
@@ -490,7 +490,7 @@ func _throw_hammers(l: int, evo: bool) -> void:
 	if tgt < 0:
 		cds["hammer"] = 0.3
 		return
-	var count: int = (5 if evo else 1 + l / 2) + (g.lv_extra() + 1) / 2
+	var count: int = (5 if evo else 1 + l / 3) + (g.lv_extra() + 1) / 2
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var a := base + (k - (count - 1) * 0.5) * 0.5
@@ -630,7 +630,7 @@ func _fire_spears(l: int) -> void:
 	if tgt < 0:
 		cds["bonespear"] = 0.25
 		return
-	var count: int = 1 + l / 2 + g.lv_extra()
+	var count: int = 1 + l / 3 + g.lv_extra()
 	var base := (m.pos[tgt] - pp).angle()
 	for k in count:
 		var a := base + (k - (count - 1) * 0.5) * 0.16
@@ -689,7 +689,7 @@ func _raise(p: Vector2, lord: bool, life: float) -> void:
 ## 네크로맨서 기본 공격: 시체 일으키기 (2026-12-11). 쿨타임마다 가까운 시체를 1 + 레벨/2 구 일으킨다.
 ## 시체가 없으면 주인 둘레 땅에서 짧게 사는 해골을 하나 불러낸다(판 시작에도 싸울 수 있게)
 func _summon(l: int, evo: bool) -> void:
-	var cap := (4 + l / 2) if evo else (3 + l / 2)
+	var cap := (4 + l / 3) if evo else (3 + l / 3)
 	var mine := 0
 	for mn in minions:
 		if mn["life"] < 100.0 and not mn.get("ult", false):
@@ -699,7 +699,7 @@ func _summon(l: int, evo: bool) -> void:
 		skel_tier_seen = tr_
 		g.toast(TranslationServer.translate("해골 진화: %s") % TranslationServer.translate(SKEL_TIER_NAME[tr_]), Color(0.6, 1.0, 0.6))
 		g.skills.rings.add(g.ppos, 20.0, 260.0, 0.6, SOUL, 6.0)
-	var n := mini(1 + l / 2 + g.lv_extra() / 2, cap - mine)
+	var n := mini(1 + l / 3 + g.lv_extra() / 2, cap - mine)
 	if n <= 0:
 		cds["skeleton"] = 0.3
 		return

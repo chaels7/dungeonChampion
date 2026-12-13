@@ -169,7 +169,7 @@ func update(dt: float) -> void:
 		if w["id"] == "orbit" or not Data.WEAPON_IDS.has(w["id"]):
 			continue
 		w["cd"] -= dt
-		if w["cd"] > 0.0:
+		if w["cd"] > 0.0 or g.actives.spinning():
 			continue
 		var evo: bool = w["evo"]
 		match w["id"]:
@@ -296,7 +296,7 @@ func _orbit_radius() -> float:
 func _fire_arrows(l: int, evo: bool) -> void:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
-	var count: int = (7 if evo else 1 + l / 2) + g.lv_extra()
+	var count: int = (7 if evo else 1 + l / 3) + g.lv_extra()
 	var pierce: int = (8 if evo else 1 + l / 3) + g.w_pierce
 	var dmg: float = (12.0 + 4.0 * l) * g.might * (2.0 if evo else 1.0)
 	if g.w_no_pierce > 0.0:   # 관통 불가 무기: 첫 적에서 멈추는 대신 더 아프다

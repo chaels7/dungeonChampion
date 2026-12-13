@@ -3,7 +3,7 @@ extends Node
 ## 효과음. res://assets/audio/ 에 sfx_*.ogg|wav|mp3 가 있으면 그 파일을 쓰고, 없으면 코드로 합성한 임시음을 쓴다.
 ## 같은 접두어의 파일(sfx_hit_flesh_1, _2, ...)이 여러 개면 매번 랜덤으로 고른다. 파일명 규칙은 docs/ASSETS.md 5장.
 const RATE := 22050
-const VOICES := 24
+const VOICES := 32
 const AUDIO_DIR := "res://assets/audio/"
 const EXTS := ["ogg", "wav", "mp3"]
 ## 내부 키 -> 파일 접두어
@@ -28,6 +28,9 @@ const DUCK_DB := -9.0
 var streams := {}
 var from_file := {}
 var players: Array[AudioStreamPlayer] = []
+## 목소리마다 중요한 소리인지(2026-12-13: 기술 소리가 0.5초 만에 타격·처치음에 빼앗겨 끊겼다).
+## 낮은 우선순위 소리는 빈 목소리나 다른 낮은 소리 자리만 쓰고, 중요한 소리를 끊지 않는다
+var vprio: Array[bool] = []
 var last := {}
 var voice := 0
 var xp_step := 0
@@ -70,6 +73,7 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		players.append(p)
+		vprio.append(false)
 	for key in FILES:
 		var list := _load_files(FILES[key])
 		if not list.is_empty():
@@ -235,12 +239,34 @@ func _play(key: String, vol_db: float = 0.0, pitch: float = 1.0, idx: int = -1, 
 	if low_priority and _active_voices() >= VOICES - 6:
 		return
 	var list: Array = streams[key]
-	var p := players[voice]
-	voice = (voice + 1) % VOICES
+	var vi := _pick_voice(low_priority)
+	if vi < 0:
+		return
+	var p := players[vi]
+	vprio[vi] = not low_priority
 	p.stream = list[randi() % list.size()] if idx < 0 or idx >= list.size() else list[idx]
 	p.volume_db = vol_db
 	p.pitch_scale = pitch
 	p.play()
+## 쓸 목소리: 빈 것 → 낮은 소리가 쓰던 것(가장 오래된 차례) → 중요한 소리면 차례대로. 낮은 소리는 중요한 소리를 끊지 못한다(-1)
+func _pick_voice(low: bool) -> int:
+	for k in VOICES:
+		var i := (voice + k) % VOICES
+		if not players[i].playing:
+			voice = (i + 1) % VOICES
+			return i
+	for k in VOICES:
+		var i := (voice + k) % VOICES
+		if not vprio[i]:
+			voice = (i + 1) % VOICES
+			return i
+	if low:
+		return -1
+	var j := voice
+	voice = (voice + 1) % VOICES
+	return j
+
+
 func hit(crit: bool, bone: bool) -> void:
 	combo = mini(combo + 1, 15)
 	combo_t = 0.6

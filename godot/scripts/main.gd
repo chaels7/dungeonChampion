@@ -238,6 +238,10 @@ var plevel := 1
 var sp_pts := 0
 ## 강화 점수를 쓰지 않고 둔 시간(안내 말풍선)
 var sp_idle := 0.0
+var sp_hint_t := 0.0
+var sp_last := 0
+const SP_HINT_SHOW := 4.0
+const SP_HINT_GAP := 60.0
 var dbg_no_grow := false
 var pxp := 0.0
 var panim := 0.0
@@ -2294,6 +2298,9 @@ func start(weapon: String) -> void:
 	iframes = 0.0
 	plevel = 1
 	sp_pts = 0
+	sp_last = 0
+	sp_hint_t = 0.0
+	sp_idle = 0.0
 	pxp = 0.0
 	panim = 0.0
 	pflash = 0.0
@@ -4633,13 +4640,23 @@ func _process(delta: float) -> void:
 		ui.set_loadout(_loadout_text())
 		ui.set_equipment(equip, equip_u)
 	ui.update_hud(php, max_hp, pxp, float(Data.xp_needed(plevel)), plevel, time, kills, run_gold)
-	# 강화 안내: 강화 창을 3번 열기 전까지는 점수가 생기면 늘 보이고, 그 뒤에는 점수를 3 넘게 쌓아 두거나 20초 넘게 안 쓰면 보인다
+	# 강화 안내(2026-12-13 계속 떠 있어 거슬린다): 새 점수를 받으면 잠깐(SP_HINT_SHOW초), 안 쓰고 두면 SP_HINT_GAP초마다 잠깐.
+	# 강화 창을 처음 몇 번 열기 전에는 간격을 줄인다
+	if sp_pts > sp_last:
+		sp_hint_t = SP_HINT_SHOW
+		sp_idle = 0.0
+	sp_last = sp_pts
 	if sp_pts > 0:
 		sp_idle += delta
+		var gap := SP_HINT_GAP * (0.5 if int(Save.settings.get("stat_opened", 0)) < 3 else 1.0)
+		if sp_idle >= gap:
+			sp_idle = 0.0
+			sp_hint_t = SP_HINT_SHOW
 	else:
 		sp_idle = 0.0
-	var opened := int(Save.settings.get("stat_opened", 0))
-	ui.set_sp(sp_pts, not bot and state == State.PLAYING and (opened < 3 or sp_pts >= 3 or sp_idle > 20.0))
+		sp_hint_t = 0.0
+	sp_hint_t = maxf(0.0, sp_hint_t - delta)
+	ui.set_sp(sp_pts, not bot and state == State.PLAYING and sp_hint_t > 0.0)
 	ui.set_joystick(joy_active, joy_base, joy_vec * 55.0)
 	if state != State.TITLE:
 		var gg := cls.gauge()
@@ -4852,11 +4869,16 @@ func _render(raw_dt: float) -> void:
 	var alpha := 0.55 if (iframes > 0.0 and int(iframes * 24.0) % 2 == 0) else 1.0
 	var hy := ppos.y + HERO_FEET - hatlas.center_lift(name) - actives.hero_lift()
 	var bt := hero_tint * hero_gear_tint
-	hero_mm.put(0, ppos.x, hy, sz.x * pface, sz.y, 0.0, uv, Color(bt.r, bt.g, bt.b, alpha))
+	var wx := sz.x * pface
+	if actives.spinning():
+		# 회오리 베기: 몸 폭을 cos로 접었다 펴서 제자리에서 도는 것처럼 보인다(뒤집힐 때 좌우도 바뀐다)
+		var cw := cos(actives.whirl_spin())
+		wx = sz.x * signf(cw if absf(cw) > 0.001 else 1.0) * maxf(0.18, absf(cw))
+	hero_mm.put(0, ppos.x, hy, wx, sz.y, 0.0, uv, Color(bt.r, bt.g, bt.b, alpha))
 	if hero_glow.a > 0.0:
 		var pulse := 0.7 + 0.2 * sin(time * 4.0)
 		var gc := hero_glow.lightened(0.35)
-		hero_glow_mm.put(0, ppos.x, hy - sz.y * 0.02, sz.x * pface * 1.28, sz.y * 1.18, 0.0, uv, Color(gc.r, gc.g, gc.b, pulse * alpha))
+		hero_glow_mm.put(0, ppos.x, hy - sz.y * 0.02, wx * 1.28, sz.y * 1.18, 0.0, uv, Color(gc.r, gc.g, gc.b, pulse * alpha))
 		hero_glow_mm.set_count(1)
 	else:
 		hero_glow_mm.set_count(0)

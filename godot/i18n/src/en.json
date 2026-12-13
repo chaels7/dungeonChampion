@@ -1878,5 +1878,7 @@
  "강화 점수를 얻었다! 오른쪽 위 [강화]를 눌러 보세요": "Upgrade point earned! Tap [Upgrade] at the top right",
  "강화 점수 +%d\n눌러서 공격·기술 올리기 ▶": "Upgrade points +%d\nTap to power up ▶",
  "수호 칼날이 생겼다! 레벨이 오를수록 강해진다": "Guardian Blades unlocked! They grow stronger as you level up",
- "수호 칼날 진화!": "Guardian Blades evolved!"
+ "수호 칼날 진화!": "Guardian Blades evolved!",
+ "화살 1발 추가, 관통 +1": "+1 arrow, +1 pierce",
+ "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -30. 마나 방패: 받는 피해 35%를 마나로 막는다": "Arcane: Attack +10%, area +10%, cooldown -5%, max health -30. Mana Shield: mana absorbs 35% of damage taken"
 }

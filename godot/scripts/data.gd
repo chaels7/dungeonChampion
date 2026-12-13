@@ -1158,41 +1158,41 @@ static func weapon_level_desc(id: String, l: int) -> String:
 		"orbit":
 			return "검 1개 추가" if l % 2 == 0 else "공격력과 회전속도 증가"
 		"arrow":
-			if l % 2 == 0:
-				return "화살 1발 추가"
-			return "관통 +1" if l % 3 == 0 else "공격력 증가"
+			if l % 3 == 0:
+				return "화살 1발 추가, 관통 +1"
+			return "공격력 증가"
 		"lightning":
 			return "연쇄 +1, 공격력 증가"
 		"axe":
-			return "도끼 1개 추가" if l % 2 == 0 else "공격력 증가"
+			return "도끼 1개 추가" if l % 3 == 0 else "공격력 증가"
 		"fissure":
 			return "갈래 1개 추가" if l % 3 == 0 else "길이와 공격력 증가, 쿨다운 감소"
 		"shield":
 			return "공격력, 밀쳐내기 증가, 쿨다운 감소"
 		"fireball":
-			return "화염구 1개 추가" if l % 2 == 0 else "폭발 범위와 불길 증가"
+			return "화염구 1개 추가" if l % 3 == 0 else "폭발 범위와 불길 증가"
 		"frost":
-			return "얼음 폭발 1개 추가" if l % 2 == 0 else "범위와 둔화 증가"
+			return "얼음 폭발 1개 추가" if l % 3 == 0 else "범위와 둔화 증가"
 		"trap":
 			return "한 번에 던지는 덫 +1" if l % 3 == 0 else "최대 덫 +1, 피해와 속박 시간 증가"
 		"wolf":
 			return "늑대 1마리 추가" if l % 3 == 0 else "공격력과 속도 증가"
 		"orb":
-			return "구 1개 추가" if l % 2 == 0 else "공격력과 폭발 범위 증가"
+			return "구 1개 추가" if l % 3 == 0 else "공격력과 폭발 범위 증가"
 		"hammer":
-			return "망치 1개 추가" if l % 2 == 0 else "공격력과 거리 증가"
+			return "망치 1개 추가" if l % 3 == 0 else "공격력과 거리 증가"
 		"aura":
 			return "범위, 피해, 회복 증가"
 		"sanctuary":
 			return "작은 성역 1개 추가" if l % 3 == 0 else "성역 범위와 지속 시간 증가"
 		"bonespear":
-			return "창 1개 추가" if l % 2 == 0 else "공격력과 관통 증가"
+			return "창 1개 추가" if l % 3 == 0 else "공격력과 관통 증가"
 		"skeleton":
 			if l == 3:
 				return "해골 전사로 진화: 공격력 ×1.4, 더 오래 산다"
 			if l == 5:
 				return "해골 기사로 진화: 공격력 ×1.9, 내려치면 둘레도 맞는다"
-			return "한 번에 일으키는 시체 +1, 최대 수 +1" if l % 2 == 0 else "해골 공격력 증가, 쿨타임 감소"
+			return "한 번에 일으키는 시체 +1, 최대 수 +1" if l % 3 == 0 else "해골 공격력 증가, 쿨타임 감소"
 		"corpse":
 			return "동시 폭발 +1" if l % 3 == 0 else "폭발 피해 증가"
 		_:
@@ -1247,7 +1247,7 @@ const CHARACTERS: Array[Dictionary] = [
 	{"id": "warrior", "name": "전사", "desc": "단단한 갑옷을 두른 근접 전사", "trait": "강인함: 최대 체력 +80, 받는 피해 -15%",
 		"weapon": "slash", "cost": 0, "sprite": "hero", "tint": Color(1, 1, 1),
 		"hp": 80.0, "might": 0.0, "speed": 0.0, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.85},
-	{"id": "mage", "name": "마법사", "desc": "넓은 범위를 휩쓰는 원소술사", "trait": "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -30",
+	{"id": "mage", "name": "마법사", "desc": "넓은 범위를 휩쓰는 원소술사", "trait": "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -30. 마나 방패: 받는 피해 35%를 마나로 막는다",
 		"weapon": "orb", "cost": 800, "sprite": "hero_mage", "tint": Color(0.78, 0.62, 1.0),
 		"hp": -30.0, "might": 0.1, "speed": 0.0, "area": 0.1, "magnet": 0.0, "cdr": 0.95, "crit": 0.0, "taken": 1.0},
 	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +20",
