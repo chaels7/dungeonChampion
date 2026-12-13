@@ -248,6 +248,7 @@ func _do_slash(dir: float, l: int, evo: bool, back: bool = false) -> void:
 		g.hit(i, dmg, dir, (m.pos[i].y - pp.y) * 0.004, 520.0 if evo else 420.0)
 		hits += 1
 	if hits > 0:
+		g.sfx.layer("ba_slash", -5.0, 90, true)
 		if hits >= 3:
 			g.fx.add_hitstop(0.03)
 			g.fx_over.play("fx_hit_ring", c, 50.0, 1.6 if evo else 1.2)
@@ -299,6 +300,7 @@ func _fire_arrows(l: int, evo: bool) -> void:
 	if first < 0:
 		return
 	g.sfx.arrow()
+	g.sfx.layer("ba_bow", -7.0, 70, true)
 	g.hero_play("shoot")
 	var a0 := atan2(m.pos[first].y - pp.y, m.pos[first].x - pp.x)
 	g.fx_over.play("fx_arrow_muzzle", pp + Vector2(cos(a0), sin(a0)) * 22.0 - Vector2(0, 6), 50.0, 1.0, a0)
@@ -347,6 +349,7 @@ func _update_projectiles(dt: float) -> void:
 				continue
 			pr.hit.append(u)
 			g.hit(i, pr.dmg, dir.x, dir.y, 260.0)
+			g.sfx.layer("ba_arrowhit", -9.0, 60, true)
 			g.fx_over.play("fx_arrow_hit_evo" if pr.evo else "fx_arrow_hit", m.pos[i] - Vector2(0, 6), 50.0, 1.0 if pr.evo else 0.9, dir.angle())
 			pr.pierce -= 1
 			if pr.pierce <= 0:

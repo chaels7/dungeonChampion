@@ -412,6 +412,8 @@ func _fire_orbs(l: int, evo: bool) -> void:
 			"dmg": (14.0 + 5.0 * l) * g.might * (1.3 if evo else 1.0), "r": (30.0 + 3.0 * l) * g.area * g.lv_area()})
 	g.hero_play("shoot")
 	g.sfx.play("fire", -8.0, 120)
+	# 마지막에 쏜 원소에 맞는 소리를 겹친다(불, 얼음, 번개)
+	g.sfx.layer(["ba_orbfire", "ba_orbice", "ba_orbzap"][(orb_i + 2) % 3], -7.0, 110, true)
 
 
 func _update_orbs(dt: float) -> void:
@@ -497,6 +499,7 @@ func _throw_hammers(l: int, evo: bool) -> void:
 	g.face_to(cos(base))
 	g.hero_play("atk")
 	g.sfx.play("heavy", -6.0, 120)
+	g.sfx.layer("ba_hammer", -5.0, 120)
 
 
 func _update_hammers(dt: float) -> void:
@@ -636,6 +639,7 @@ func _fire_spears(l: int) -> void:
 			"pierce": 1 if np else 2 + l / 2 + g.w_pierce, "dmg": (12.0 + 5.0 * l) * g.might * (1.0 + g.w_no_pierce if np else 1.0), "hit": []})
 	g.hero_play("shoot")
 	g.sfx.play("dark", -8.0, 150)
+	g.sfx.layer("ba_bone", -7.0, 120, true)
 
 
 func _update_spears(dt: float) -> void:
@@ -717,6 +721,7 @@ func _summon(l: int, evo: bool) -> void:
 		g.skills.rings.add(q, 6.0, 46.0, 0.35, SOUL, 4.0)
 		_raise(q, evo, 10.0)
 	g.sfx.play("dark", -8.0, 200)
+	g.sfx.layer("ba_raise", -5.0, 400)
 
 
 func _explode_corpses(l: int) -> void:

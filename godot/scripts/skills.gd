@@ -382,6 +382,39 @@ func atk_frame(s: Spr, left: float) -> int:
 
 
 ## 공중 그림 한 장. alpha만 바꿀 수 있고 색은 Spr.tint
+## 내 소환수 표시 색 (엘프 늑대·정령, 다른 직업 소환수)
+const OWN_ELF := Color(0.55, 1.0, 0.4)
+
+
+## 내 소환수 표시: 발밑 납작한 고리(숨 쉬듯), 머리 위 아래를 가리키는 표식(둥실), 주인과 잇는 가는 실(최대 12개).
+## s는 몸 크기 배율, ph는 개체마다 다른 위상. 그린 실 개수를 돌려준다(다음 호출에 넘긴다)
+func own_mark(p0: Vector2, s0: float, col: Color, ph: float, tethers: int, a0: float = 1.0) -> int:
+	var rr: RingNode = rings
+	var br := 1.0 + 0.08 * sin(t * 4.0 + ph)
+	rr.ellipse(p0 + Vector2(0, 14.0 * s0), 15.0 * s0 * br, 5.5 * s0 * br, Color(col, 0.9 * a0), 3.0)
+	rr.ellipse(p0 + Vector2(0, 14.0 * s0), 9.0 * s0 * br, 3.2 * s0 * br, Color(1.0, 1.0, 0.9, 0.55 * a0), 2.0)
+	var hy := p0.y - 30.0 * s0 - 3.0 * sin(t * 3.0 + ph)
+	var mc := Color(col, 0.95 * a0)
+	rr.seg(Vector2(p0.x - 5.0, hy - 4.0), Vector2(p0.x + 5.0, hy - 4.0), mc, 2.5)
+	rr.seg(Vector2(p0.x - 5.0, hy - 4.0), Vector2(p0.x, hy + 3.0), mc, 2.5)
+	rr.seg(Vector2(p0.x + 5.0, hy - 4.0), Vector2(p0.x, hy + 3.0), mc, 2.5)
+	var pp: Vector2 = g.ppos
+	var d0 := p0 - pp
+	if tethers < 12 and d0.length() < 360.0 and d0.length() > 24.0:
+		tethers += 1
+		var a := pp - Vector2(0, 14)
+		var b := p0 - Vector2(0, 8.0 * s0)
+		var side := Vector2(-(b - a).y, (b - a).x).normalized() * 5.0
+		var mid := (a + b) * 0.5 + side * sin(t * 5.0 + ph)
+		var tc := Color(col, 0.22 * a0)
+		rr.seg(a, mid, tc, 1.5)
+		rr.seg(mid, b, tc, 1.5)
+		var k := fmod(t * 0.9 + ph * 0.25, 1.0)
+		var q := a.lerp(mid, k * 2.0) if k < 0.5 else mid.lerp(b, k * 2.0 - 1.0)
+		rr.circle(q, 1.5, Color(1.0, 1.0, 0.85, 0.7 * a0), 2.5)
+	return tethers
+
+
 func _air(s: Spr, x: float, y: float, scale_x: float, scale_y: float, rot: float, f: int, alpha: float = 1.0, tint := Color.WHITE) -> void:
 	var slot := 3 if s.c else 2
 	if _n[slot] >= AIR_CAP:
@@ -493,6 +526,7 @@ func try_cast() -> bool:
 	g.fx.ult_shake(0.75)
 	ult_buzz_t = 0.4
 	g.hero_play("atk")
+	g.sfx.layer("ul_" + g.char_id, 0.0, 500)
 	Ach.unlock("ult_1")
 	match ult:
 		"quake":
@@ -528,6 +562,8 @@ func try_cast() -> bool:
 			g.sfx.ult_skill("ult_storm", "wind")
 		"divine", "legion":
 			ult_t = g.cls.cast_ult(ult)
+	_ult_flourish(true)
+	ult_fx_t = 0.2
 	g.toast(TranslationServer.translate(Data.ULTS[ult]["name"]) + "!", Color(1.0, 0.86, 0.3))
 	return true
 
@@ -604,6 +640,46 @@ func _quake(kr: float = 1.0, lava: bool = false) -> void:
 	g.sfx.ult_skill("ult_quake", "boom")
 
 
+## 궁극기 덧 이펙트(2026-12-13 "궁극기는 이펙트 라이브러리를 더 활용"): 시전 순간 주인공 둘레 3겹(start),
+## 지속 중 0.16초마다 주변 적 자리에 하나씩(tick, 돌아가며). 후보 목록이라 그림이 없으면 대체 그림을 쓴다
+const GOLD_U := Color(1.0, 0.85, 0.35)
+const ULT_FX := {
+	"quake": {"start": [[["sx_slam", 2.2], ["fx_rage_burst", 2.6]], [["fx_rage_aura", 2.0], ["au_rage", 1.6]], [["fx_levelup_pillar", 1.6, Color(1.0, 0.4, 0.2)]]],
+		"tick": [[["fx_ground_crack", 1.6, Color(1.0, 0.6, 0.35)]], [["ult_quake_rock", 0.8, Color.WHITE, false], ["fx_death_smoke", 1.4]], [["fx_rage_burst", 1.0], ["fx_hit_ring", 1.8, Color(1.0, 0.5, 0.25)]]]},
+	"meteor": {"start": [[["fx_summon_portal", 2.6, Color(1.0, 0.55, 0.25)]], [["fx_special_mage", 2.2], ["au_power", 1.6]], [["sx_overload", 1.6], ["fx_levelup_ring", 2.2, Color(1.0, 0.6, 0.3)]]],
+		"tick": [[["fx_fire_patch", 1.2], ["fx_death_fire", 1.2]], [["fx_react_overload", 1.1], ["fx_fire_burst", 0.9]], [["fx_orb_pop_fire", 1.4], ["fx_hit_ring", 1.8, Color(1.0, 0.6, 0.3)]]]},
+	"storm": {"start": [[["sx_windwalk", 1.8], ["fx_spirit_gust", 2.0]], [["fx_special_elf", 2.2], ["au_wind", 1.6]], [["sx_hawkeye", 1.6], ["fx_levelup_ring", 2.2, Color(0.6, 1.0, 0.5)]]],
+		"tick": [[["fx_arrow_rain_hit", 1.1], ["fx_arrow_hit", 1.4]], [["fx_focus_hit", 1.1], ["fx_hit_spark", 1.6]], [["fx_trap_snap", 0.9], ["fx_hit_ring", 1.6, Color(0.6, 1.0, 0.5)]]]},
+	"divine": {"start": [[["skill_sanctuary", 1.6], ["fx_levelup_ring", 2.6, GOLD_U]], [["fx_special_paladin", 2.2], ["au_heal", 1.6]], [["fx_holy_aura", 2.0], ["fx_levelup_pillar", 1.6, GOLD_U]]],
+		"tick": [[["fx_hammer_burst", 1.2], ["fx_hit_crit", 1.6, GOLD_U]], [["fx_faith_gain", 1.4], ["fx_levelup_pillar", 0.9, GOLD_U]], [["fx_hammer_hit", 1.4], ["fx_hit_ring", 2.0, GOLD_U]]]},
+	"legion": {"start": [[["fx_summon_portal", 2.4, Color(0.5, 1.0, 0.6)]], [["fx_special_necromancer", 2.2], ["au_lich", 1.6]], [["fx_bone_shield", 1.6], ["fx_levelup_ring", 2.2, Color(0.5, 1.0, 0.6)]]],
+		"tick": [[["fx_soul_wisp", 1.4], ["fx_death_soul", 1.4]], [["fx_corpse_explode", 1.0], ["fx_death_bone", 1.4]], [["fx_bone_hit", 1.4], ["fx_hit_ring", 1.8, Color(0.5, 1.0, 0.6)]]]},
+}
+var ult_fx_t := 0.0
+var ult_fx_i := 0
+
+
+func _ult_flourish(start: bool) -> void:
+	var d: Dictionary = ULT_FX.get(ult, {})
+	if d.is_empty():
+		return
+	var pp: Vector2 = g.ppos
+	if start:
+		var st: Array = d["start"]
+		g.fx_play(false, st[0], pp + Vector2(0, 10), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
+		g.fx_play(true, st[1], pp - Vector2(0, 16), 45.0, 0.0, 1.0, 0.0, 0.05, 1, true)
+		g.fx_play(true, st[2], pp - Vector2(0, 10), 45.0, 0.0, 1.0, 0.0, 0.15, 1, true)
+		return
+	var tk: Array = d["tick"]
+	var m: Monsters = g.monsters
+	var q: Vector2 = pp + Vector2.from_angle(randf() * TAU) * randf_range(80.0, 360.0)
+	var c := m.query(pp.x, pp.y, 400.0)
+	if c > 0:
+		q = m.pos[m.qbuf[randi() % c]]
+	ult_fx_i = (ult_fx_i + 1) % tk.size()
+	g.fx_play(true, tk[ult_fx_i], q - Vector2(0, 8), 45.0, randf() * TAU if ult_fx_i == 0 else 0.0)
+
+
 func _update_ult(dt: float) -> void:
 	# 궁극기 시간이 끝나도 이미 떨어지는 운석·화살비는 끝까지 처리한다(예전에는 여기서 멈춰 그림이 화면에 남았다)
 	if ult_t <= 0.0 and meteors.is_empty() and rain.is_empty():
@@ -617,6 +693,11 @@ func _update_ult(dt: float) -> void:
 			ult_buzz_t = 0.35
 			g.vibrate(90, 0.75)
 			g.fx.ult_shake(0.3)
+	if casting:
+		ult_fx_t -= dt
+		if ult_fx_t <= 0.0:
+			ult_fx_t = 0.16
+			_ult_flourish(false)
 	ult_t = maxf(0.0, ult_t - dt)
 	spawn_t -= dt
 	match ult if casting else "":
@@ -1236,6 +1317,10 @@ func render() -> void:
 			var p: Vector2 = e["pos"]
 			var k: float = e["t"] / 0.14
 			_air(rs, p.x, p.y - 220.0 * k, 1.0, 1.0, 0.0, int(p.x) % rs.uvs.size() if rs.c else 0)
+	# 내 소환수 표시(2026-12-13 "엘프가 소환한 것도 내 것이라는 표시"): 발밑 고리 + 머리 위 표식 + 주인과 잇는 실
+	var nt := 0
+	for wf in wolves:
+		nt = own_mark(wf["pos"], 1.0, OWN_ELF, float(wf["ph"]), nt)
 	var ws_: Spr = spr["wolf"]
 	var wb: Spr = spr["wolf_bite"]
 	var wi: Spr = spr["wolf_idle"]

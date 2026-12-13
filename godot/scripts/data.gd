@@ -1244,21 +1244,21 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 ## sprite: 아틀라스 애니메이션 접두어(`{sprite}_idle_0` 등). 없으면 전사 스프라이트에 tint를 입혀 임시로 쓴다.
 ## 능력치: hp(+최대 체력), might/speed/area/magnet(+비율), cdr(쿨다운 배율), crit(+확률), taken(받는 피해 배율)
 const CHARACTERS: Array[Dictionary] = [
-	{"id": "warrior", "name": "전사", "desc": "단단한 갑옷을 두른 근접 전사", "trait": "강인함: 최대 체력 +30, 받는 피해 -15%",
+	{"id": "warrior", "name": "전사", "desc": "단단한 갑옷을 두른 근접 전사", "trait": "강인함: 최대 체력 +80, 받는 피해 -15%",
 		"weapon": "slash", "cost": 0, "sprite": "hero", "tint": Color(1, 1, 1),
-		"hp": 30.0, "might": 0.0, "speed": 0.0, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.85},
-	{"id": "mage", "name": "마법사", "desc": "넓은 범위를 휩쓰는 원소술사", "trait": "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -20",
+		"hp": 80.0, "might": 0.0, "speed": 0.0, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.85},
+	{"id": "mage", "name": "마법사", "desc": "넓은 범위를 휩쓰는 원소술사", "trait": "마력: 공격력 +10%, 범위 +10%, 쿨다운 -5%, 최대 체력 -30",
 		"weapon": "orb", "cost": 800, "sprite": "hero_mage", "tint": Color(0.78, 0.62, 1.0),
-		"hp": -20.0, "might": 0.1, "speed": 0.0, "area": 0.1, "magnet": 0.0, "cdr": 0.95, "crit": 0.0, "taken": 1.0},
-	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +60",
+		"hp": -30.0, "might": 0.1, "speed": 0.0, "area": 0.1, "magnet": 0.0, "cdr": 0.95, "crit": 0.0, "taken": 1.0},
+	{"id": "elf", "name": "엘프", "desc": "날렵한 숲의 궁수", "trait": "명사수: 치명타 +10%, 이동속도 +12%, 자석 범위 +30%, 최대 체력 +20",
 		"weapon": "arrow", "cost": 1200, "sprite": "hero_elf", "tint": Color(0.62, 1.0, 0.62),
-		"hp": 60.0, "might": 0.0, "speed": 0.12, "area": 0.0, "magnet": 0.3, "cdr": 1.0, "crit": 0.0, "taken": 1.0},
-	{"id": "paladin", "name": "성전사", "desc": "불굴의 수호자. 버티며 반격한다", "trait": "수호: 최대 체력 +50, 받는 피해 -10%, 공격력 +25%, 이동속도 -10%",
+		"hp": 20.0, "might": 0.0, "speed": 0.12, "area": 0.0, "magnet": 0.3, "cdr": 1.0, "crit": 0.0, "taken": 1.0},
+	{"id": "paladin", "name": "성전사", "desc": "불굴의 수호자. 버티며 반격한다", "trait": "수호: 최대 체력 +120, 받는 피해 -10%, 공격력 +25%, 이동속도 -10%",
 		"weapon": "hammer", "cost": 1600, "sprite": "hero_paladin", "tint": Color(1.0, 0.92, 0.65),
-		"hp": 50.0, "might": 0.25, "speed": -0.1, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.9},
-	{"id": "necromancer", "name": "네크로맨서", "desc": "군단을 부리는 사령술사. 혼자는 약하다", "trait": "사령: 공격력 -10%, 자석 범위 +20%, 최대 체력 +15",
+		"hp": 120.0, "might": 0.25, "speed": -0.1, "area": 0.0, "magnet": 0.0, "cdr": 1.0, "crit": 0.0, "taken": 0.9},
+	{"id": "necromancer", "name": "네크로맨서", "desc": "군단을 부리는 사령술사. 혼자는 약하다", "trait": "사령: 공격력 -10%, 자석 범위 +20%",
 		"weapon": "skeleton", "cost": 2000, "sprite": "hero_necromancer", "tint": Color(0.62, 0.95, 0.68),
-		"hp": 15.0, "might": -0.1, "speed": 0.0, "area": 0.0, "magnet": 0.2, "cdr": 1.0, "crit": 0.0, "taken": 1.0}
+		"hp": 0.0, "might": -0.1, "speed": 0.0, "area": 0.0, "magnet": 0.2, "cdr": 1.0, "crit": 0.0, "taken": 1.0}
 ]
 
 

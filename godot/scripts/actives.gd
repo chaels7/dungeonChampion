@@ -659,6 +659,11 @@ func _try_cast(k: int, by_hand: bool) -> bool:
 		g.fx_play(true, [["fx_death_bone", 0.9], ["fx_hit_ring", 1.4, BONE]], g.ppos - Vector2(0, 12), 40.0)
 	if CAST_SND.has(sid):
 		g.sfx.skill("sk_" + sid, CAST_SND[sid], -2.0)
+	# 소리 층(2026-12-13 "효과음이 부족하다"): 직업 시전음 + 가끔 기합(전사·엘프) + 0.12초 뒤 직업 타격음
+	g.sfx.layer("cl_" + id, -5.0, 80)
+	if (id == "warrior" or id == "elf") and randf() < 0.45:
+		g.sfx.layer("vo_" + id, -4.0, 900)
+	later.append({"t": t + 0.12, "f": func(): g.sfx.layer("imp_" + id, -4.0, 80)})
 	if g.log_on:
 		print("  SKILL %s%s t=%ds" % [sid, "+" if e else "", int(g.time)])
 	var base := float(defs[k]["cd"])
@@ -2702,7 +2707,14 @@ func draw(sk) -> void:
 			sc = 0.5 * float(s["r"]) / 26.0
 		var rot := v.angle() if s["kind"] != "hammer" else t * 18.0
 		sk._air(sp, s["pos"].x, s["pos"].y, sc, sc, rot, sp.fi(t, 14.0))
-	# 소환수
+	# 소환수 (내 것 표시: 발밑 고리, 머리 위 표식, 주인과 잇는 실. 미끼는 표시하지 않는다)
+	var nt := 0
+	var oc: Color = Data.CLASS_CRIT.get(g.char_id, {}).get("col", Skills.OWN_ELF)
+	for a in pets:
+		if String(a["kind"]) != "decoy":
+			if not a.has("ph"):
+				a["ph"] = randf() * 6.0
+			nt = sk.own_mark(a["pos"], float(a.get("sc", 1.0)), Skills.OWN_ELF if g.char_id == "elf" else oc, float(a["ph"]), nt, minf(1.0, float(a["life"]) * 2.0))
 	for a in pets:
 		var kind: String = a["kind"]
 		var al := minf(1.0, float(a["life"]) * 2.0)

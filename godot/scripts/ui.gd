@@ -76,6 +76,8 @@ var on_bag := Callable()
 var on_stat := Callable()
 var stat_btn: Button
 var stat_n := -1
+## 강화 안내 말풍선(처음 하는 사람에게 강화 버튼을 누르라고 알려 준다)
+var stat_hint: Label
 var bag_btn: Button
 var hud_hidden := false
 var pause_btn: Button
@@ -632,6 +634,29 @@ func setup(a: AtlasData) -> void:
 			on_stat.call())
 	hud.add_child(stat_btn)
 	style_btn(stat_btn, "normal")
+	# 강화 안내(2026-12-13 "처음 하는 사람은 스탯 올리는 걸 모를 수 있다"): 버튼 왼쪽 말풍선 + 화살표, 좌우로 통통 튄다
+	stat_hint = Label.new()
+	stat_hint.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stat_hint.offset_right = -74.0
+	stat_hint.offset_left = -330.0
+	stat_hint.offset_top = 206.0
+	stat_hint.offset_bottom = 256.0
+	stat_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	stat_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stat_hint.add_theme_font_size_override("font_size", fs(13))
+	stat_hint.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+	stat_hint.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02))
+	stat_hint.add_theme_constant_override("outline_size", 6)
+	var hsb := StyleBoxFlat.new()
+	hsb.bg_color = Color(0.12, 0.08, 0.04, 0.85)
+	hsb.border_color = Color(1.0, 0.8, 0.3)
+	hsb.set_border_width_all(2)
+	hsb.set_corner_radius_all(8)
+	hsb.set_content_margin_all(6)
+	stat_hint.add_theme_stylebox_override("normal", hsb)
+	stat_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stat_hint.visible = false
+	hud.add_child(stat_hint)
 	var short := {"helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "offhand": "보조", "ring": "반지", "neck": "목걸이"}
 	for slot in Data.SLOTS:
 		var panel := Panel.new()
@@ -805,10 +830,17 @@ func show_hud(v: bool) -> void:
 	hud.visible = v
 
 
-## 강화 버튼: 남은 점수(n). 점수가 있으면 금빛으로 고동친다
-func set_sp(n: int) -> void:
+## 강화 버튼: 남은 점수(n). 점수가 있으면 금빛으로 고동친다. hint면 왼쪽에 안내 말풍선을 띄운다
+func set_sp(n: int, hint: bool = false) -> void:
 	if stat_btn == null:
 		return
+	if stat_hint != null:
+		stat_hint.visible = hint and n > 0
+		if stat_hint.visible:
+			stat_hint.text = TranslationServer.translate("강화 점수 +%d\n눌러서 공격·기술 올리기 ▶") % n
+			var bx := 8.0 * absf(sin(Time.get_ticks_msec() / 180.0))
+			stat_hint.offset_right = -74.0 - bx
+			stat_hint.offset_left = -330.0 - bx
 	if n != stat_n:
 		stat_n = n
 		stat_btn.text = (TranslationServer.translate("강화") + "\n+%d" % n) if n > 0 else TranslationServer.translate("강화")

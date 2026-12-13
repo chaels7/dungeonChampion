@@ -236,6 +236,8 @@ var plevel := 1
 ## 레벨업 강화 카드(2026-12-10): 남은 장수와 카드가 열려 있는지. 직업 무기 레벨, 기술 레벨(진화·각성)을 골라 올린다
 ## 아직 안 쓴 강화 점수
 var sp_pts := 0
+## 강화 점수를 쓰지 않고 둔 시간(안내 말풍선)
+var sp_idle := 0.0
 var dbg_no_grow := false
 var pxp := 0.0
 var panim := 0.0
@@ -4162,6 +4164,8 @@ func _on_level() -> void:
 	ui.level_banner(plevel, "  ".join(parts))
 	if grow_due(plevel) and not dbg_no_grow:
 		sp_pts += 1
+		if int(Save.settings.get("stat_opened", 0)) == 0 and sp_pts == 1 and not bot:
+			toast(tr("강화 점수를 얻었다! 오른쪽 위 [강화]를 눌러 보세요"), Color(1.0, 0.9, 0.4))
 
 
 ## 강화 점수를 받는 레벨: 20까지 매번, 40까지 2레벨마다, 그 뒤 3레벨마다
@@ -4316,6 +4320,8 @@ func _open_stat() -> void:
 	state = State.PAUSED
 	joy_active = false
 	joy_vec = Vector2.ZERO
+	if not bot:
+		Save.settings["stat_opened"] = int(Save.settings.get("stat_opened", 0)) + 1
 	_show_stat()
 
 
@@ -4430,6 +4436,7 @@ func _spawn_ring(count: int, ring: bool) -> void:
 	var hp_mult := hp_mult()
 	var elig: Array[int] = []
 	var total := 0.0
+	_shooter_k = _shooter_scale()
 	for t in _stage_mons():
 		elig.append(t)
 		total += _spawn_w(t)
@@ -4446,12 +4453,29 @@ func _spawn_ring(count: int, ring: bool) -> void:
 		monsters.spawn(t, ppos + Vector2(cos(a), sin(a)) * r, hp_mult, false)
 
 
-## 쏘는 몬스터는 덜 나온다(2026-12-11 사용자 요청: 근접이 더 많고 원거리는 줄이기)
+## 쏘는 몬스터는 덜 나온다(2026-12-11 사용자 요청: 근접이 더 많고 원거리는 줄이기).
+## 2026-12-13 "아직 원거리가 많다": 스테이지마다 6~39%였다 → 어느 스테이지든 쏘는 몬스터가 SHOOTER_SHARE 이하가 되게 비중을 줄인다
 const SHOOTER_SPAWN := 0.55
+const SHOOTER_SHARE := 0.12
+var _shooter_k := 1.0
+
+
+## 이 스테이지 몬스터 목록에서 쏘는 몬스터 몫이 SHOOTER_SHARE를 넘으면 그만큼 줄이는 배율
+func _shooter_scale() -> float:
+	var mel := 0.0
+	var sho := 0.0
+	for t in _stage_mons():
+		if MobAI.SHOOTERS.has(t):
+			sho += Data.MON_WEIGHT[t] * SHOOTER_SPAWN
+		else:
+			mel += Data.MON_WEIGHT[t]
+	if sho <= 0.0 or mel <= 0.0:
+		return 1.0
+	return minf(1.0, SHOOTER_SHARE * mel / ((1.0 - SHOOTER_SHARE) * sho))
 
 
 func _spawn_w(t: int) -> float:
-	return Data.MON_WEIGHT[t] * (SHOOTER_SPAWN if MobAI.SHOOTERS.has(t) else 1.0)
+	return Data.MON_WEIGHT[t] * (SHOOTER_SPAWN * _shooter_k if MobAI.SHOOTERS.has(t) else 1.0)
 
 
 ## 보스가 나오면 궁극기를 바로 쓸 수 있게 한다 (궁극기 쿨타임이 길어서 보스마다 쓸 수단을 보장)
@@ -4488,6 +4512,10 @@ func _director(dt: float) -> void:
 	if elite_timer <= 0.0:
 		elite_timer = maxf(30.0, 75.0 - time / 20.0) / Data.stage_mod(stage, "elite")
 		var elig := _stage_mons()
+		# 정예는 근접 몬스터로 (쏘는 정예는 열에 하나)
+		var mel: Array = elig.filter(func(e): return not MobAI.SHOOTERS.has(e))
+		if not mel.is_empty() and randf() < 0.9:
+			elig.assign(mel)
 		var a := randf() * TAU
 		monsters.spawn(elig[randi() % elig.size()], ppos + Vector2(cos(a), sin(a)) * (view_radius() + 10.0), hp_mult(), true)
 	var stg: Dictionary = Data.STAGES[stage - 1]
@@ -4583,7 +4611,13 @@ func _process(delta: float) -> void:
 		ui.set_loadout(_loadout_text())
 		ui.set_equipment(equip, equip_u)
 	ui.update_hud(php, max_hp, pxp, float(Data.xp_needed(plevel)), plevel, time, kills, run_gold)
-	ui.set_sp(sp_pts)
+	# 강화 안내: 강화 창을 3번 열기 전까지는 점수가 생기면 늘 보이고, 그 뒤에는 점수를 3 넘게 쌓아 두거나 20초 넘게 안 쓰면 보인다
+	if sp_pts > 0:
+		sp_idle += delta
+	else:
+		sp_idle = 0.0
+	var opened := int(Save.settings.get("stat_opened", 0))
+	ui.set_sp(sp_pts, not bot and state == State.PLAYING and (opened < 3 or sp_pts >= 3 or sp_idle > 20.0))
 	ui.set_joystick(joy_active, joy_base, joy_vec * 55.0)
 	if state != State.TITLE:
 		var gg := cls.gauge()

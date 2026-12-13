@@ -302,6 +302,13 @@ func skill(key: String, alt: String, vol_db: float = -4.0, gap_ms: int = 60) -> 
 		_play(key, vol_db, 0.95 + randf() * 0.1)
 
 
+## 겹치는 소리 층(2026-12-13, tools/make_sfx_layers.py): 직업 시전음 cl_<직업>, 기합 vo_<직업>, 기술 타격 imp_<직업>,
+## 기본 공격 ba_<종류>, 궁극기 덧소리 ul_<직업>. 파일이 없으면 조용히 건너뛴다. low면 목소리가 모자랄 때 빠진다
+func layer(key: String, vol_db: float = -6.0, gap_ms: int = 60, low: bool = false, pitch: float = 1.0) -> void:
+	if _ensure(key, "") and _gate(key, gap_ms):
+		_play(key, vol_db, pitch * (0.94 + randf() * 0.12), -1, low)
+
+
 ## 몬스터 죽는 소리(2026-12-12): 종류마다 묶음(sfx_mdie_<묶음>)과 높낮이가 다르다(Data.MON_DIE). 파일이 없으면 처치음.
 ## 한꺼번에 많이 죽으면 간격(gap_ms)으로 거르고, 목소리가 모자라면 낮은 우선순위라 빠진다
 func mdie(fam: String, pitch: float, vol_db: float = -6.0, gap_ms: int = 70) -> void:
