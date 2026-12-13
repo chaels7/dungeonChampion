@@ -1038,6 +1038,19 @@ func draw(sk) -> void:
 			sk._ground(fr, g.ppos.x, g.ppos.y + 10.0, 1.2, 1.2, fr.fi(t, 10.0), 0.95)
 		else:
 			r.circle(g.ppos + Vector2(0, 10), 18.0 + 2.0 * sin(t * 10.0), Color(0.6, 0.9, 1.0, 0.9), 2.0)
+	# 마법사 수호 원소 구슬(칼날 자리에)
+	var wp = g.weapons
+	if wp.guard_elem > 0 and wp.guard_lv > 0 and wp.blade_count > 0:
+		var gsp: Skills.Spr = sk.spr[["", "orb_fire", "orb_ice", "orb_shock"][wp.guard_elem]]
+		var gr: float = wp._orbit_radius()
+		for b in wp.blade_count:
+			var a: float = wp.orbit_angle + b * TAU / wp.blade_count
+			var p: Vector2 = g.ppos + Vector2(cos(a), sin(a)) * gr
+			if gsp.ok():
+				var s := 1.25 + 0.12 * sin(t * 18.0 + b)
+				sk._air(gsp, p.x, p.y, s, s, 0.0, gsp.fi(t + b * 0.1, 12.0))
+			else:
+				r.circle(p, 10.0, [Color.WHITE, Color(1.0, 0.5, 0.2), Color(0.5, 0.8, 1.0), Color(1.0, 0.9, 0.3)][wp.guard_elem], 4.0)
 	# 공중: 구, 망치, 창, 해골
 	for o in orbs:
 		var sp: Skills.Spr = sk.spr[["", "orb_fire", "orb_ice", "orb_shock"][o["e"]]]

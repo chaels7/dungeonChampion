@@ -78,6 +78,12 @@ var stat_btn: Button
 var stat_n := -1
 ## 강화 안내 말풍선(처음 하는 사람에게 강화 버튼을 누르라고 알려 준다)
 var stat_hint: Label
+## 연속 처치 콤보와 지금 사건(fun.gd). 왼쪽 위 자원 막대 아래
+var combo_lbl: Label
+var evt_lbl: Label
+var combo_shown := 0
+var combo_kick := 0.0
+var banner_node: Control
 var bag_btn: Button
 var hud_hidden := false
 var pause_btn: Button
@@ -657,6 +663,25 @@ func setup(a: AtlasData) -> void:
 	stat_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stat_hint.visible = false
 	hud.add_child(stat_hint)
+	combo_lbl = Label.new()
+	combo_lbl.position = Vector2(14, 118)
+	combo_lbl.size = Vector2(520, 40)
+	combo_lbl.pivot_offset = Vector2(0, 20)
+	combo_lbl.add_theme_font_size_override("font_size", fs(20))
+	combo_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	combo_lbl.add_theme_constant_override("outline_size", 8)
+	combo_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	combo_lbl.visible = false
+	hud.add_child(combo_lbl)
+	evt_lbl = Label.new()
+	evt_lbl.position = Vector2(14, 162)
+	evt_lbl.size = Vector2(380, 30)
+	evt_lbl.add_theme_font_size_override("font_size", fs(14))
+	evt_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	evt_lbl.add_theme_constant_override("outline_size", 6)
+	evt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	evt_lbl.visible = false
+	hud.add_child(evt_lbl)
 	var short := {"helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "offhand": "보조", "ring": "반지", "neck": "목걸이"}
 	for slot in Data.SLOTS:
 		var panel := Panel.new()
@@ -831,6 +856,113 @@ func show_hud(v: bool) -> void:
 
 
 ## 강화 버튼: 남은 점수(n). 점수가 있으면 금빛으로 고동친다. hint면 왼쪽에 안내 말풍선을 띄운다
+## 콤보 숫자(10 이상일 때만), 단계 이름, 덤, 지금 사건 남은 시간. 숫자가 오를 때 살짝 튄다
+func set_combo(n: int, tier_name: String, col: Color, bonus: String, evt: String, evt_col: Color) -> void:
+	if combo_lbl == null:
+		return
+	combo_lbl.visible = n >= 10
+	if combo_lbl.visible:
+		if n > combo_shown:
+			combo_kick = 1.0
+		combo_lbl.text = TranslationServer.translate("콤보 %d") % n + ("  " + tier_name if tier_name != "" else "") + ("  " + bonus if bonus != "" else "")
+		combo_lbl.add_theme_color_override("font_color", col)
+		combo_kick = maxf(0.0, combo_kick - get_process_delta_time() * 6.0)
+		var s := 1.0 + 0.12 * combo_kick
+		combo_lbl.scale = Vector2(s, s)
+	combo_shown = n
+	evt_lbl.visible = evt != ""
+	if evt_lbl.visible:
+		evt_lbl.text = "⚑ " + evt
+		evt_lbl.add_theme_color_override("font_color", evt_col)
+
+
+## 콤보 단계에 올랐을 때: 화면 가운데 위에 단계 이름이 크게 튀어나왔다 사라진다
+func combo_pop(text: String, col: Color) -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", fs(34))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.0))
+	l.add_theme_constant_override("outline_size", 10)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(vs.x, 60)
+	l.position = Vector2(0, vs.y * 0.36)
+	l.pivot_offset = Vector2(vs.x * 0.5, 30)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.scale = Vector2(0.4, 0.4)
+	hud.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2(1.15, 1.15), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.1)
+	tw.tween_interval(0.5)
+	tw.parallel().tween_property(l, "position:y", vs.y * 0.33, 0.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+
+func combo_break(n: int) -> void:
+	var l := Label.new()
+	l.text = TranslationServer.translate("콤보 끊김 (%d)") % n
+	l.add_theme_font_size_override("font_size", fs(14))
+	l.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	l.add_theme_constant_override("outline_size", 6)
+	l.position = Vector2(14, 128)
+	l.size = Vector2(380, 30)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", 150.0, 0.9)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(l.queue_free)
+
+
+## 사건·시너지 알림: 화면 가운데에 큰 제목 + 설명, 2.6초
+func big_banner(title: String, sub: String, col: Color) -> void:
+	if banner_node and is_instance_valid(banner_node):
+		banner_node.queue_free()
+	var vs := get_viewport().get_visible_rect().size
+	var root := VBoxContainer.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.size = Vector2(vs.x, 110)
+	root.position = Vector2(0, vs.y * 0.17)
+	root.pivot_offset = Vector2(vs.x * 0.5, 55)
+	hud.add_child(root)
+	banner_node = root
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.03, 0.03, 0.7)
+	bg.border_color = col
+	bg.border_width_top = 2
+	bg.border_width_bottom = 2
+	bg.set_content_margin_all(8)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", bg)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(panel)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(v)
+	for k in 2:
+		var l := Label.new()
+		l.text = title if k == 0 else sub
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", fs(30 if k == 0 else 14))
+		l.add_theme_color_override("font_color", col if k == 0 else Color(1, 1, 1, 0.9))
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.0))
+		l.add_theme_constant_override("outline_size", 8 if k == 0 else 5)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(l)
+	root.scale = Vector2(1.0, 0.1)
+	var tw := root.create_tween()
+	tw.tween_property(root, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.3)
+	tw.tween_property(root, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(root.queue_free)
+
+
 func set_sp(n: int, hint: bool = false) -> void:
 	if stat_btn == null:
 		return
@@ -2679,14 +2811,14 @@ func pause_menu(on_resume: Callable, on_settings: Callable, on_quit: Callable, s
 
 
 ## 강화 창: 남은 점수(pts)로 기본 공격·기술·궁극기를 올린다. rows: main.sp_rows(). on_up(key), on_close()
-func stat_panel(pts: int, level: int, rows: Array, on_up: Callable, on_close: Callable) -> void:
+func stat_panel(pts: int, level: int, next_lv: int, rows: Array, on_up: Callable, on_close: Callable) -> void:
 	menu_key = "stat_panel"
 	var box := _begin(TranslationServer.translate("강화  (남은 점수 %d)") % pts, 26, false)
 	if hud.visible:
 		hud.visible = false
 		hud_hidden = true
 	box.add_theme_constant_override("separation", 6)
-	var sub := _label(TranslationServer.translate("레벨이 오르면 점수를 받습니다. 지금 레벨(%d)까지 올릴 수 있는 만큼만 올라갑니다") % level, 11, box)
+	var sub := _label(TranslationServer.translate("다음 강화 점수: Lv %d (직업마다 받는 레벨이 다릅니다). 지금 레벨(%d)까지 올릴 수 있는 만큼만 올라갑니다") % [next_lv, level], 11, box)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.modulate = Color(1, 1, 1, 0.65)
 	var vp := get_viewport().get_visible_rect().size

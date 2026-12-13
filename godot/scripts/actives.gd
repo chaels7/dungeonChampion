@@ -1421,31 +1421,54 @@ func _blink(e: bool) -> bool:
 	return true
 
 
-## 화염 장벽: 뒤쪽에 4초 불벽(지나는 적 화상). 진화(지옥불 고리): 주변을 두르는 불 고리 5초
+## 화염 장벽: 적이 오는 쪽에 6초 불벽(지나는 적 화상). 진화(지옥불 고리): 주변을 두르는 불 고리 7초
+## 2026-12-13 너무 보잘것없다: 벽 7칸 → 11칸(길이 약 2배), 불 반지름 32 → 46, 피해 2배, 화상 세게, 불꽃이 일렁이고 바닥이 달아오른다(_draw_flame)
 func _firewall(e: bool) -> bool:
 	var pp: Vector2 = g.ppos
-	var dmg := (8.0 + 0.8 * _lv()) * _pow()
+	var dmg := (16.0 + 1.6 * _lv()) * _pow()
 	if e:
-		for k in 12:
-			var q: Vector2 = pp + Vector2.from_angle(TAU * k / 12.0) * 120.0 * g.area
-			_fire_spot(q, 5.0, dmg, 0.03 * k)
+		for k in 18:
+			var q: Vector2 = pp + Vector2.from_angle(TAU * k / 18.0) * 160.0 * g.area
+			_fire_spot(q, 7.0, dmg, 0.025 * k)
 	else:
 		var back := -_aim(300.0)
 		var side := back.orthogonal()
-		var c := pp + back * 70.0 - back * 0.0
 		# 적이 오는 쪽(가장 가까운 적 방향)에 세운다
-		c = pp - back * 90.0
-		for k in 7:
-			_fire_spot(c + side * (k - 3) * 34.0 * g.area, 4.0, dmg, 0.03 * k)
+		var c := pp - back * 100.0
+		for k in 11:
+			_fire_spot(c + side * (k - 5) * 40.0 * g.area, 6.0, dmg, 0.025 * k)
 	_pose("cast")
-	g.sfx.skill("sk_firewall", "fire", -3.0)
+	g.sfx.skill("sk_firewall", "fire", -1.0)
+	g.sfx.play("fire", -3.0, 200)
 	return true
 
 
+## 불꽃 그리기(2026-12-13 불 마술이 진짜 불 같게): 바닥이 붉게 달아오르고(두꺼운 원 = 원판), 불꽃 혀가 시간에 따라 일렁이며 솟고,
+## 위로 튀는 불티. 그림이 아니라 선이라 수가 많아도 가볍다(RingNode.seg는 한 프레임 256개 한도)
+func draw_flame(r: Skills.RingNode, p: Vector2, zr: float, seed: float, a: float) -> void:
+	r.circle(p, zr * 0.45, Color(1.0, 0.35, 0.08, 0.22 * a), zr * 0.9)
+	r.circle(p, zr * 0.25, Color(1.0, 0.7, 0.2, 0.25 * a), zr * 0.5)
+	for k in 4:
+		var fx := (float(k) / 3.0 - 0.5) * zr * 1.2 + sin(seed * 3.1 + k * 2.3) * 4.0
+		var base := p + Vector2(fx, sin(seed + k) * zr * 0.18)
+		var ph := t * (8.0 + k) + seed * 5.0 + k * 1.9
+		var h := zr * (0.7 + 0.4 * sin(ph)) * (1.0 - absf(float(k) / 3.0 - 0.5) * 0.8)
+		var sway := sin(ph * 0.7) * zr * 0.18
+		var tip := base + Vector2(sway, -h)
+		r.seg(base, tip, Color(1.0, 0.3, 0.05, 0.4 * a), 12.0)
+		r.seg(base, base.lerp(tip, 0.6) + Vector2(sway * 0.3, 0.0), Color(1.0, 0.7, 0.2, 0.55 * a), 6.0)
+	# 불티: 위로 올라가며 사라진다
+	for k in 3:
+		var u := fmod(t * (0.9 + 0.2 * k) + seed + k * 0.37, 1.0)
+		var sx := sin(seed * 7.0 + k * 4.1) * zr * 0.6 + sin(t * 3.0 + k) * 5.0
+		var sp := p + Vector2(sx, -zr * 0.4 - u * zr * 1.8)
+		r.seg(sp, sp + Vector2(0, 3.0), Color(1.0, 0.8, 0.3, (1.0 - u) * a), 2.5)
+
+
 func _fire_spot(q: Vector2, life: float, dmg: float, delay: float) -> void:
-	zones.append({"kind": "fire", "pos": q, "r": 32.0 * g.area, "life": life, "tick": delay, "gap": 0.3, "dmg": dmg,
-		"st": Monsters.ST_BURN, "st_t": 3.0, "st_v": dmg * 0.6, "col": FIRE})
-	_sx("firewall", q - Vector2(0, 14), 0.8, 0.0, [["fx_fire_burst", 0.45], ["es_fireball", 1.4]], true, 80.0)
+	zones.append({"kind": "fire", "pos": q, "r": 46.0 * g.area, "life": life, "tick": delay, "gap": 0.25, "dmg": dmg,
+		"st": Monsters.ST_BURN, "st_t": 3.5, "st_v": dmg * 0.9, "col": FIRE, "seed": randf() * 10.0})
+	_sx("firewall", q - Vector2(0, 18), 1.2, 0.0, [["fx_fire_burst", 0.7], ["es_fireball", 1.8]], true, 70.0)
 
 
 ## 얼음 미끄럼: 앞으로 미끄러지며 얼음 길(적 느려짐). 진화(빙결 질주): 길 위 적 1초 얼림
@@ -2670,7 +2693,10 @@ func draw(sk) -> void:
 		var sc := 1.0
 		var ground := false
 		match kind:
-			"fire": key = "sx_firewall"; sc = 0.7
+			"fire":
+				key = "sx_firewall"
+				sc = zr / 40.0 * (0.92 + 0.12 * sin(t * 13.0 + float(z.get("seed", 0.0))))
+				draw_flame(r, zp, zr, float(z.get("seed", 0.0)), a)
 			"banner": key = "sx_banner"; sc = 1.0
 			"gravity": key = "sx_gravity"; sc = zr / 120.0
 			"blizzard": key = "sx_blizzard"; sc = zr / 110.0
@@ -2693,6 +2719,9 @@ func draw(sk) -> void:
 			r.circle(zp, zr, Color(col.r, col.g, col.b, 0.5 * a * pulse), 3.0)
 			if kind != "light" and kind != "ice" and kind != "crack":
 				r.circle(zp, zr * 0.65, Color(col.r, col.g, col.b, 0.22 * a), 2.0)
+	# 화염구가 남긴 불길도 진짜 불처럼
+	for pa in sk.patches:
+		draw_flame(r, pa["pos"], float(pa["r"]), float(pa.get("seed", 0.0)), minf(1.0, float(pa["life"]) * 2.0) * 0.8)
 	if whirl_t > 0.0:
 		var sp: Skills.Spr = sk.spr["axe"]
 		var wr: float = 58.0 * g.area * (1.4 if is_evo("whirl") else 1.0)

@@ -55,6 +55,8 @@ var orbit_evo := false
 var guard_lv := 0
 var guard_evo := false
 var guard_col := Color.WHITE
+## 마법사 수호 원소(2026-12-13 칼 대신 원소): 0 칼날, 1 불, 2 얼음, 3 번개. 원소면 칼 대신 원소 구슬(classes.draw)이 돌고 맞은 적에게 그 원소를 건다
+var guard_elem := 0
 var atlas: AtlasData
 
 var uv_blade: Vector4
@@ -131,6 +133,7 @@ func reset() -> void:
 	orbit_evo = false
 	guard_lv = 0
 	guard_evo = false
+	guard_elem = 0
 	bolt_node.queue_redraw()
 
 
@@ -285,6 +288,8 @@ func _update_orbit(dt: float) -> void:
 			m.orbit_hit[i] = g.time
 			var d := m.pos[i] - pp
 			var dl := maxf(d.length(), 1.0)
+			if guard_elem > 0 and guard_lv > 0:
+				g.cls.elem_hit(i, guard_elem)
 			g.hit(i, dmg, d.x / dl, d.y / dl, 300.0)
 
 
@@ -441,7 +446,7 @@ func _render(dt: float) -> void:
 	var tsz := traile_sz if orbit_evo and not traile_sz.is_empty() else trail_sz
 	var blen := 78.0 if orbit_evo else 54.0
 	var fr := int(anim_t * 14.0)
-	for b in blade_count:
+	for b in (0 if guard_elem > 0 and guard_lv > 0 and level("orbit") == 0 else blade_count):
 		var a := orbit_angle + b * TAU / blade_count
 		var bp := pp + Vector2(cos(a), sin(a)) * r
 		if not tuv.is_empty():

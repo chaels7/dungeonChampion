@@ -29,6 +29,7 @@ var loot: Loot
 var mobai: MobAI
 var midboss: MidBoss
 var events: Events
+var fun: Fun
 var dbg_goblin := false
 var dbg_altar := false
 ## _recalc()가 계산한 기본값. 매 프레임 직업 시스템 배율(분노, 달리기 등)을 곱해 might/cdr/haste를 만든다
@@ -436,6 +437,7 @@ func _ready() -> void:
 	mobai = MobAI.new(self)
 	midboss = MidBoss.new(self)
 	events = Events.new(self)
+	fun = Fun.new(self)
 	eshots = EnemyShots.new(atlas, mat)
 	boss = Boss.new(self, eshots)
 	fx = Fx.new(atlas, mat)
@@ -2299,6 +2301,7 @@ func start(weapon: String) -> void:
 	plevel = 1
 	sp_pts = 0
 	sp_last = 0
+	guard_pick_due = false
 	sp_hint_t = 0.0
 	sp_idle = 0.0
 	pxp = 0.0
@@ -2349,6 +2352,7 @@ func start(weapon: String) -> void:
 	mobai.setup(stage)
 	midboss.reset()
 	events.reset()
+	fun.reset()
 	if dbg_goblin:
 		events.gob_times = [3.0, 40.0]
 	if dbg_altar:
@@ -2783,6 +2787,14 @@ func _recalc() -> void:
 	mag_range *= 1.0 + float(cd["magnet"])
 	dmg_taken = float(cd["taken"]) * spirit.damage_taken_mult()
 	var new_max := Cfg.PLAYER_MAX_HP + 10.0 * Save.level("hp") + 25.0 * pv + e_hp + float(cd["hp"]) + float(wb.get("hp", 0.0)) + float(se["hp"])
+	if fun != null:  # 운명의 갈림길(판 끝까지)
+		might *= fun.f_might
+		haste *= fun.f_speed
+		crit_chance += fun.f_crit
+		dmg_taken *= fun.f_taken
+		xp_mult *= fun.f_xp
+		luck += fun.f_luck
+		new_max *= fun.f_hp
 	if new_max > max_hp:
 		php += new_max - max_hp
 	max_hp = new_max
@@ -3029,6 +3041,7 @@ func hit(i: int, dmg: float, dx: float, dy: float, kb: float) -> void:
 		dmg *= w_elite
 	if w_rage > 0.0 and php < max_hp * 0.5:
 		dmg *= 1.0 + w_rage
+	dmg *= fun.dmg_k()  # 콤보 단계, 시너지
 	if boss:
 		# 보스 단계 전환 무적, 수호병·하수인 결계, 불 보호막 (boss.gd taken_mult)
 		var bt := _boss_taken()
@@ -3107,6 +3120,7 @@ func _damage_player(dmg: float) -> void:
 		return
 	php -= dmg
 	actives.on_hurt(dmg)
+	fun.on_hurt()
 	# 피해가 클수록(최대 체력 대비) 진동이 길고 세고, 화면 가장자리가 더 붉다. 흔들림은 쓰지 않는다.
 	var hr := dmg / maxf(max_hp, 1.0)
 	vibrate(int(clampf(25.0 + 900.0 * hr, 25.0, 240.0)), clampf(0.3 + 3.0 * hr, 0.3, 1.0))
@@ -3262,6 +3276,7 @@ func _on_death(i: int) -> void:
 		_death_visual(i, true)
 		fx.death_burst(p.x, p.y, BONE_COL if Data.MON_BONE[t] else BLOOD, true)
 		cls.on_kill(p, true, false)
+		fun.on_kill(p, true)
 		_drop_gem(p, float(Data.MON_XP[t]))
 		_drop_chest(p + Vector2(0, -30), _roll_tier(2))
 		spirit_xp(Data.SPIRIT_XP_ELITE * 3)
@@ -3272,6 +3287,7 @@ func _on_death(i: int) -> void:
 	var el := m.elite[i] == 1
 	cls.on_kill(p, el, false)
 	skills.on_kill(el)
+	fun.on_kill(p, el)
 	fx.death_burst(p.x, p.y, BONE_COL if Data.MON_BONE[t] else BLOOD, el)
 	_death_visual(i, el)
 	_drop_gem(p, 30.0 if el else float(Data.MON_XP[t]))
@@ -3793,7 +3809,7 @@ func _update_gems(dt: float) -> void:
 			var dl := maxf(sqrt(d2), 0.001)
 			gpos[i] += d / dl * gs[i] * dt
 		if d2 < 22.0 * 22.0:
-			pxp += gv[i] * xp_mult
+			pxp += gv[i] * xp_mult * fun.xp_k()
 			xp_step += 1
 			xp_step_t = 0.25
 			sfx.xp(xp_step)
@@ -4057,6 +4073,8 @@ func _loadout_text() -> String:
 			s += " [color=#ffd870]★ %s[/color]\n" % tr(Data.EVO[w["id"]]["name"])
 		else:
 			s += " %s Lv%d\n" % [TranslationServer.translate(d["name"]), w["lvl"]]
+	for ln in fun.lines():
+		s += " [color=#ffd870]%s[/color]\n" % ln
 	for rk in relics.order:
 		s += " [color=#%s]◎ %s Lv%d[/color]\n" % [(Data.RELICS[rk]["color"] as Color).to_html(false), tr(Data.RELICS[rk]["name"]), relics.level(rk)]
 	if spirit_id != "":
@@ -4170,7 +4188,7 @@ func _on_level() -> void:
 	iframes = maxf(iframes, 0.3)
 	ui.level_banner(plevel, "  ".join(parts))
 	_guard_up(true)
-	if grow_due(plevel) and not dbg_no_grow:
+	if grow_due(char_id, plevel) and not dbg_no_grow:
 		sp_pts += 1
 		if int(Save.settings.get("stat_opened", 0)) == 0 and sp_pts == 1 and not bot:
 			toast(tr("강화 점수를 얻었다! 오른쪽 위 [강화]를 눌러 보세요"), Color(1.0, 0.9, 0.4))
@@ -4191,15 +4209,56 @@ func _guard_up(say: bool) -> void:
 	weapons.guard_lv = gl
 	weapons.guard_evo = plevel >= GUARD_EVO
 	weapons.guard_col = Color.WHITE.lerp(crit_col, 0.35)
-	if say and gl > 0 and was == 0 and not bot:
+	if gl > 0 and was == 0 and char_id == "mage" and weapons.guard_elem == 0:
+		guard_pick_due = true  # 마법사는 칼 대신 원소 구슬: 고르기 창(_guard_pick)
+	elif say and gl > 0 and was == 0 and not bot:
 		toast(tr("수호 칼날이 생겼다! 레벨이 오를수록 강해진다"), Color(0.6, 0.95, 1.0))
 	elif say and plevel == GUARD_EVO and not bot:
 		toast(tr("수호 칼날 진화!"), Color(1.0, 0.85, 0.4))
 
 
-## 강화 점수를 받는 레벨: 20까지 매번, 40까지 2레벨마다, 그 뒤 3레벨마다
-static func grow_due(l: int) -> bool:
-	return l <= 20 or (l <= 40 and l % 2 == 0) or l % 3 == 0
+## 마법사 수호 원소 고르기(2026-12-13 마법사는 도는 게 왜 칼이냐, 원소 중 하나를 고르게): 불·얼음·번개 구슬
+var guard_pick_due := false
+func _guard_pick() -> void:
+	guard_pick_due = false
+	state = State.LEVELUP
+	actives.asking = true
+	var defs := [
+		[1, "화염 구슬", "맞은 적에게 불 원소. 다른 원소와 만나면 원소 반응", "icon_fireball", Color(1.0, 0.55, 0.25)],
+		[2, "서리 구슬", "맞은 적에게 얼음 원소. 느려지고 얼어붙는다", "icon_frost", Color(0.5, 0.85, 1.0)],
+		[3, "번개 구슬", "맞은 적에게 번개 원소. 감전되어 주변으로 튄다", "icon_lightning", Color(1.0, 0.92, 0.35)],
+	]
+	var cards: Array = []
+	for d in defs:
+		cards.append({"kind": "guard", "id": d[0], "icon": d[3] if atlas.has_frame(d[3]) else "icon_orb", "color": Color.WHITE,
+			"title": tr(d[1]), "desc": tr(d[2]) + "\n" + tr("몸 둘레를 돈다. 레벨이 오를수록 늘어난다"), "foot": ""})
+	sfx.skill("card_open", "levelup", -3.0)
+	ui.level_up(cards, func(c: Dictionary):
+		actives.asking = false
+		weapons.guard_elem = int(c["id"])
+		toast(tr("수호 원소: %s") % c["title"], Color(0.75, 0.6, 1.0))
+		fx_over.play("fx_evolve", ppos - Vector2(0, 14), 90.0, 1.6, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+		state = State.PLAYING
+		iframes = maxf(iframes, 1.0), tr("수호 원소 고르기"))
+
+
+## 강화 점수를 받는 레벨(2026-12-13, 레벨마다 주니 너무 쉽다): 직업마다 정해진 레벨에서만(Data.CLASS_GROW_LV).
+## 표의 마지막 레벨 뒤로는 GROW_LATE_STEP 레벨마다 하나
+const GROW_LATE_STEP := 8
+static func grow_due(cls: String, l: int) -> bool:
+	var t: Array = Data.CLASS_GROW_LV.get(cls, Data.CLASS_GROW_LV["warrior"])
+	if t.has(l):
+		return true
+	var last: int = t[t.size() - 1]
+	return l > last and (l - last) % GROW_LATE_STEP == 0
+
+
+## 다음에 강화 점수를 받는 레벨
+static func grow_next(cls: String, l: int) -> int:
+	for k in range(l + 1, l + 200):
+		if grow_due(cls, k):
+			return k
+	return 0
 
 
 ## 강화 점수 (2026-12-10, 레벨업 카드 대신). 레벨이 오르면 점수를 받고, 판 중 '강화' 버튼으로 기본 공격·기술·궁극기에 쓴다.
@@ -4355,7 +4414,7 @@ func _open_stat() -> void:
 
 
 func _show_stat() -> void:
-	ui.stat_panel(sp_pts, plevel, sp_rows(), func(key: String):
+	ui.stat_panel(sp_pts, plevel, grow_next(char_id, plevel), sp_rows(), func(key: String):
 		sp_apply(key)
 		_show_stat(), _resume)
 
@@ -4527,8 +4586,8 @@ const SPD_RAMP := 480.0
 
 
 func _director(dt: float) -> void:
-	monsters.set_speed_k(lerpf(SPD_START, SPD_END, clampf(time / SPD_RAMP, 0.0, 1.0)))
-	var rate := Data.stage_mod(stage, "rate") * events.spawn_k()
+	monsters.set_speed_k(lerpf(SPD_START, SPD_END, clampf(time / SPD_RAMP, 0.0, 1.0)) * fun.speed_k())
+	var rate := Data.stage_mod(stage, "rate") * events.spawn_k() * fun.spawn_k()
 	var target := stress if stress > 0 else mini(Cfg.MAX_MONSTERS - 60, int((SPAWN_BASE + SPAWN_LIN * time + SPAWN_SQ * time * time) * rate))
 	var need := target - monsters.n
 	if need > 0:
@@ -4615,6 +4674,8 @@ func _process(delta: float) -> void:
 				_open_skill_card(card)
 		if state == State.PLAYING and sp_pts > 0 and (autopick or bot):
 			_sp_auto()
+		if state == State.PLAYING and guard_pick_due:
+			_guard_pick()
 	elif state == State.DEAD:
 		fx.update(dt_c * 0.3, delta)
 	elif state == State.DYING:
@@ -4771,6 +4832,7 @@ func _simulate(dt: float) -> void:
 	mobai.update(dt)
 	midboss.update(dt)
 	events.update(dt)
+	fun.update(dt)
 	_lap("move")
 	boss.update(dt)
 	weapons.update(dt)

@@ -995,7 +995,7 @@ func _update_fireballs(dt: float) -> void:
 		_aoe(p, r, dmg, 260.0, Vector2.ZERO, ClassSys.FIRE)
 		g.fx_play(true, [["fx_orb_pop_fire", r / 32.0], ["fx_death_fire", r / 45.0]], p, 40.0)
 		if patches.size() < 20:
-			patches.append({"pos": p, "life": (3.0 if evo else 1.5 + 0.15 * l), "tick": 0.0, "r": r * 0.8, "dmg": dmg * 0.15})
+			patches.append({"pos": p, "life": (3.0 if evo else 1.5 + 0.15 * l), "tick": 0.0, "r": r * 0.8, "dmg": dmg * 0.15, "seed": randf() * 10.0})
 	fballs.resize(w)
 
 

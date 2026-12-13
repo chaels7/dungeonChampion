@@ -1263,6 +1263,15 @@ const CHARACTERS: Array[Dictionary] = [
 
 
 ## 직업 전용 무기
+## 강화 점수를 받는 레벨(2026-12-13): 직업마다 다르다. 표 뒤로는 main.GROW_LATE_STEP 레벨마다 하나.
+## 전사 꾸준히, 마법사 초반 느리고 중반부터, 엘프 초반 빠르고 뒤로 갈수록 드물게, 성전사 초반 빠름(판이 길다), 네크로맨서 늦게 시작(군단이 대신 싸운다)
+const CLASS_GROW_LV := {
+	"warrior": [3, 6, 9, 13, 17, 21, 26, 31, 36, 42, 48, 55],
+	"mage": [4, 7, 10, 13, 16, 20, 24, 28, 33, 38, 44, 50],
+	"elf": [2, 4, 7, 10, 14, 18, 23, 29, 35, 42, 50, 58],
+	"paladin": [2, 4, 6, 9, 12, 16, 20, 25, 30, 36, 43, 50],
+	"necromancer": [5, 8, 11, 14, 18, 22, 26, 31, 36, 42, 48, 55],
+}
 const CLASS_WEAPONS := {
 	"warrior": ["slash", "axe", "fissure"], "mage": ["orb", "fireball", "frost"], "elf": ["arrow", "trap", "wolf"],
 	"paladin": ["hammer", "aura", "sanctuary"], "necromancer": ["bonespear", "skeleton", "corpse"],
