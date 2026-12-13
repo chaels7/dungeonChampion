@@ -11,9 +11,10 @@ const POTION_NORMAL := 0.0025
 const POTION_ELITE := 0.4
 ## 궁극의 결정: 일반 처치 0.008%, 정예 3%, 보스 1개
 const CRYSTAL_NORMAL := 0.00008
-## 회복 물약: 일반 처치 0.2%, 정예 30%, 보스 2개. 체력이 절반 아래면 일반 처치 확률 2배
-const HEAL_NORMAL := 0.002
-const HEAL_ELITE := 0.3
+## 회복 물약: 일반 처치 0.5%, 정예 50%, 보스 3개. 체력이 절반 아래면 일반 처치 확률 2.5배 (2026-12-13 너무 어렵다, 더 자주)
+const HEAL_NORMAL := 0.005
+const HEAL_ELITE := 0.5
+const HEAL_LOW_K := 2.5
 ## 마나가 아닌 직업의 기술 물약: 일반 0.1%, 정예 20%
 const RES_NORMAL := 0.001
 const RES_ELITE := 0.2
@@ -126,7 +127,7 @@ func on_kill(p: Vector2, elite: bool) -> void:
 		var pp: float = (POTION_ELITE if elite else POTION_NORMAL) if rk == "mana" else (RES_ELITE if elite else RES_NORMAL)
 		if randf() < pp * lm:
 			drop("potion", p + Vector2(randf() - 0.5, randf() - 0.5) * 30.0)
-	var hp_ch := HEAL_ELITE if elite else HEAL_NORMAL * (2.0 if g.php < g.max_hp * 0.5 else 1.0)
+	var hp_ch := HEAL_ELITE if elite else HEAL_NORMAL * (HEAL_LOW_K if g.php < g.max_hp * 0.5 else 1.0)
 	if randf() < hp_ch * lm:
 		drop("heal", p + Vector2(randf() - 0.5, randf() - 0.5) * 30.0)
 	if g.skills.ult != "" and randf() < (CRYSTAL_ELITE if elite else CRYSTAL_NORMAL) * lm:
@@ -144,8 +145,8 @@ func on_boss(p: Vector2) -> void:
 	if g.actives.res_kind != "":
 		for k in (3 if g.actives.res_kind == "mana" else 2):
 			drop("potion", p + Vector2(-50 + 50 * k, 60))
-	for k in 2:
-		drop("heal", p + Vector2(-30 + 60 * k, 100))
+	for k in 3:
+		drop("heal", p + Vector2(-60 + 60 * k, 100))
 	if g.skills.ult != "":
 		drop("crystal", p + Vector2(0, -50))
 	drop("magnet", p + Vector2(-60, -40))

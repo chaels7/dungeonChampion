@@ -1690,6 +1690,8 @@ Weapons: %s, %s
 ","[color=#%s]武器[/color]
 "
 "강화 점수를 얻었다! 오른쪽 위 [강화]를 눌러 보세요","강화 점수를 얻었다! 오른쪽 위 [강화]를 눌러 보세요","Upgrade point earned! Tap [Upgrade] at the top right","強化ポイント獲得！右上の［強化］を押してみよう","获得强化点数！点击右上角的［强化］"
+"수호 칼날이 생겼다! 레벨이 오를수록 강해진다","수호 칼날이 생겼다! 레벨이 오를수록 강해진다","Guardian Blades unlocked! They grow stronger as you level up","守護の刃が現れた！レベルが上がるほど強くなる","守护之刃出现了！等级越高越强"
+"수호 칼날 진화!","수호 칼날 진화!","Guardian Blades evolved!","守護の刃が進化！","守护之刃进化！"
 "기본 공격","기본 공격","Basic Attacks","基本攻撃","基础攻击"
 "새로 배우기","새로 배우기","Learn","習得","学习"
 "레벨 %d에 배울 수 있음","레벨 %d에 배울 수 있음","Unlocks at level %d","レベル%dで習得可能","等级%d可学习"

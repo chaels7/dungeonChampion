@@ -4162,10 +4162,32 @@ func _on_level() -> void:
 	_levelup_fx()
 	iframes = maxf(iframes, 0.3)
 	ui.level_banner(plevel, "  ".join(parts))
+	_guard_up(true)
 	if grow_due(plevel) and not dbg_no_grow:
 		sp_pts += 1
 		if int(Save.settings.get("stat_opened", 0)) == 0 and sp_pts == 1 and not bot:
 			toast(tr("강화 점수를 얻었다! 오른쪽 위 [강화]를 눌러 보세요"), Color(1.0, 0.9, 0.4))
+
+
+## 수호 칼날(2026-12-13 너무 어렵다, 레벨이 오르면 회전 검 같은 근접 기본 기술): GUARD_LV부터 몸 둘레를 도는 칼날.
+## 4레벨마다 칼날 Lv +1(최대 8), GUARD_EVO 레벨에 진화(칼날 8개, 넓고 세게). 직업마다 칼날에 직업 색이 섞인다
+const GUARD_LV := 4
+const GUARD_STEP := 4
+const GUARD_EVO := 40
+func guard_level(l: int) -> int:
+	return 0 if l < GUARD_LV else mini(Data.WEAPON_MAX, 1 + (l - GUARD_LV) / GUARD_STEP)
+
+
+func _guard_up(say: bool) -> void:
+	var gl := guard_level(plevel)
+	var was: int = weapons.guard_lv
+	weapons.guard_lv = gl
+	weapons.guard_evo = plevel >= GUARD_EVO
+	weapons.guard_col = Color.WHITE.lerp(crit_col, 0.35)
+	if say and gl > 0 and was == 0 and not bot:
+		toast(tr("수호 칼날이 생겼다! 레벨이 오를수록 강해진다"), Color(0.6, 0.95, 1.0))
+	elif say and plevel == GUARD_EVO and not bot:
+		toast(tr("수호 칼날 진화!"), Color(1.0, 0.85, 0.4))
 
 
 ## 강화 점수를 받는 레벨: 20까지 매번, 40까지 2레벨마다, 그 뒤 3레벨마다

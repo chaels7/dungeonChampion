@@ -51,6 +51,10 @@ var pending: Array = []  # {t, dir, l, evo}
 var orbit_angle := 0.0
 var blade_count := 0
 var orbit_evo := false
+## 레벨로 생기는 수호 칼날(회전 검과 같은 동작, 모든 직업). main._guard_up이 정한다(0이면 없음). 직업 색이 살짝 섞인다
+var guard_lv := 0
+var guard_evo := false
+var guard_col := Color.WHITE
 var atlas: AtlasData
 
 var uv_blade: Vector4
@@ -125,6 +129,8 @@ func reset() -> void:
 	bolt_node.bolts.clear()
 	blade_count = 0
 	orbit_evo = false
+	guard_lv = 0
+	guard_evo = false
 	bolt_node.queue_redraw()
 
 
@@ -256,8 +262,8 @@ func _do_slash(dir: float, l: int, evo: bool, back: bool = false) -> void:
 
 # ---------- 회전 검 ----------
 func _update_orbit(dt: float) -> void:
-	var l := level("orbit")
-	orbit_evo = is_evolved("orbit")
+	var l := maxi(level("orbit"), guard_lv)
+	orbit_evo = is_evolved("orbit") or guard_evo
 	blade_count = 0 if l == 0 else (8 if orbit_evo else 2 + l / 2)
 	if l == 0:
 		return
@@ -452,7 +458,7 @@ func _render(dt: float) -> void:
 			var f := (fr + b) % buv.size()
 			var z: Vector2 = bsz[f]
 			var k := blen / maxf(z.y, 1.0)
-			mm.put(pi, bp.x, bp.y, z.x * k, z.y * k, a + PI / 2.0, buv[f], white)
+			mm.put(pi, bp.x, bp.y, z.x * k, z.y * k, a + PI / 2.0, buv[f], guard_col if guard_lv > 0 else white)
 		pi += 1
 	# 화살
 	var af := int(anim_t * 20.0)
