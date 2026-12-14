@@ -47,6 +47,10 @@ TARGET = {
     # docs/atlas/58: 기술 자세는 주인공과 같은 높이(방어 자세 기준)
     "pose_warrior": ("hero_guard", 48), "pose_mage": ("hero_mage_guard", 48), "pose_elf": ("hero_elf_guard", 48),
     "pose_paladin": ("hero_paladin_guard", 48), "pose_necromancer": ("hero_necromancer_guard", 48),
+    # docs/atlas/65: 기술 고유 동작도 주인공과 같은 높이(받침이 되는 기본 자세 크기에 맞춘다)
+    # 기준은 줄 첫 칸의 서 있는 자세 한 장(무릎 꿇은 자세가 기준이면 몸이 커진다), 주인공 대기 자세와 같은 50
+    "move_warrior": ("hero_combo_0", 50), "move_mage": ("hero_mage_point_0", 50), "move_elf": ("hero_elf_wind_0", 50),
+    "move_paladin": ("hero_paladin_throw_0", 50), "move_necromancer": ("hero_necromancer_drain_0", 50),
     # 직업 주인공은 전사(hero)와 같은 화면 높이
     "hero_mage": ("hero_mage_idle", 50),
     "hero_elf": ("hero_elf_idle", 50),
@@ -64,7 +68,10 @@ CLASS_OF_SHEET = {
     "ally_wolf_motion": "elf", "ally_skel_motion": "necromancer", "ally_skel_tiers": "necromancer",
     # docs/atlas/57~58: 직업 새 기술 효과, 기술 자세
     **{f"sx_{c}": c for c in ("warrior", "mage", "elf", "paladin", "necromancer")},
-    **{f"pose_{c}": c for c in ("warrior", "mage", "elf", "paladin", "necromancer")},
+    # 전사 주인공은 공용 아틀라스에 있으므로 전사 자세·동작도 공용에 둔다(한 MultiMesh는 한 아틀라스만 쓴다.
+    # 예전엔 전사 자세가 전사 아틀라스에 들어가 게임이 찾지 못했다)
+    **{f"pose_{c}": c for c in ("mage", "elf", "paladin", "necromancer")},
+    **{f"move_{c}": c for c in ("mage", "elf", "paladin", "necromancer")},
 }
 CLASSES = ("warrior", "mage", "elf", "paladin", "necromancer")
 FX_WS = 2.0
@@ -90,7 +97,7 @@ def world_scales(frames):
     for sheet, names in by_sheet.items():
         if sheet in TARGET:
             ref, h = TARGET[sheet]
-            hs = [frames[n]["img"].shape[0] for n in names if n.startswith(ref + "_")]
+            hs = [frames[n]["img"].shape[0] for n in names if n == ref or n.startswith(ref + "_")]
             s = h / float(np.median(hs)) if hs else FX_WS
         elif sheet in UI_SHEETS:
             s = 1.0

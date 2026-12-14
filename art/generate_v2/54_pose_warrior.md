@@ -3,8 +3,8 @@
 - 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/58_hero_cast.md`](../../docs/atlas/58_hero_cast.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/전사 기술 자세.png`
-- 첨부할 기준 이미지: `img/픽셀 기사 애니메이션 스프라이트 시트.png`
-- 메모: 전사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)
+- 첨부할 기준 이미지: `img/기준 전사 대기.png`, `img/픽셀 기사 애니메이션 스프라이트 시트.png`
+- 메모: 전사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)
 
 ## 프롬프트 (그대로 복사)
 
@@ -16,11 +16,11 @@ no anti-aliasing, no gradients, no blur, no dithering noise, no soft shadows,
 light coming from the top-left, limited palette of at most 24 colors,
 side view facing right, each sprite centered in its own square cell with equal margins,
 solid flat magenta background #FF00FF, evenly spaced grid, no text, no labels, no watermark
-skill pose sprite sheet for the attached hero (WARRIOR KNIGHT), match the exact art style, scale, outline thickness and chibi proportions of the attached reference sheet, same cell size, magenta background, 4 rows, no labels, no text, facing right,
+skill pose sprite sheet for the attached hero (WARRIOR KNIGHT), HERO LOOK (must match the attached idle sprite exactly, do not redesign): small chibi knight, round steel-grey helmet with a dark visor slit and the face visible below it, a single dark red plume on top of the helmet, steel-blue armor, a long dark blue cape, brown boots, a short silver sword in the right hand, NO shield, NO red cape, NO gold trim, match the exact art style, scale, outline thickness and chibi proportions of the attached reference sheet, same cell size, magenta background, 4 rows, no labels, no text, facing right,
 row 1 cast 4 cells: raises the sword high then thrusts it forward with a red-orange flash,
-row 2 dash 3 cells: low forward lunge with the shield in front, cape flying back,
+row 2 dash 3 cells: low forward lunge with the sword held forward, blue cape flying back,
 row 3 power up 4 cells: wide stance, head raised, roaring, red aura glow around the body,
-row 4 guard 2 cells: shield raised in front, braced
+row 4 guard 2 cells: sword held crosswise in front with both hands, braced
 ```
 
 ## 받은 뒤

@@ -162,16 +162,16 @@ TASKS_V2 = [
      "성전사 새 기술 9개 + 궁극기 진화 효과"),
     ("53", "sx_necromancer", "57_class_skill_fx.md", 4, "img/네크로맨서 새 기술 효과.png", [FXREF], "sx_necromancer",
      "네크로맨서 새 기술 9개 + 궁극기 진화 효과"),
-    ("54", "pose_warrior", "58_hero_cast.md", 0, "img/전사 기술 자세.png", ["img/픽셀 기사 애니메이션 스프라이트 시트.png"], "pose_warrior",
-     "전사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)"),
-    ("55", "pose_mage", "58_hero_cast.md", 1, "img/마법사 기술 자세.png", ["img/픽셀 마법사 애니메이션 스프라이트 시트.png"], "pose_mage",
-     "마법사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)"),
-    ("56", "pose_elf", "58_hero_cast.md", 2, "img/엘프 기술 자세.png", ["img/픽셀 엘프 애니메이션 스프라이트 시트.png"], "pose_elf",
-     "엘프 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)"),
-    ("57", "pose_paladin", "58_hero_cast.md", 3, "img/성전사 기술 자세.png", ["img/픽셀 성전사 애니메이션 스프라이트 시트.png"], "pose_paladin",
-     "성전사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)"),
-    ("58", "pose_necromancer", "58_hero_cast.md", 4, "img/네크로맨서 기술 자세.png", ["img/픽셀 네크로맨서 애니메이션 스프라이트 시트.png"], "pose_necromancer",
-     "네크로맨서 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)"),
+    ("54", "pose_warrior", "58_hero_cast.md", 0, "img/전사 기술 자세.png", ["img/기준 전사 대기.png", "img/픽셀 기사 애니메이션 스프라이트 시트.png"], "pose_warrior",
+     "전사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)"),
+    ("55", "pose_mage", "58_hero_cast.md", 1, "img/마법사 기술 자세.png", ["img/기준 마법사 대기.png", "img/픽셀 마법사 애니메이션 스프라이트 시트.png"], "pose_mage",
+     "마법사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)"),
+    ("56", "pose_elf", "58_hero_cast.md", 2, "img/엘프 기술 자세.png", ["img/기준 엘프 대기.png", "img/픽셀 엘프 애니메이션 스프라이트 시트.png"], "pose_elf",
+     "엘프 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)"),
+    ("57", "pose_paladin", "58_hero_cast.md", 3, "img/성전사 기술 자세.png", ["img/기준 성전사 대기.png", "img/픽셀 성전사 애니메이션 스프라이트 시트.png"], "pose_paladin",
+     "성전사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)"),
+    ("58", "pose_necromancer", "58_hero_cast.md", 4, "img/네크로맨서 기술 자세.png", ["img/기준 네크로맨서 대기.png", "img/픽셀 네크로맨서 애니메이션 스프라이트 시트.png"], "pose_necromancer",
+     "네크로맨서 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)"),
     ("59", "skill_icons2", "59_skill_icons2.md", 0, "img/새 기술 아이콘.png", ["img/직업 기술 아이콘.png"], "skill_icons2",
      "새 기술 45개 + 진화 궁극기 5개"),
     ("60", "card_warrior", "60_skill_cards.md", 0, "img/전사 기술 카드.png", ["img/픽셀 기사 애니메이션 스프라이트 시트.png"], "",
@@ -188,6 +188,11 @@ TASKS_V2 = [
     ("%02d" % (65 + k), "witem3_" + c, "61_weapon_items3.md", k, "img/무기 아이템3 %s.png" % n, ["img/무기 아이템 %s.png" % n], "witem3_" + c,
      n + " 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다)")
     for k, (c, n) in enumerate([("warrior", "전사"), ("mage", "마법사"), ("elf", "엘프"), ("paladin", "성전사"), ("necromancer", "네크로맨서")])
+] + [
+    ("%02d" % (88 + k), "move_" + c, "65_hero_skill_poses.md", k, "img/%s 기술 동작.png" % n, ["img/기준 %s 대기.png" % n, "img/픽셀 %s 애니메이션 스프라이트 시트.png" % sheet], "move_" + c,
+     n + " 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)")
+    for k, (c, n, sheet) in enumerate([("warrior", "전사", "기사"), ("mage", "마법사", "마법사"), ("elf", "엘프", "엘프"),
+                                         ("paladin", "성전사", "성전사"), ("necromancer", "네크로맨서", "네크로맨서")])
 ] + [
     ("%02d" % (70 + k), "menu_hero_" + c, "62_menu_heroes.md", k, "img/메인 영웅 %s.png" % n, ["img/픽셀 %s 애니메이션 스프라이트 시트.png" % sheet], "",
      n + " 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_" + c + ".png). 참고 시트를 꼭 붙인다")

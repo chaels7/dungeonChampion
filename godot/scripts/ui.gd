@@ -628,6 +628,8 @@ func setup(a: AtlasData) -> void:
 	stat_btn.offset_right = -12.0
 	stat_btn.offset_top = 204.0
 	stat_btn.offset_bottom = 258.0
+	# 글자(언어)에 따라 버튼이 넓어지면 왼쪽으로 늘어난다(예전엔 오른쪽으로 늘어 화면 밖으로 8px 나갔다)
+	stat_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	stat_btn.focus_mode = Control.FOCUS_NONE
 	stat_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	stat_btn.add_theme_font_size_override("font_size", fs(14))
@@ -1562,7 +1564,149 @@ func _begin(title: String, size: int, menu_bg: bool = true) -> VBoxContainer:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.add_theme_color_override("font_color", Color(0.97, 0.82, 0.25))
 	overlay.visible = true
+	_fit_screen.call_deferred(box)
 	return box
+
+
+## 화면 폭 맞추기: 메뉴를 다 만든 뒤 상자가 화면보다 넓으면, 가장 넓은 줄을 따라 내려가 긴 글자(다른 언어, 긴 이름)를
+## 찾아 줄바꿈하거나(글) … 로 줄인다(버튼). 넘칠 때만 손대므로 한국어 화면은 그대로다.
+func _fit_screen(box: Control) -> void:
+	if not is_instance_valid(box) or box.is_queued_for_deletion():
+		return
+	# 화면 전체 폭 기준(화면 폭과 같은 띠가 있는 화면이 많아 여백을 빼면 멀쩡한 화면도 넘친다고 본다)
+	var vw := get_viewport().get_visible_rect().size.x
+	if box.get_combined_minimum_size().x - vw > 0.5:
+		# 1단계: 정해 둔 폭보다 글이 길어 넓어진 버튼(탭, 합성 버튼 ...)은 글자를 줄여 정해 둔 폭에 맞춘다
+		for bt in _fit_buttons(box):
+			var fnt := bt.get_theme_font("font")
+			var sz := bt.get_theme_font_size("font_size")
+			var room := bt.custom_minimum_size.x - 20.0 - (34.0 if bt.icon != null else 0.0)
+			while sz > 9 and fnt != null and fnt.get_string_size(bt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > room:
+				sz -= 1
+			bt.add_theme_font_size_override("font_size", sz)
+			if bt.get_combined_minimum_size().x > bt.custom_minimum_size.x + 1.0:
+				bt.clip_text = true
+				bt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				if bt.tooltip_text == "":
+					bt.tooltip_text = bt.text
+	for _i in 12:
+		var over := box.get_combined_minimum_size().x - vw
+		if over <= 0.5:
+			return
+		var leaf := _fit_culprit(box, box.get_combined_minimum_size().x - over)
+		if leaf == null:
+			return
+		var w := leaf.get_combined_minimum_size().x
+		var want := maxf(80.0, w - over - 2.0)
+		var before := box.get_combined_minimum_size().x
+		var saved := [leaf.custom_minimum_size, leaf.get("autowrap_mode"), leaf.get("clip_text"), leaf.get("text_overrun_behavior")]
+		if leaf is Label:
+			var lb := leaf as Label
+			if lb.autowrap_mode != TextServer.AUTOWRAP_OFF and lb.custom_minimum_size.x <= want:
+				return
+			lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lb.custom_minimum_size.x = want
+		elif leaf is Button:
+			var bt := leaf as Button
+			if bt.clip_text and bt.custom_minimum_size.x <= want:
+				return
+			bt.clip_text = true
+			bt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			bt.custom_minimum_size.x = want
+			if bt.tooltip_text == "":
+				bt.tooltip_text = bt.text
+		elif leaf is RichTextLabel:
+			(leaf as RichTextLabel).custom_minimum_size.x = want
+		else:
+			return
+		if box.get_combined_minimum_size().x >= before - 0.5:
+			# 이 글자가 폭을 정하는 게 아니었다(고정 폭 패널 등): 되돌리고 멈춘다
+			leaf.custom_minimum_size = saved[0]
+			if leaf is Label:
+				leaf.set("autowrap_mode", saved[1])
+			elif leaf is Button:
+				leaf.set("clip_text", saved[2])
+				leaf.set("text_overrun_behavior", saved[3])
+			return
+
+
+## 글이 폭(w)에 들어가도록 글자 크기를 줄인다(가장 작게 lo)
+func _fit_label_font(l: Label, w: float, lo: int) -> void:
+	var f := l.get_theme_font("font")
+	if f == null:
+		return
+	var sz := l.get_theme_font_size("font_size")
+	while sz > lo and f.get_string_size(tr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > w:
+		sz -= 1
+	l.add_theme_font_size_override("font_size", sz)
+
+
+## 버튼 글이 폭(w)에 들어가도록 글자 크기를 줄인다(가장 작게 lo). 그래도 길면 … 로 자른다.
+func _fit_btn_font(b: Button, w: float, hi: int, lo: int) -> void:
+	var f := b.get_theme_font("font")
+	if f == null:
+		return
+	var room := w - 24.0 - (34.0 if b.icon != null else 0.0)
+	var sz := hi
+	while sz > lo and f.get_string_size(tr(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > room:
+		sz -= 1
+	b.add_theme_font_size_override("font_size", sz)
+	if f.get_string_size(tr(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > room:
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text = b.text
+
+
+## 정해 둔 폭(custom_minimum_size.x)보다 글 때문에 넓어진 버튼들
+func _fit_buttons(root: Node) -> Array[Button]:
+	var out: Array[Button] = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Button:
+			var b := n as Button
+			if b.custom_minimum_size.x > 0.0 and b.text != "" and not b.clip_text and b.get_combined_minimum_size().x > b.custom_minimum_size.x + 1.0:
+				out.append(b)
+		for ch in n.get_children():
+			stack.push_back(ch)
+	return out
+
+
+## limit보다 넓은 c 안에서, 폭을 결정하는 글자 노드를 찾는다(스크롤 안은 보지 않는다)
+func _fit_culprit(c: Control, limit: float) -> Control:
+	var guard := 0
+	while guard < 40:
+		guard += 1
+		if c is Label or c is Button or c is RichTextLabel:
+			return c
+		if c is ScrollContainer:
+			return null
+		var cw := c.get_combined_minimum_size().x
+		var best: Control = null
+		var bw := -1.0
+		# 가로줄(HBox, 격자)에서는 정해 둔 폭보다 글 때문에 가장 많이 넓어진 칸을 먼저 본다(없으면 가장 넓은 칸)
+		var row := c is HBoxContainer or c is GridContainer
+		var bscore := 0.5
+		for ch in c.get_children():
+			if ch is Control and (ch as Control).visible and not ch.is_queued_for_deletion() and not (ch as Control).top_level and not (ch is ScrollContainer):
+				var w := (ch as Control).get_combined_minimum_size().x
+				var grown := w - (ch as Control).custom_minimum_size.x
+				if row and grown > bscore:
+					bscore = grown
+					bw = w
+					best = ch
+		if best == null:
+			for ch in c.get_children():
+				if ch is Control and (ch as Control).visible and not ch.is_queued_for_deletion() and not (ch as Control).top_level:
+					var w := (ch as Control).get_combined_minimum_size().x
+					if w > bw and not (ch is ScrollContainer):
+						bw = w
+						best = ch
+		if best == null:
+			return null
+		limit = bw - (cw - limit)
+		c = best
+	return null
 
 
 func _scrolls(root: Node) -> Array:
@@ -2129,6 +2273,12 @@ func _tile(parent: Node, text: String, icon_id: String, cb: Callable) -> Button:
 	var l := _label(text, 14, v)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+	# 글이 칸보다 길면(다른 언어) 글자를 줄인다. 예전엔 칸 밖, 화면 밖으로 삐져나갔다.
+	var fnt := l.get_theme_font("font")
+	var sz := fs(14)
+	while sz > 9 and fnt != null and fnt.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > b.custom_minimum_size.x - 12.0:
+		sz -= 1
+	l.add_theme_font_size_override("font_size", sz)
 	return b
 
 
@@ -2298,6 +2448,17 @@ func char_select(rows: Array, view: int, gold: int, start_mode: bool, msg: Strin
 		if r["locked"]:
 			b.icon = _atlas_tex("ui_lock") if atlas.has_frame("ui_lock") else null
 			b.modulate = Color(0.75, 0.75, 0.8)
+		# 긴 이름(스테이지, 다른 언어)이 목록을 넓혀 화면 밖으로 밀던 문제: 글자를 줄여 칸에 맞추고, 그래도 길면 …
+		var bfont := b.get_theme_font("font")
+		var bsz := fs(17)
+		var broom := 230.0 - 24.0 - (30.0 if b.icon != null else 0.0)
+		while bsz > fs(12) and bfont != null and bfont.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, bsz).x > broom:
+			bsz -= 1
+		b.add_theme_font_size_override("font_size", bsz)
+		if bfont != null and bfont.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, bsz).x > broom:
+			b.clip_text = true
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			b.tooltip_text = b.text
 		var sb: StyleBox = _tex_style("ui_row_1" if k == view else "ui_row_0", 9.0, 10.0)
 		if sb == null:
 			var fb := StyleBoxFlat.new()
@@ -2971,6 +3132,7 @@ func store(d: Dictionary, cb: Dictionary) -> void:
 		var tix := ti
 		tb.pressed.connect(func(): cb["tab"].call(tix))
 		tabs.add_child(tb)
+		_fit_btn_font(tb, 150.0, fs(14), 10)
 	# 오른쪽: 진열대 (카드 3열)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 4)
@@ -3093,6 +3255,9 @@ func _store_row(r: Dictionary, on_row: Callable) -> Control:
 	if tag != "":
 		var tl := _label(tag, 10, nv)
 		tl.add_theme_color_override("font_color", r.get("tag_color", Color(1.0, 0.85, 0.45)))
+		# 다른 언어에서 등급·종류·칸 줄이 길어 카드(와 진열대)가 넓어지던 문제: 이름 칸 폭에 맞춰 줄바꿈
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.custom_minimum_size = Vector2(180, 0)
 	var ds := _label(r.get("desc", ""), 10, v)
 	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ds.custom_minimum_size = Vector2(234, 0)
@@ -3801,6 +3966,15 @@ func forge_screen(rows: Array, msg: String, on_combine: Callable, on_all: Callab
 
 
 ## 창고 칸 띠: 가방 크기만큼 칸을 그리고, 무기가 차지한 칸은 그 무기 색으로 칠한다(무기마다 틈을 둔다)
+## 무기고 장착 인형(디아블로식): 칸 위치(0~1)와 크기. 투구=머리, 목걸이=목 옆, 갑옷=가슴, 무기=오른손(화면 왼쪽),
+## 보조=왼손(화면 오른쪽), 장갑=아래 왼쪽, 반지=허리 양옆, 장화=발
+const ARMORY_DW := 250.0
+const ARMORY_DH := 290.0
+const ARMORY_POS := {"helm": [0.5, 0.1, 54], "neck": [0.8, 0.13, 40], "armor": [0.5, 0.42, 62],
+	"weapon": [0.13, 0.38, 58], "offhand": [0.87, 0.38, 58], "gloves": [0.12, 0.68, 48],
+	"ring1": [0.34, 0.72, 38], "ring2": [0.66, 0.72, 38], "boots": [0.5, 0.9, 52]}
+
+
 class CapStrip:
 	extends Control
 	var cells: Array = []  # 차지한 칸 색 (무기마다 [색, 칸 수])
@@ -3867,22 +4041,71 @@ func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 		cur = slots[0]
 
 	# 왼쪽: 장착 칸(무기 + 장비 8) + 능력치 + 창고
-	var left := _wpanel(row, Vector2(560, 384))
-	var eh := _label(tr("장착 (무기 · 장비)"), 13, left)
+	# 왼쪽: 장착 인형(디아블로처럼 내 모습 둘레에 부위별 칸) + 능력치
+	var dollp := _wpanel(row, Vector2(272, 384))
+	var eh := _label(tr("장착 (무기 · 장비)"), 13, dollp)
 	eh.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	var er := HBoxContainer.new()
-	er.add_theme_constant_override("separation", 4)
-	left.add_child(er)
+	eh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var doll := PaperDoll.new()
+	doll.custom_minimum_size = Vector2(ARMORY_DW, ARMORY_DH)
+	doll.mouse_filter = Control.MOUSE_FILTER_PASS
+	dollp.add_child(doll)
+	var dtex: Texture2D = d.get("doll_tex")
+	if dtex != null:
+		# 내 모습: 어둡게 가라앉힌 전신 그림 + 희미한 테두리 빛(장비 칸이 돋보이게)
+		var tsz := dtex.get_size()
+		var sc := ARMORY_DH * 0.9 / maxf(1.0, tsz.y)
+		var fsz := tsz * sc
+		var fpos := Vector2((ARMORY_DW - fsz.x) * 0.5, ARMORY_DH * 0.05)
+		for k in 2:
+			var sh := TextureRect.new()
+			sh.texture = dtex
+			sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if fsz.y > tsz.y * 1.5 and tsz.y > 200.0 else CanvasItem.TEXTURE_FILTER_NEAREST
+			sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			sh.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var grow := 4.0 if k == 0 else 0.0
+			sh.position = fpos - Vector2(grow, grow)
+			sh.size = fsz + Vector2(grow, grow) * 2.0
+			sh.modulate = Color(0.85, 0.62, 0.3, 0.28) if k == 0 else Color(0.3, 0.27, 0.34, 0.92)
+			doll.add_child(sh)
 	for it in slots:
-		er.add_child(_wtile(it, it["key"] == cur.get("key", ""), cb["select"], 56.0))
-	var sg := HBoxContainer.new()
-	sg.add_theme_constant_override("separation", 12)
-	left.add_child(sg)
+		var key: String = String(it.get("slot", "weapon"))
+		if not ARMORY_POS.has(key):
+			continue
+		var p: Array = ARMORY_POS[key]
+		var side := float(p[2])
+		# 칸 뒤 받침: 불투명한 어두운 판 + 금빛 테두리(내 모습 위에서도 칸이 또렷하게)
+		var back := Panel.new()
+		var bsb := StyleBoxFlat.new()
+		bsb.bg_color = Color(0.05, 0.035, 0.05, 0.96)
+		bsb.set_border_width_all(2)
+		bsb.border_color = Color(0.55, 0.42, 0.22, 0.9)
+		bsb.set_corner_radius_all(5)
+		bsb.shadow_color = Color(0, 0, 0, 0.6)
+		bsb.shadow_size = 4
+		back.add_theme_stylebox_override("panel", bsb)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.position = Vector2(ARMORY_DW * float(p[0]), ARMORY_DH * float(p[1])) - Vector2(side, side) * 0.5 - Vector2(3, 3)
+		back.size = Vector2(side + 6.0, side + 6.0)
+		doll.add_child(back)
+		var tile := _wtile(it, it["key"] == cur.get("key", ""), cb["select"], side)
+		tile.position = Vector2(ARMORY_DW * float(p[0]), ARMORY_DH * float(p[1])) - Vector2(side, side) * 0.5
+		tile.size = Vector2(side, side)
+		doll.add_child(tile)
+	doll.queue_redraw()
+	var sg := HFlowContainer.new()
+	sg.add_theme_constant_override("h_separation", 10)
+	sg.add_theme_constant_override("v_separation", 0)
+	sg.alignment = FlowContainer.ALIGNMENT_CENTER
+	dollp.add_child(sg)
 	for e in d.get("stats", []):
 		var t := "%s %d" % [tr(e["name"]), int(e["total"])]
 		if float(e["gear"]) > 0.0:
 			t += "(+%d)" % int(e["gear"])
 		_label(t, 11, sg).add_theme_color_override("font_color", e["color"])
+	# 가운데: 창고
+	var left := _wpanel(row, Vector2(286, 384))
 	var load_ := int(d["bag_load"])
 	var cap := int(d["bag_cap"])
 	var hr := HBoxContainer.new()
@@ -3896,16 +4119,16 @@ func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 	var strip := CapStrip.new()
 	strip.cap = cap
 	strip.cells = d.get("cells", [])
-	strip.custom_minimum_size = Vector2(536, 12.0 * maxi(1, ceili(float(cap) / CapStrip.PER_ROW)))
+	strip.custom_minimum_size = Vector2(264, 9.0 * maxi(1, ceili(float(cap) / CapStrip.PER_ROW)))
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(strip)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(540, 0)
+	scroll.custom_minimum_size = Vector2(266, 0)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 8
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	scroll.add_child(grid)
@@ -3913,6 +4136,8 @@ func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 		grid.add_child(_wtile(it, it["key"] == cur.get("key", ""), cb["select"], 62.0))
 	if items.is_empty():
 		var el := _label(tr("가방이 비었다. 던전에서 무기와 장비를 찾자"), 12, left)
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.custom_minimum_size = Vector2(260, 0)
 		el.modulate = Color(1, 1, 1, 0.5)
 
 	# 오른쪽: 고른 칸 자세히 + 장착/해제/판매 (+ 무기 합성)
@@ -3951,12 +4176,22 @@ func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 			sub += "  x%d" % int(cur["n"])
 		_label(sub, 11, nv).add_theme_color_override("font_color", bcol)
 		var sscroll := ScrollContainer.new()
-		sscroll.custom_minimum_size = Vector2(320, 112 if cur.get("kind", "w") == "w" else 190)
+		sscroll.custom_minimum_size = Vector2(320, 112 if cur.get("kind", "w") == "w" else 200)
 		sscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		right.add_child(sscroll)
-		var stt := _label(cur.get("stats", ""), 11, sscroll)
+		# 능력치와 장비 특성 설명을 한 스크롤에 넣는다. 예전엔 특성 설명이 패널 아래에 붙어 패널이 길어지고
+		# 아래 버튼(오늘의 무기 상점, 대장간)이 화면 밖으로 밀렸다.
+		var sv := VBoxContainer.new()
+		sv.add_theme_constant_override("separation", 6)
+		sscroll.add_child(sv)
+		var stt := _label(cur.get("stats", ""), 11, sv)
 		stt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stt.custom_minimum_size = Vector2(308, 0)
+		if cur.get("kind", "w") != "w" and d.get("summary", "") != "":
+			var sm0 := _label(d["summary"], 11, sv)
+			sm0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sm0.custom_minimum_size = Vector2(308, 0)
+			sm0.modulate = Color(1, 1, 1, 0.7)
 		var br := HBoxContainer.new()
 		br.alignment = BoxContainer.ALIGNMENT_CENTER
 		br.add_theme_constant_override("separation", 8)
@@ -3991,7 +4226,7 @@ func weapon_screen(d: Dictionary, cb: Dictionary) -> void:
 			fbtn.add_theme_font_size_override("font_size", fs(11))
 			fbtn.add_theme_color_override("font_color", Data.WGRADE_COLORS[fgr - 1])
 			fbtn.disabled = n < Data.FORGE_N
-	elif d.get("summary", "") != "":
+	elif d.get("summary", "") != "" and (cur.is_empty() or cur.get("empty", false)):
 		var sm := _label(d["summary"], 11, right)
 		sm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sm.custom_minimum_size = Vector2(320, 0)
@@ -4032,6 +4267,7 @@ func _wtile(it: Dictionary, picked: bool, on_pick: Callable, side: float = 70.0)
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		el.modulate = Color(1, 1, 1, 0.45)
+		_fit_label_font(el, side - 6.0, 7)
 		return b
 	var ic := TextureRect.new()
 	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -4066,6 +4302,7 @@ func _wtile(it: Dictionary, picked: bool, on_pick: Callable, side: float = 70.0)
 	if it.get("kind", "w") == "w" and it.get("equipped", false):
 		var el := _label(tr("무기"), 10, b)
 		el.position = Vector2(4, 0)
+		_fit_label_font(el, side - 8.0, 7)
 		el.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	return b
 

@@ -1077,13 +1077,25 @@ SX = {"warrior": ("전사", 6, ["hook", "rift", "parry", "slam", "bloodlust", "c
       "necromancer": ("네크로맨서", 6, ["corpseboom", "bonewall", "corpsestep", "bonevolley", "drain", "curse", "scythe", "lich", "deadgate"], "deathlord")}
 for _c, (_kn, _n, _ids, _u) in SX.items():
     SHEETS[f"sx_{_c}"] = _fx(f"{_kn} 새 기술 효과", [(f"sx_{i}", _n) for i in _ids] + [(f"ux_{_u}", _n)], 3.5)
-# 58_hero_cast.md: 줄 경계는 받은 시트에서 잰 값
-POSE = {"warrior": ("전사", "hero", [266, 490, 773]), "mage": ("마법사", "hero_mage", [260, 481, 764]),
-        "elf": ("엘프", "hero_elf", [268, 478, 768]), "paladin": ("성전사", "hero_paladin", [289, 495, 768]),
-        "necromancer": ("네크로맨서", "hero_necromancer", [292, 486, 769])}
+# 58_hero_cast.md: 2026-12-14 다시 받은 시트(1536x1024)는 4줄이 같은 간격이라 줄 경계 None(같은 간격).
+# 첫 시트에서 잰 값: 전사 [266, 490, 773], 마법사 [260, 481, 764], 엘프 [268, 478, 768], 성전사 [289, 495, 768], 네크로맨서 [292, 486, 769]
+POSE = {"warrior": ("전사", "hero", None), "mage": ("마법사", "hero_mage", None),
+        "elf": ("엘프", "hero_elf", None), "paladin": ("성전사", "hero_paladin", None),
+        "necromancer": ("네크로맨서", "hero_necromancer", None)}
 for _c, (_kn, _h, _cuts) in POSE.items():
     SHEETS[f"pose_{_c}"] = _fx(f"{_kn} 기술 자세", [(f"{_h}_cast", 4), (f"{_h}_dash", 3), (f"{_h}_power", 4), (f"{_h}_guard", 2)],
                                4.5, pv="b", cuts=_cuts, colors=40)
+# 65_hero_skill_poses.md: 기술 고유 동작 6줄 × 4칸 (줄 경계는 같은 간격, 받은 뒤 확인)
+MOVES = {"warrior": ["lunge", "throw", "chop", "parry", "combo", "roar"], "mage": ["blink", "slam", "barrier", "point", "zap", "sky"],
+         "elf": ["flip", "wind", "plant", "aim", "volley", "call"], "paladin": ["slam", "throw", "taunt", "sky", "barrier", "pray"],
+         "necromancer": ["raise", "sweep", "drain", "hurl", "curse", "roar"]}
+for _c, _mv in MOVES.items():
+    _kn, _h = POSE[_c][0], POSE[_c][1]
+    SHEETS[f"move_{_c}"] = _fx(f"{_kn} 기술 동작", [(f"{_h}_{m}", 4) for m in _mv], 4.5, pv="b", colors=40)
+    if _c == "warrior":
+        # 받은 시트에 검은 칸 선이 있어 칸 상자로 자른다(2026-12-14 다시 받은 시트: 전사만)
+        SHEETS[f"move_{_c}"].update(cells=True)
+        del SHEETS[f"move_{_c}"]["ycuts"]
 # 59_skill_icons2.md
 SHEETS["skill_icons2"] = dict(file="새 기술 아이콘", ycuts=_eq("새 기술 아이콘", 6), even=True, grid_len=2000, min_area=40, f=2.6, K=0.54,
                               labels=False, pv="c", colors=64, rows=[

@@ -342,6 +342,13 @@ var r_n := 0
 var proc_ms := 0.0
 var pt := 0
 var shot_path := ""
+## --ui-audit: 스크린샷 순간에 화면 밖으로 나간 UI를 찾아 출력한다(스크롤 안의 내용은 제외)
+var ui_audit := false
+## --log용: 지난 1분 동안 일반 몬스터에 들어간 피해(넘친 피해 제외)
+var dmg_log := 0.0
+var hit_log := 0.0
+var frac_log := 0.0
+var kill_log := 0.0
 var shot_dir := ""
 var walk_dir := Vector2.ZERO
 var shot_every := 3.0
@@ -365,8 +372,28 @@ const HERO_MS := {
 	"atk": [70.0, 80.0, 40.0, 90.0, 120.0], "shoot": [60.0, 60.0, 100.0], "hurt": [80.0, 120.0],
 	"levelup": [100.0, 90.0, 140.0, 120.0], "die": [90.0, 90.0, 110.0, 70.0, 70.0, 100.0, 100.0],
 	# 기술 자세 (docs/atlas/58)
-	"cast": [70.0, 90.0, 110.0, 130.0], "dash": [60.0, 80.0, 160.0], "power": [90.0, 100.0, 120.0, 180.0], "guard": [120.0, 400.0],
+	"cast": [80.0, 100.0, 140.0, 220.0], "dash": [60.0, 90.0, 220.0], "power": [100.0, 110.0, 140.0, 260.0], "guard": [140.0, 420.0],
+	# 기술 고유 동작 (docs/atlas/65, 직업 시트마다 6개, 4칸): 준비 → 동작 → 정점 → 마무리(길게)
+	"lunge": [70.0, 70.0, 140.0, 220.0], "throw": [90.0, 70.0, 120.0, 200.0], "chop": [110.0, 60.0, 120.0, 220.0],
+	"parry": [80.0, 120.0, 180.0, 200.0], "combo": [70.0, 70.0, 70.0, 220.0], "roar": [90.0, 120.0, 200.0, 220.0],
+	"blink": [70.0, 90.0, 90.0, 180.0], "slam": [110.0, 70.0, 140.0, 220.0], "barrier": [90.0, 120.0, 200.0, 200.0],
+	"point": [80.0, 70.0, 140.0, 200.0], "zap": [80.0, 110.0, 110.0, 220.0], "sky": [100.0, 110.0, 200.0, 220.0],
+	"flip": [60.0, 80.0, 80.0, 180.0], "wind": [90.0, 100.0, 140.0, 200.0], "plant": [90.0, 100.0, 160.0, 200.0],
+	"aim": [110.0, 140.0, 80.0, 220.0], "volley": [100.0, 110.0, 90.0, 220.0], "call": [90.0, 140.0, 200.0, 200.0],
+	"taunt": [80.0, 110.0, 160.0, 220.0], "pray": [120.0, 160.0, 200.0, 220.0], "raise": [100.0, 120.0, 200.0, 220.0],
+	"sweep": [90.0, 60.0, 120.0, 220.0], "drain": [90.0, 160.0, 200.0, 200.0], "hurl": [90.0, 70.0, 130.0, 200.0],
+	"curse": [90.0, 120.0, 180.0, 200.0],
 }
+## 기술 동작 동안 자동 공격·피격 자세가 덮어쓰지 못한다(예전엔 0.1초 만에 공격 자세로 바뀌어 기술 자세가 안 보였다)
+var pose_lock := 0.0
+## 코드 몸짓: 그림이 없어도 기술마다 몸이 다르게 움직인다(앞으로 찌르기, 뛰어 내려찍기, 커지며 포효 ...)
+var kick := ""
+var kick_t := 0.0
+var kick_dur := 0.0
+const KICK_DUR := {"lunge": 0.32, "throw": 0.34, "chop": 0.42, "parry": 0.4, "combo": 0.42, "roar": 0.55, "blink": 0.3,
+	"slam": 0.42, "barrier": 0.45, "point": 0.32, "zap": 0.42, "sky": 0.5, "flip": 0.36, "wind": 0.42, "plant": 0.4,
+	"aim": 0.45, "volley": 0.42, "call": 0.5, "taunt": 0.45, "pray": 0.6, "raise": 0.5, "sweep": 0.36, "drain": 0.5,
+	"hurl": 0.34, "curse": 0.42, "cast": 0.34, "dash": 0.3, "power": 0.5, "guard": 0.4}
 const HERO_FEET := 12.0
 var hero_anim := "idle"
 var hero_t := 0.0
@@ -638,6 +665,8 @@ func _ready() -> void:
 			shot_every = float(a.substr(13))
 		elif a.begins_with("--shot="):
 			shot_path = a.substr(7)
+		elif a == "--ui-audit":
+			ui_audit = true
 		elif a.begins_with("--shot-after="):
 			shot_at = float(a.substr(13))
 		elif a.begins_with("--quit-after="):
@@ -795,6 +824,21 @@ func _menu_hero(cd: Dictionary) -> Array:
 	for k in ha.count(spr + "_idle"):
 		fr.append("%s_idle_%d" % [spr, k])
 	return [ha, fr]
+
+
+## 무기고 장착 인형에 쓰는 내 모습: 메인 화면 전신 그림, 없으면 게임 대기 그림 첫 칸
+func _doll_tex(cid: String) -> Texture2D:
+	var art := _menu_art(cid)
+	if art != null:
+		return art
+	var mh := _menu_hero(Data.char_def(cid))
+	var ha: AtlasData = mh[0]
+	if (mh[1] as Array).is_empty():
+		return null
+	var at := AtlasTexture.new()
+	at.atlas = ha.texture
+	at.region = ha.region(String(mh[1][0]))
+	return at
 
 
 ## 메인 화면 전신 그림(docs/atlas/62). 없으면 null → 게임 스프라이트를 키워 쓴다.
@@ -1211,7 +1255,7 @@ func _open_weapons(cid: String, msg: String = "") -> void:
 		_open_weapons(id, m)
 	var stay := func(m: String = ""): _open_weapons(cid, m)
 	ui.weapon_screen({"cls_name": tr(Data.char_def(cid)["name"]), "gold": Save.gold, "msg": msg, "bag_load": Save.bag_load(cid), "bag_cap": Save.bag_cap(cid),
-		"cells": cells, "sel": wsel if wsel != "" else "we:" + eid, "slots": slots, "stats": stats,
+		"cells": cells, "sel": wsel if wsel != "" else "we:" + eid, "slots": slots, "stats": stats, "doll_tex": _doll_tex(cid),
 		"summary": _affinity_line(cid) + "\n" + _crit_line(cid) + _set_status(),
 		"items": items, "forge": forge, "sell_hot": sell_sel}, {
 		"prev_cls": func(): go.call(ids[(k + ids.size() - 1) % ids.size()]),
@@ -3053,6 +3097,12 @@ func hit(i: int, dmg: float, dx: float, dy: float, kb: float) -> void:
 		dmg *= bt
 	dmg *= m.vuln(i) * actives.dmg_mult()
 	m.hp[i] -= dmg
+	if log_on and not boss and m.elite[i] == 0 and not Data.is_mid(t):
+		dmg_log += minf(dmg, maxf(m.hp[i] + dmg, 0.0))
+		hit_log += 1.0
+		frac_log += minf(dmg / maxf(1.0, Data.MON_HP[t] * hp_mult()), 4.0)
+		if m.hp[i] <= 0.0:
+			kill_log += 1.0
 	actives.on_hit(i, dmg)
 	m.flash[i] = 0.09
 	var heavy := 0.05 if boss else (0.1 if Data.is_mid(t) else (0.25 if m.elite[i] == 1 else 1.0))
@@ -4133,18 +4183,107 @@ func face_to(dx: float, t: float = 0.35) -> void:
 	face_lock = t
 
 
-func hero_play(name: String) -> void:
+func hero_play(name: String, lock: bool = false) -> void:
 	if hero_anim == "die":
 		return
+	if pose_lock > 0.0 and not lock and name in ["atk", "shoot", "hurt"]:
+		return
+	if lock:
+		var tot := 0.0
+		var n := maxi(1, hatlas.count(hero_base + "_" + name))
+		var ms: Array = HERO_MS.get(name, [100.0])
+		for f in n:
+			tot += float(ms[f % ms.size()])
+		pose_lock = tot / 1000.0
 	if name == "shoot" and hero_anim == "atk":
 		return
 	if name == "hurt" and hero_anim == "levelup":
 		return
 	hero_anim = name
 	hero_t = 0.0
+func hero_kick(kind: String) -> void:
+	if not KICK_DUR.has(kind):
+		return
+	kick = kind
+	kick_t = 0.0
+	kick_dur = KICK_DUR[kind]
+
+
+## 코드 몸짓 변환 [dx, dy, 폭 배율, 높이 배율, 기울기, 투명도]. t는 0→1, f는 바라보는 쪽
+func _kick_xf(dt: float) -> Array:
+	if kick == "":
+		return [0.0, 0.0, 1.0, 1.0, 0.0, 1.0]
+	kick_t += dt
+	var t := kick_t / maxf(kick_dur, 0.01)
+	if t >= 1.0:
+		kick = ""
+		return [0.0, 0.0, 1.0, 1.0, 0.0, 1.0]
+	var f := pface
+	var b := sin(PI * t)
+	var dx := 0.0; var dy := 0.0; var kx := 1.0; var ky := 1.0; var rot := 0.0; var a := 1.0
+	match kick:
+		"lunge", "dash", "point":
+			# 뒤로 살짝 당겼다가 앞으로 쭉
+			var w := -0.35 * sin(PI * minf(t * 3.0, 1.0)) if t < 0.33 else sin(PI * (t - 0.33) / 0.67)
+			dx = f * (12.0 if kick != "point" else 6.0) * w
+			kx = 1.0 + 0.12 * maxf(w, 0.0); ky = 1.0 - 0.08 * maxf(w, 0.0)
+			rot = f * 0.12 * maxf(w, 0.0)
+		"throw", "hurl":
+			# 뒤로 젖혔다가 앞으로 던짐
+			rot = f * (-0.4 * sin(PI * minf(t * 2.5, 1.0)) if t < 0.4 else 0.35 * sin(PI * (t - 0.4) / 0.6))
+			dx = f * 4.0 * (sin(PI * (t - 0.4) / 0.6) if t >= 0.4 else 0.0)
+		"chop", "slam":
+			# 뛰어올라 내려찍고 착지에 눌림
+			if t < 0.55:
+				dy = -14.0 * sin(PI * t / 0.55 * 0.5) * (1.0 if kick == "chop" else 0.7)
+				ky = 1.0 + 0.1 * sin(PI * t / 0.55); kx = 1.0 - 0.06 * sin(PI * t / 0.55)
+				rot = -f * 0.25 * sin(PI * t / 0.55)
+			else:
+				var u := (t - 0.55) / 0.45
+				var land := 1.0 - u
+				dy = -14.0 * maxf(0.0, 1.0 - u * 4.0) * (1.0 if kick == "chop" else 0.7)
+				kx = 1.0 + 0.22 * land; ky = 1.0 - 0.2 * land
+				rot = f * 0.2 * land
+		"parry", "guard", "barrier":
+			dx = -f * 5.0 * b; kx = 1.0 - 0.06 * b; ky = 1.0 + 0.04 * b; rot = -f * 0.1 * b
+		"combo":
+			dx = f * 6.0 * absf(sin(PI * 3.0 * t)) * (1.0 - t * 0.5)
+			rot = f * 0.18 * sin(PI * 6.0 * t) * (1.0 - t)
+		"roar", "power", "call", "taunt":
+			var sh := sin(t * 70.0) * 1.2 * b
+			dx = sh; kx = 1.0 + 0.2 * b; ky = 1.0 + 0.2 * b; dy = -3.0 * b
+		"blink":
+			kx = 1.0 - 0.75 * b; ky = 1.0 + 0.25 * b; a = 1.0 - 0.7 * b
+		"flip":
+			dy = -16.0 * b; dx = -f * 10.0 * t; rot = -f * TAU * t
+		"zap", "cast":
+			dx = f * 3.0 * b + sin(t * 90.0) * 0.8 * b; kx = 1.0 + 0.08 * b
+		"sky", "pray", "raise", "wind":
+			# 몸을 펴고 위로 솟음(기도는 낮게 웅크렸다 일어남)
+			if kick == "pray":
+				ky = 1.0 - 0.18 * (1.0 - t) * b * 2.0; dy = 4.0 * b
+			else:
+				ky = 1.0 + 0.16 * b; kx = 1.0 - 0.06 * b; dy = -5.0 * b
+			if kick == "wind":
+				rot = f * 0.15 * sin(PI * 4.0 * t) * b
+		"plant", "aim":
+			# 낮게 웅크림
+			ky = 1.0 - 0.16 * b; kx = 1.0 + 0.08 * b; dy = 4.0 * b
+			if kick == "aim":
+				dx = -f * 3.0 * b
+		"volley":
+			rot = -f * 0.35 * b; ky = 1.0 + 0.06 * b
+		"sweep":
+			rot = f * (0.5 * sin(TAU * t)) * (1.0 - t * 0.4); dx = f * 5.0 * b
+		"drain", "curse":
+			dx = -f * 4.0 * b; ky = 1.0 + 0.1 * b; rot = -f * 0.08 * b
+	return [dx, dy, kx, ky, rot, a]
+
+
 ## (프레임 이름 접두어, 프레임 번호)
 func _hero_frame(dt: float) -> int:
 	hero_t += dt
+	pose_lock = maxf(0.0, pose_lock - dt)
 	var ms: Array = HERO_MS.get(hero_anim, [100.0])
 	var cnt := hatlas.count(hero_base + "_" + hero_anim)
 	if hero_anim == "idle" or hero_anim == "walk":
@@ -4499,7 +4638,19 @@ const DIFF_DMG_K := 1.5
 ## 일반 몬스터 체력 배율. 후반 플레이어 성장이 직선보다 빨라서, 시간에 따라 가파르게 늘린다(5분 약 5배, 8분 약 15배, 10분 약 39배, 12분 약 95배).
 func hp_mult() -> float:
 	var late := maxf(0.0, time - DIFF_LATE_START) / 60.0
-	return (1.0 + time / 200.0 + pow(time / DIFF_HP_T, 3.0) + DIFF_LATE_K * late * late) * float(Data.STAGES[stage - 1]["hp"]) * events.hp_k()
+	return (1.0 + time / 200.0 + pow(time / DIFF_HP_T, 3.0) + DIFF_LATE_K * late * late) * float(Data.STAGES[stage - 1]["hp"]) * events.hp_k() * stage_ease(STAGE_EASE_HP)
+
+
+## 뒤 스테이지 완화(2026-12-14): 판 중 레벨 폭주(경험치 곡선, 레벨당 능력치 감소)를 막은 만큼 뒤 스테이지 몬스터를 덜어 준다.
+## 6스테이지까지는 그대로, 24스테이지에서 체력 x0.75, 공격 x0.82. 공격은 5·6장에서 더 줄어 36스테이지 x0.70(STAGE_EASE_DMG2).
+## 봇 측정: 이 완화가 없으면 24스테이지 7/10, 36스테이지 3/10. 5·6장 추가 완화 없이 36스테이지 4/10(5~8분 사망), 0.15일 때 5/10, 0.25일 때 3/10(2판씩이라 편차가 큼)
+const STAGE_EASE_HP := 0.25
+const STAGE_EASE_DMG := 0.18
+const STAGE_EASE_DMG2 := 0.15
+func stage_ease(k: float) -> float:
+	return 1.0 - k * clampf(float(stage - 6) / 18.0, 0.0, 1.0)
+func stage_ease_dmg() -> float:
+	return stage_ease(STAGE_EASE_DMG) * (1.0 - STAGE_EASE_DMG2 * clampf(float(stage - 24) / 12.0, 0.0, 1.0))
 
 
 ## 보스 체력 추가 배율 (2026-12-09 난이도 개편: 보스가 너무 빨리 죽었다)
@@ -4507,12 +4658,12 @@ const BOSS_HP_K := 1.7
 ## 보스 체력 배율: 스테이지별 목표 체력(Data.BOSS_HP) ÷ 그 보스의 기본 체력
 func boss_hp_mult() -> float:
 	var b: int = Data.STAGES[stage - 1]["boss"]
-	return Data.BOSS_HP[stage - 1] / Data.MON_HP[Data.BOSS_FIRST + b] * BOSS_HP_K
+	return Data.BOSS_HP[stage - 1] / Data.MON_HP[Data.BOSS_FIRST + b] * BOSS_HP_K * stage_ease(STAGE_EASE_HP)
 
 
 ## 몬스터 공격력 배율 (접촉, 보스 탄환). 후반 체력과 회복이 늘어난 주인공에게도 위협이 되도록 시간에 비례해 늘린다.
 func dmg_mult() -> float:
-	return DIFF_DMG_K * (1.0 + time / DIFF_DMG_T) * float(Data.STAGES[stage - 1]["dmg"])
+	return DIFF_DMG_K * (1.0 + time / DIFF_DMG_T) * float(Data.STAGES[stage - 1]["dmg"]) * stage_ease_dmg()
 
 
 ## 보스 기술(서리, 독)에 맞으면 잠시 느려진다
@@ -4752,6 +4903,14 @@ func _process(delta: float) -> void:
 		if bi >= 0:
 			ws += "boss=%d%% d=%d " % [int(100.0 * monsters.hp[bi] / boss.max_hp), int((monsters.pos[bi] - ppos).length())]
 		print("t=%4ds lv=%2d hp=%3d/%3d kills=%5d mon=%4d gold=%4d eq=%d w=%s pot=%d/%d" % [int(time), plevel, int(php), int(max_hp), kills, monsters.n, run_gold, equip.size(), ws, loot.heals_got, loot.potions_got])
+		# 힘 지표: 일반 몬스터에 실제로 들어간 피해(초당), 공격력 배율, 몬스터 체력 배율, 둘의 비(판 중 내 힘이 몬스터보다 얼마나 빨리 크는지)
+		# frac = 한 대가 일반 몬스터 최대 체력의 몇 배인지(평균, 4에서 자름), kph = 한 대로 죽은 비율
+		print("PWR t=%d lv=%d might=%.2f dps=%d hpm=%.2f ratio=%.1f frac=%.2f kph=%.2f sp=%d" % [int(time), plevel, might, int(dmg_log / 60.0), hp_mult(),
+			dmg_log / 60.0 / maxf(hp_mult(), 0.01), frac_log / maxf(hit_log, 1.0), kill_log / maxf(hit_log, 1.0), sp_pts])
+		dmg_log = 0.0
+		hit_log = 0.0
+		frac_log = 0.0
+		kill_log = 0.0
 	if dbg_hp > 0.0 and state == State.PLAYING:
 		php = max_hp * dbg_hp
 	if die_at > 0.0 and frames > 60 and state == State.PLAYING:
@@ -4763,6 +4922,8 @@ func _process(delta: float) -> void:
 	if shot_path != "" and frames > 60 + int(shot_at * 60.0):
 		get_viewport().get_texture().get_image().save_png(shot_path)
 		shot_path = ""
+		if ui_audit:
+			_ui_audit()
 	if quit_at > 0.0 and elapsed >= quit_at:
 		if perf_frames > 0:
 			var parts := ""
@@ -4932,16 +5093,22 @@ func _render(raw_dt: float) -> void:
 	var alpha := 0.55 if (iframes > 0.0 and int(iframes * 24.0) % 2 == 0) else 1.0
 	var hy := ppos.y + HERO_FEET - hatlas.center_lift(name) - actives.hero_lift()
 	var bt := hero_tint * hero_gear_tint
-	var wx := sz.x * pface
+	var kx_: Array = _kick_xf(raw_dt if state == State.PLAYING else 0.0)
+	var wx := sz.x * pface * float(kx_[2])
+	var hh := sz.y * float(kx_[3])
+	hy += float(kx_[1]) - (hh - sz.y) * 0.5
+	var hx := ppos.x + float(kx_[0])
+	var hrot := float(kx_[4])
+	alpha *= float(kx_[5])
 	if actives.spinning():
 		# 회오리 베기: 몸 폭을 cos로 접었다 펴서 제자리에서 도는 것처럼 보인다(뒤집힐 때 좌우도 바뀐다)
 		var cw := cos(actives.whirl_spin())
 		wx = sz.x * signf(cw if absf(cw) > 0.001 else 1.0) * maxf(0.18, absf(cw))
-	hero_mm.put(0, ppos.x, hy, wx, sz.y, 0.0, uv, Color(bt.r, bt.g, bt.b, alpha))
+	hero_mm.put(0, hx, hy, wx, hh, hrot, uv, Color(bt.r, bt.g, bt.b, alpha))
 	if hero_glow.a > 0.0:
 		var pulse := 0.7 + 0.2 * sin(time * 4.0)
 		var gc := hero_glow.lightened(0.35)
-		hero_glow_mm.put(0, ppos.x, hy - sz.y * 0.02, wx * 1.28, sz.y * 1.18, 0.0, uv, Color(gc.r, gc.g, gc.b, pulse * alpha))
+		hero_glow_mm.put(0, hx, hy - hh * 0.02, wx * 1.28, hh * 1.18, hrot, uv, Color(gc.r, gc.g, gc.b, pulse * alpha))
 		hero_glow_mm.set_count(1)
 	else:
 		hero_glow_mm.set_count(0)
@@ -5028,3 +5195,48 @@ func _bank_progress() -> void:
 			toast(line, Color(1.0, 0.86, 0.3))
 	cur["_mxp"] = mx
 	bank_p = cur
+
+
+## 화면 밖으로 나간 UI 찾기(--ui-audit). 보이는 Control 중 화면 사각형을 4px 넘게 벗어난 것을 출력한다.
+## ScrollContainer 안의 내용, 화면 전체 배경(화면보다 크게 깐 것)은 제외한다.
+func _ui_audit() -> void:
+	var vr := get_viewport().get_visible_rect()
+	var bad := 0
+	var stack: Array = [[ui, false]]
+	while not stack.is_empty():
+		var it: Array = stack.pop_back()
+		var n: Node = it[0]
+		var parent_bad: bool = it[1]
+		if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+			continue
+		if n is ScrollContainer:
+			continue
+		var me_bad := parent_bad
+		if n is Control and n != ui and not parent_bad:
+			var c := n as Control
+			var r := c.get_global_rect()
+			var full := r.size.x >= vr.size.x - 2.0 and r.size.y >= vr.size.y - 2.0
+			if not full and r.size.x > 1.0 and r.size.y > 1.0 and c.modulate.a > 0.05:
+				var over := maxf(maxf(vr.position.x - r.position.x, r.end.x - vr.end.x), maxf(vr.position.y - r.position.y, r.end.y - vr.end.y))
+				if over > 4.0:
+					var txt := ""
+					var q: Node = c
+					var guard := 0
+					while txt == "" and q != null and guard < 40:
+						guard += 1
+						if q is Label:
+							txt = (q as Label).text
+						elif q is Button:
+							txt = (q as Button).text
+						q = q.get_child(0) if q.get_child_count() > 0 else null
+					var kids := []
+					for kc in c.get_children():
+						if kc is Control and (kc as Control).visible:
+							kids.append("%s:%d" % [kc.get_class().left(6), int((kc as Control).get_combined_minimum_size().x)])
+					print("UIOVER %s %s rect=%s over=%d \"%s\" kids=%s" % [c.get_class(), str(c.get_path()).replace(str(ui.get_path()), ""), str(r), int(over), txt.left(30).replace("\n", " "), str(kids)])
+					bad += 1
+					me_bad = true
+		for ch in n.get_children():
+			stack.push_back([ch, me_bad])
+	print("UIAUDIT view=%s bad=%d" % [str(vr.size), bad])
+	get_tree().quit()

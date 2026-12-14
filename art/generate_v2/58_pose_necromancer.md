@@ -3,8 +3,8 @@
 - 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/58_hero_cast.md`](../../docs/atlas/58_hero_cast.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/네크로맨서 기술 자세.png`
-- 첨부할 기준 이미지: `img/픽셀 네크로맨서 애니메이션 스프라이트 시트.png`
-- 메모: 네크로맨서 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기)
+- 첨부할 기준 이미지: `img/기준 네크로맨서 대기.png`, `img/픽셀 네크로맨서 애니메이션 스프라이트 시트.png`
+- 메모: 네크로맨서 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결)
 
 ## 프롬프트 (그대로 복사)
 
@@ -16,7 +16,7 @@ no anti-aliasing, no gradients, no blur, no dithering noise, no soft shadows,
 light coming from the top-left, limited palette of at most 24 colors,
 side view facing right, each sprite centered in its own square cell with equal margins,
 solid flat magenta background #FF00FF, evenly spaced grid, no text, no labels, no watermark
-skill pose sprite sheet for the attached hero (NECROMANCER), match the exact art style, scale, outline thickness and chibi proportions of the attached reference sheet, same cell size, magenta background, 4 rows, no labels, no text, facing right,
+skill pose sprite sheet for the attached hero (NECROMANCER), HERO LOOK (must match the attached idle sprite exactly, do not redesign): small chibi necromancer fully hidden in a ragged dark grey-black hooded cloak, the face is a black void with two glowing green eyes, tattered cloak hem, a bone staff topped with a skull wreathed in green flame, a small floating bone nearby, NO visible face, NO purple robe, match the exact art style, scale, outline thickness and chibi proportions of the attached reference sheet, same cell size, magenta background, 4 rows, no labels, no text, facing right,
 row 1 cast 4 cells: raises the skull staff then thrusts it forward with a sickly green flash,
 row 2 dash 3 cells: dissolving forward in green smoke, robe streaming back,
 row 3 power up 4 cells: arms raised, green soul flames swirling around, eyes glowing,

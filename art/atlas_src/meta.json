@@ -15039,456 +15039,456 @@
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 53
+  "w": 65,
+  "h": 44
  },
  "hero_cast_1": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 53
+  "w": 65,
+  "h": 44
  },
  "hero_cast_2": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 53
+  "w": 65,
+  "h": 44
  },
  "hero_cast_3": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 53
+  "w": 65,
+  "h": 44
  },
  "hero_dash_0": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 70,
-  "h": 42
+  "w": 67,
+  "h": 38
  },
  "hero_dash_1": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 70,
-  "h": 42
+  "w": 67,
+  "h": 38
  },
  "hero_dash_2": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 70,
-  "h": 42
+  "w": 67,
+  "h": 38
  },
  "hero_power_0": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 86,
-  "h": 54
+  "w": 59,
+  "h": 50
  },
  "hero_power_1": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 86,
-  "h": 54
+  "w": 59,
+  "h": 50
  },
  "hero_power_2": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 86,
-  "h": 54
+  "w": 59,
+  "h": 50
  },
  "hero_power_3": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 86,
-  "h": 54
+  "w": 59,
+  "h": 50
  },
  "hero_guard_0": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 56,
-  "h": 43
+  "w": 42,
+  "h": 41
  },
  "hero_guard_1": {
   "sheet": "pose_warrior",
   "ws": 2.43,
   "pv": "b",
-  "w": 56,
-  "h": 43
+  "w": 42,
+  "h": 41
  },
  "hero_mage_cast_0": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 52
+  "w": 73,
+  "h": 49
  },
  "hero_mage_cast_1": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 52
+  "w": 73,
+  "h": 49
  },
  "hero_mage_cast_2": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 52
+  "w": 73,
+  "h": 49
  },
  "hero_mage_cast_3": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 52
+  "w": 73,
+  "h": 49
  },
  "hero_mage_dash_0": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 84,
-  "h": 44
+  "w": 57,
+  "h": 43
  },
  "hero_mage_dash_1": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 84,
-  "h": 44
+  "w": 57,
+  "h": 43
  },
  "hero_mage_dash_2": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 84,
-  "h": 44
+  "w": 57,
+  "h": 43
  },
  "hero_mage_power_0": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 58
+  "w": 67,
+  "h": 50
  },
  "hero_mage_power_1": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 58
+  "w": 67,
+  "h": 50
  },
  "hero_mage_power_2": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 58
+  "w": 67,
+  "h": 50
  },
  "hero_mage_power_3": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 58
+  "w": 67,
+  "h": 50
  },
  "hero_mage_guard_0": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 59,
-  "h": 48
+  "w": 51,
+  "h": 45
  },
  "hero_mage_guard_1": {
   "sheet": "pose_mage",
   "ws": 2.43,
   "pv": "b",
-  "w": 59,
-  "h": 48
+  "w": 51,
+  "h": 45
  },
  "hero_elf_cast_0": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 51
+  "w": 72,
+  "h": 46
  },
  "hero_elf_cast_1": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 51
+  "w": 72,
+  "h": 46
  },
  "hero_elf_cast_2": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 51
+  "w": 72,
+  "h": 46
  },
  "hero_elf_cast_3": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 82,
-  "h": 51
+  "w": 72,
+  "h": 46
  },
  "hero_elf_dash_0": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 92,
-  "h": 38
+  "w": 68,
+  "h": 37
  },
  "hero_elf_dash_1": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 92,
-  "h": 38
+  "w": 68,
+  "h": 37
  },
  "hero_elf_dash_2": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 92,
-  "h": 38
+  "w": 68,
+  "h": 37
  },
  "hero_elf_power_0": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 72,
+  "h": 48
  },
  "hero_elf_power_1": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 72,
+  "h": 48
  },
  "hero_elf_power_2": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 72,
+  "h": 48
  },
  "hero_elf_power_3": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 72,
+  "h": 48
  },
  "hero_elf_guard_0": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 62,
-  "h": 45
+  "w": 58,
+  "h": 42
  },
  "hero_elf_guard_1": {
   "sheet": "pose_elf",
   "ws": 2.43,
   "pv": "b",
-  "w": 62,
-  "h": 45
+  "w": 58,
+  "h": 42
  },
  "hero_paladin_cast_0": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 71,
-  "h": 57
+  "w": 68,
+  "h": 50
  },
  "hero_paladin_cast_1": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 71,
-  "h": 57
+  "w": 68,
+  "h": 50
  },
  "hero_paladin_cast_2": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 71,
-  "h": 57
+  "w": 68,
+  "h": 50
  },
  "hero_paladin_cast_3": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 71,
-  "h": 57
+  "w": 68,
+  "h": 50
  },
  "hero_paladin_dash_0": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 73,
-  "h": 37
+  "w": 67,
+  "h": 42
  },
  "hero_paladin_dash_1": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 73,
-  "h": 37
+  "w": 67,
+  "h": 42
  },
  "hero_paladin_dash_2": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 73,
-  "h": 37
+  "w": 67,
+  "h": 42
  },
  "hero_paladin_power_0": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 63,
-  "h": 51
+  "w": 58,
+  "h": 47
  },
  "hero_paladin_power_1": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 63,
-  "h": 51
+  "w": 58,
+  "h": 47
  },
  "hero_paladin_power_2": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 63,
-  "h": 51
+  "w": 58,
+  "h": 47
  },
  "hero_paladin_power_3": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 63,
-  "h": 51
+  "w": 58,
+  "h": 47
  },
  "hero_paladin_guard_0": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 58,
-  "h": 40
+  "w": 52,
+  "h": 45
  },
  "hero_paladin_guard_1": {
   "sheet": "pose_paladin",
   "ws": 2.43,
   "pv": "b",
-  "w": 58,
-  "h": 40
+  "w": 52,
+  "h": 45
  },
  "hero_necromancer_cast_0": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 58
+  "w": 85,
+  "h": 49
  },
  "hero_necromancer_cast_1": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 58
+  "w": 85,
+  "h": 49
  },
  "hero_necromancer_cast_2": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 58
+  "w": 85,
+  "h": 49
  },
  "hero_necromancer_cast_3": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 76,
-  "h": 58
+  "w": 85,
+  "h": 49
  },
  "hero_necromancer_dash_0": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 73,
-  "h": 34
+  "w": 75,
+  "h": 39
  },
  "hero_necromancer_dash_1": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 73,
-  "h": 34
+  "w": 75,
+  "h": 39
  },
  "hero_necromancer_dash_2": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 73,
-  "h": 34
+  "w": 75,
+  "h": 39
  },
  "hero_necromancer_power_0": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 68,
+  "h": 50
  },
  "hero_necromancer_power_1": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 68,
+  "h": 50
  },
  "hero_necromancer_power_2": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 68,
+  "h": 50
  },
  "hero_necromancer_power_3": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 65,
-  "h": 53
+  "w": 68,
+  "h": 50
  },
  "hero_necromancer_guard_0": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 54,
-  "h": 38
+  "w": 55,
+  "h": 50
  },
  "hero_necromancer_guard_1": {
   "sheet": "pose_necromancer",
   "ws": 2.43,
   "pv": "b",
-  "w": 54,
-  "h": 38
+  "w": 55,
+  "h": 50
  },
  "skill_icon_hook": {
   "sheet": "skill_icons2",
@@ -16700,5 +16700,845 @@
   "pv": "b",
   "w": 29,
   "h": 36
+ },
+ "hero_lunge_0": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 37
+ },
+ "hero_lunge_1": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 37
+ },
+ "hero_lunge_2": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 37
+ },
+ "hero_lunge_3": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 37
+ },
+ "hero_throw_0": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 54,
+  "h": 40
+ },
+ "hero_throw_1": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 54,
+  "h": 40
+ },
+ "hero_throw_2": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 54,
+  "h": 40
+ },
+ "hero_throw_3": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 54,
+  "h": 40
+ },
+ "hero_chop_0": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 51
+ },
+ "hero_chop_1": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 51
+ },
+ "hero_chop_2": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 51
+ },
+ "hero_chop_3": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 51
+ },
+ "hero_parry_0": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 44
+ },
+ "hero_parry_1": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 44
+ },
+ "hero_parry_2": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 44
+ },
+ "hero_parry_3": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 44
+ },
+ "hero_combo_0": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 41
+ },
+ "hero_combo_1": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 41
+ },
+ "hero_combo_2": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 41
+ },
+ "hero_combo_3": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 41
+ },
+ "hero_roar_0": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 50
+ },
+ "hero_roar_1": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 50
+ },
+ "hero_roar_2": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 50
+ },
+ "hero_roar_3": {
+  "sheet": "move_warrior",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 50
+ },
+ "hero_mage_blink_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 46
+ },
+ "hero_mage_blink_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 46
+ },
+ "hero_mage_blink_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 46
+ },
+ "hero_mage_blink_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 46
+ },
+ "hero_mage_slam_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 50
+ },
+ "hero_mage_slam_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 50
+ },
+ "hero_mage_slam_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 50
+ },
+ "hero_mage_slam_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 50
+ },
+ "hero_mage_barrier_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 45,
+  "h": 47
+ },
+ "hero_mage_barrier_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 45,
+  "h": 47
+ },
+ "hero_mage_barrier_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 45,
+  "h": 47
+ },
+ "hero_mage_barrier_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 45,
+  "h": 47
+ },
+ "hero_mage_point_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 55,
+  "h": 46
+ },
+ "hero_mage_point_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 55,
+  "h": 46
+ },
+ "hero_mage_point_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 55,
+  "h": 46
+ },
+ "hero_mage_point_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 55,
+  "h": 46
+ },
+ "hero_mage_zap_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 46
+ },
+ "hero_mage_zap_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 46
+ },
+ "hero_mage_zap_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 46
+ },
+ "hero_mage_zap_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 46
+ },
+ "hero_mage_sky_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_mage_sky_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_mage_sky_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_mage_sky_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_elf_flip_0": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 47
+ },
+ "hero_elf_flip_1": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 47
+ },
+ "hero_elf_flip_2": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 47
+ },
+ "hero_elf_flip_3": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 40,
+  "h": 47
+ },
+ "hero_elf_wind_0": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 48
+ },
+ "hero_elf_wind_1": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 48
+ },
+ "hero_elf_wind_2": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 48
+ },
+ "hero_elf_wind_3": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 48
+ },
+ "hero_elf_plant_0": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 44
+ },
+ "hero_elf_plant_1": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 44
+ },
+ "hero_elf_plant_2": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 44
+ },
+ "hero_elf_plant_3": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 44
+ },
+ "hero_elf_aim_0": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 35
+ },
+ "hero_elf_aim_1": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 35
+ },
+ "hero_elf_aim_2": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 35
+ },
+ "hero_elf_aim_3": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 53,
+  "h": 35
+ },
+ "hero_elf_volley_0": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_elf_volley_1": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_elf_volley_2": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_elf_volley_3": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_elf_call_0": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 56,
+  "h": 50
+ },
+ "hero_elf_call_1": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 56,
+  "h": 50
+ },
+ "hero_elf_call_2": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 56,
+  "h": 50
+ },
+ "hero_elf_call_3": {
+  "sheet": "move_elf",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 56,
+  "h": 50
+ },
+ "hero_paladin_slam_0": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 60,
+  "h": 44
+ },
+ "hero_paladin_slam_1": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 60,
+  "h": 44
+ },
+ "hero_paladin_slam_2": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 60,
+  "h": 44
+ },
+ "hero_paladin_slam_3": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 60,
+  "h": 44
+ },
+ "hero_paladin_throw_0": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 62,
+  "h": 38
+ },
+ "hero_paladin_throw_1": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 62,
+  "h": 38
+ },
+ "hero_paladin_throw_2": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 62,
+  "h": 38
+ },
+ "hero_paladin_throw_3": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 62,
+  "h": 38
+ },
+ "hero_paladin_taunt_0": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_taunt_1": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_taunt_2": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_taunt_3": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_sky_0": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 57,
+  "h": 41
+ },
+ "hero_paladin_sky_1": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 57,
+  "h": 41
+ },
+ "hero_paladin_sky_2": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 57,
+  "h": 41
+ },
+ "hero_paladin_sky_3": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 57,
+  "h": 41
+ },
+ "hero_paladin_barrier_0": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_barrier_1": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_barrier_2": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_barrier_3": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 38
+ },
+ "hero_paladin_pray_0": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 43
+ },
+ "hero_paladin_pray_1": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 43
+ },
+ "hero_paladin_pray_2": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 43
+ },
+ "hero_paladin_pray_3": {
+  "sheet": "move_paladin",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 43
+ },
+ "hero_necromancer_raise_0": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 49
+ },
+ "hero_necromancer_raise_1": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 49
+ },
+ "hero_necromancer_raise_2": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 49
+ },
+ "hero_necromancer_raise_3": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 47,
+  "h": 49
+ },
+ "hero_necromancer_sweep_0": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 46
+ },
+ "hero_necromancer_sweep_1": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 46
+ },
+ "hero_necromancer_sweep_2": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 46
+ },
+ "hero_necromancer_sweep_3": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 49,
+  "h": 46
+ },
+ "hero_necromancer_drain_0": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 41
+ },
+ "hero_necromancer_drain_1": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 41
+ },
+ "hero_necromancer_drain_2": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 41
+ },
+ "hero_necromancer_drain_3": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 41
+ },
+ "hero_necromancer_hurl_0": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 42
+ },
+ "hero_necromancer_hurl_1": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 42
+ },
+ "hero_necromancer_hurl_2": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 42
+ },
+ "hero_necromancer_hurl_3": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 50,
+  "h": 42
+ },
+ "hero_necromancer_curse_0": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 39
+ },
+ "hero_necromancer_curse_1": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 39
+ },
+ "hero_necromancer_curse_2": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 39
+ },
+ "hero_necromancer_curse_3": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 51,
+  "h": 39
+ },
+ "hero_necromancer_roar_0": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_necromancer_roar_1": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_necromancer_roar_2": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
+ },
+ "hero_necromancer_roar_3": {
+  "sheet": "move_necromancer",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 48,
+  "h": 53
  }
 }

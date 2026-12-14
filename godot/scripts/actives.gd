@@ -653,7 +653,12 @@ func _try_cast(k: int, by_hand: bool) -> bool:
 	boost *= slot_pow(k)
 	var area0: float = g.area
 	g.area = area0 * slot_area(k)
+	cast_sid = sid
+	posed = false
 	var ok: bool = _cast(sid, e)
+	if ok and not posed and not spinning():
+		_pose("cast")
+	cast_sid = ""
 	g.area = area0
 	if not ok:
 		boost = 1.0
@@ -1001,10 +1006,33 @@ func _aim(r: float = 420.0) -> Vector2:
 	return (m.pos[tgt] - g.ppos).normalized() if tgt >= 0 else _dir()
 
 
-## 주인공 자세(docs/atlas/58): cast, dash, power, guard. 없으면 공격 동작.
+## 지금 시전 중인 기술 id(_cast 동안만). _pose가 기술마다 다른 동작을 고른다.
+var cast_sid := ""
+var posed := false
+## 기술마다 주인공 동작(docs/atlas/65). 직업 시트에 그 동작 그림이 있으면 그것, 없으면 기본 자세(58) + 코드 몸짓(main.hero_kick).
+const POSE_MAP := {
+	"bash": "lunge", "hook": "throw", "rift": "chop", "parry": "parry", "slam": "chop", "bloodlust": "roar",
+	"combo": "combo", "warcry": "roar", "berserk": "roar", "execute": "chop", "banner": "chop",
+	"blink": "blink", "firewall": "slam", "manashield": "barrier", "ball": "point", "chain": "zap", "pillar": "slam",
+	"missile": "point", "prison": "slam", "blizzard": "sky", "overload": "zap", "gravity": "sky",
+	"vault": "flip", "windwalk": "wind", "bombtrap": "plant", "shadowroll": "flip", "snipe": "aim", "arrowrain": "volley",
+	"poisonarrow": "wind", "bigarrow": "aim", "vines": "plant", "wolfking": "call", "hawkeye": "aim", "grove": "plant",
+	"nova": "slam", "lightchain": "throw", "hammerthrow": "throw", "taunt": "taunt", "judgment": "sky", "reflect": "barrier",
+	"purge": "sky", "release": "slam", "guardian": "barrier", "sanctum": "slam", "martyr": "pray",
+	"harvest": "sweep", "corpseboom": "curse", "bonewall": "raise", "plague": "hurl", "bonevolley": "hurl", "drain": "drain",
+	"curse": "curse", "golem": "raise", "scythe": "sweep", "lich": "roar", "deadgate": "raise",
+}
+
+
+## 주인공 자세(docs/atlas/58): cast, dash, power, guard. 기술 고유 동작(65)이 있으면 그것을 먼저 쓴다.
 func _pose(kind: String) -> void:
-	if g.hatlas.has_anim(g.hero_base + "_" + kind):
-		g.hero_play(kind)
+	posed = true
+	var mv: String = POSE_MAP.get(cast_sid, "")
+	g.hero_kick(mv if mv != "" else kind)
+	if mv != "" and g.hatlas.has_anim(g.hero_base + "_" + mv):
+		g.hero_play(mv, true)
+	elif g.hatlas.has_anim(g.hero_base + "_" + kind):
+		g.hero_play(kind, true)
 	else:
 		g.hero_play("shoot" if kind == "cast" else "atk")
 

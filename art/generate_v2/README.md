@@ -5,7 +5,7 @@
 
 - 이 폴더는 `python3 tools/make_gen_tasks.py`가 정의서(`docs/atlas/`)에서 만듭니다. 직접 고치지 말고 정의서를 고친 뒤 다시 실행합니다.
 - **완료 표시**는 저장할 파일이 실제로 있는지로 정합니다. 파일을 넣고 다시 실행하면 갱신됩니다.
-- 진행: **73 / 87**
+- 진행: **78 / 92**
 
 ## 공통 작업 방법
 1. 작업 파일의 "첨부할 기준 이미지"를 함께 올리고 프롬프트를 붙여 넣습니다. 기준 이미지가 있어야 기존 그림과 크기, 외곽선, 색감이 맞습니다.
@@ -71,11 +71,11 @@
 | 51 | [sx_elf](51_sx_elf.md) | `img/엘프 새 기술 효과.png` | ✅ | 엘프 새 기술 9개 + 궁극기 진화 효과 |
 | 52 | [sx_paladin](52_sx_paladin.md) | `img/성전사 새 기술 효과.png` | ✅ | 성전사 새 기술 9개 + 궁극기 진화 효과 |
 | 53 | [sx_necromancer](53_sx_necromancer.md) | `img/네크로맨서 새 기술 효과.png` | ✅ | 네크로맨서 새 기술 9개 + 궁극기 진화 효과 |
-| 54 | [pose_warrior](54_pose_warrior.md) | `img/전사 기술 자세.png` | ✅ | 전사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기) |
-| 55 | [pose_mage](55_pose_mage.md) | `img/마법사 기술 자세.png` | ✅ | 마법사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기) |
-| 56 | [pose_elf](56_pose_elf.md) | `img/엘프 기술 자세.png` | ✅ | 엘프 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기) |
-| 57 | [pose_paladin](57_pose_paladin.md) | `img/성전사 기술 자세.png` | ✅ | 성전사 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기) |
-| 58 | [pose_necromancer](58_pose_necromancer.md) | `img/네크로맨서 기술 자세.png` | ✅ | 네크로맨서 시전·돌진·힘 모으기·방어 자세 (주인공 시트와 같은 크기) |
+| 54 | [pose_warrior](54_pose_warrior.md) | `img/전사 기술 자세.png` | ✅ | 전사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 55 | [pose_mage](55_pose_mage.md) | `img/마법사 기술 자세.png` | ✅ | 마법사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 56 | [pose_elf](56_pose_elf.md) | `img/엘프 기술 자세.png` | ✅ | 엘프 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 57 | [pose_paladin](57_pose_paladin.md) | `img/성전사 기술 자세.png` | ✅ | 성전사 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 58 | [pose_necromancer](58_pose_necromancer.md) | `img/네크로맨서 기술 자세.png` | ✅ | 네크로맨서 시전·돌진·힘 모으기·방어 자세. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
 | 59 | [skill_icons2](59_skill_icons2.md) | `img/새 기술 아이콘.png` | ✅ | 새 기술 45개 + 진화 궁극기 5개 |
 | 60 | [card_warrior](60_card_warrior.md) | `img/전사 기술 카드.png` | ✅ | 전사 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/) |
 | 61 | [card_mage](61_card_mage.md) | `img/마법사 기술 카드.png` | ✅ | 마법사 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/) |
@@ -87,6 +87,11 @@
 | 67 | [witem3_elf](67_witem3_elf.md) | `img/무기 아이템3 엘프.png` | ⬜ | 엘프 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
 | 68 | [witem3_paladin](68_witem3_paladin.md) | `img/무기 아이템3 성전사.png` | ⬜ | 성전사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
 | 69 | [witem3_necromancer](69_witem3_necromancer.md) | `img/무기 아이템3 네크로맨서.png` | ⬜ | 네크로맨서 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
+| 88 | [move_warrior](88_move_warrior.md) | `img/전사 기술 동작.png` | ✅ | 전사 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 89 | [move_mage](89_move_mage.md) | `img/마법사 기술 동작.png` | ✅ | 마법사 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 90 | [move_elf](90_move_elf.md) | `img/엘프 기술 동작.png` | ✅ | 엘프 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 91 | [move_paladin](91_move_paladin.md) | `img/성전사 기술 동작.png` | ✅ | 성전사 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
+| 92 | [move_necromancer](92_move_necromancer.md) | `img/네크로맨서 기술 동작.png` | ✅ | 네크로맨서 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
 | 70 | [menu_hero_warrior](70_menu_hero_warrior.md) | `img/메인 영웅 전사.png` | ✅ | 전사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_warrior.png). 참고 시트를 꼭 붙인다 |
 | 71 | [menu_hero_mage](71_menu_hero_mage.md) | `img/메인 영웅 마법사.png` | ✅ | 마법사 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_mage.png). 참고 시트를 꼭 붙인다 |
 | 72 | [menu_hero_elf](72_menu_hero_elf.md) | `img/메인 영웅 엘프.png` | ✅ | 엘프 메인 화면 전신 그림 (아틀라스 아님, 배경 지워 godot/assets/ui/hero_elf.png). 참고 시트를 꼭 붙인다 |

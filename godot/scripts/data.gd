@@ -1199,8 +1199,14 @@ static func weapon_level_desc(id: String, l: int) -> String:
 			return "공격력 증가"
 
 
+## 레벨 25부터 필요 경험치를 더 가파르게(2026-12-14 "스테이지 후반에 데미지가 너무 높아진다"):
+## 뒤 스테이지는 처치 수가 많아 한 판에 레벨 100~230까지 올랐고, 레벨마다 오르는 능력치 때문에 공격력이 10~30배가 됐다.
+## 1스테이지(레벨 25~30에 끝)는 거의 그대로다.
+const XP_LATE_LV := 25
+const XP_LATE_K := 1.0
 static func xp_needed(level: int) -> int:
-	return int(4 + level * 4 + pow(level, 1.5))
+	var late := maxf(0.0, float(level - XP_LATE_LV))
+	return int(4 + level * 4 + pow(level, 1.5) + XP_LATE_K * late * late)
 
 
 # ---------- 업적 ----------
@@ -1898,6 +1904,15 @@ const CLASS_STATS := {
 ## 레벨업 한 번에 오르는 능력치 점수 (직업 성향대로 자동 분배)
 const LEVEL_POINTS := 3.0
 ## 직업 능력치: 기본치 + 판 중 레벨(1부터) + 숙련 레벨(1부터) + 장비(gear_core). luck은 장비 행운을 따로 더하므로 여기서는 직업 몫만.
+## 판 중 레벨이 능력치로 바뀌는 양(레벨 수): STAT_FULL_LV까지는 레벨마다 1, 그 뒤로는 STAT_LATE_K만큼만(후반 공격력 폭주 억제)
+const STAT_FULL_LV := 40
+const STAT_LATE_K := 0.5
+static func run_level_points(run_lv: int) -> float:
+	var l := float(maxi(0, run_lv - 1))
+	var full := float(STAT_FULL_LV - 1)
+	return l if l <= full else full + (l - full) * STAT_LATE_K
+
+
 static func class_stats(cls: String, run_lv: int, mastery_lv: int, gear_core: Dictionary = {}) -> Dictionary:
 	var cs: Dictionary = CLASS_STATS.get(cls, CLASS_STATS["warrior"])
 	var out := {}
@@ -1907,7 +1922,7 @@ static func class_stats(cls: String, run_lv: int, mastery_lv: int, gear_core: Di
 	for k in CORE_STATS:
 		var v := float(cs["base"].get(k, 0))
 		# 판 중 레벨업: 레벨마다 능력치 LEVEL_POINTS점을 직업 성향(grow 비율)대로 나눈다 (레벨업 카드가 없어진 뒤 2026-12-09)
-		v += float(cs["grow"].get(k, 0.0)) / maxf(gsum, 0.01) * LEVEL_POINTS * maxi(0, run_lv - 1)
+		v += float(cs["grow"].get(k, 0.0)) / maxf(gsum, 0.01) * LEVEL_POINTS * run_level_points(run_lv)
 		v += float(cs["mastery"].get(k, 0.0)) * maxi(0, mastery_lv - 1)
 		v += float(gear_core.get(k, 0.0))
 		out[k] = v
