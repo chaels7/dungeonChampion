@@ -671,10 +671,12 @@ func _try_cast(k: int, by_hand: bool) -> bool:
 	if CAST_SND.has(sid):
 		g.sfx.skill("sk_" + sid, CAST_SND[sid], -2.0)
 	# 소리 층(2026-12-13 "효과음이 부족하다"): 직업 시전음 + 가끔 기합(전사·엘프) + 0.12초 뒤 직업 타격음
-	g.sfx.layer("cl_" + id, -5.0, 80)
+	# 2026-12-14 기술마다 맞는 녹음 두 개를 섞은 층(tools/make_sfx_skr.py)이 주인공 소리. 직업 층은 뒤로 물린다
+	g.sfx.layer("skr_" + sid, -1.0, 100)
+	g.sfx.layer("cl_" + id, -9.0, 80)
 	if (id == "warrior" or id == "elf") and randf() < 0.45:
-		g.sfx.layer("vo_" + id, -4.0, 900)
-	later.append({"t": t + 0.12, "f": func(): g.sfx.layer("imp_" + id, -4.0, 80)})
+		g.sfx.layer("vo_" + id, -5.0, 900)
+	later.append({"t": t + 0.12, "f": func(): g.sfx.layer("imp_" + id, -8.0, 80)})
 	if g.log_on:
 		print("  SKILL %s%s t=%ds" % [sid, "+" if e else "", int(g.time)])
 	var base := float(defs[k]["cd"])

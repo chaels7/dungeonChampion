@@ -2739,9 +2739,18 @@ func loadout_view(d: Dictionary, on_resume: Callable) -> void:
 	rp.add_theme_stylebox_override("panel", _frame_style())
 	rp.custom_minimum_size = Vector2(380, 0)
 	cols.add_child(rp)
+	var rv0 := VBoxContainer.new()
+	rv0.add_theme_constant_override("separation", 6)
+	rp.add_child(rv0)
+	# 2026-12-14: 판 후반에 유물·시너지·아이템이 많아지면 계속하기 버튼이 화면 밖으로 밀려났다 → 내용만 스크롤, 버튼은 늘 아래
+	var rsc := ScrollContainer.new()
+	rsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rsc.custom_minimum_size = Vector2(370, minf(DH + 10.0, get_viewport().get_visible_rect().size.y - 200.0))
+	rv0.add_child(rsc)
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 3)
-	rp.add_child(rv)
+	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rsc.add_child(rv)
 	_icon_line(rv, w["icon"], w["icon_color"], w["name"], w["color"], 12, 34)
 	var ws := _label(w["stats"], 8, rv)
 	ws.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2770,7 +2779,7 @@ func loadout_view(d: Dictionary, on_resume: Callable) -> void:
 	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	st.custom_minimum_size = Vector2(360, 0)
 	st.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
-	var rb := _menu_btn(rv, "계속하기", on_resume, true, 300)
+	var rb := _menu_btn(rv0, "계속하기", on_resume, true, 300)
 	rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 

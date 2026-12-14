@@ -3268,7 +3268,7 @@ func _on_death(i: int) -> void:
 	if Data.is_boss(t):
 		_death_visual(i, false)
 		cls.on_kill(p, false, true)
-		_mon_die_sfx(t, 1.0, 0)
+		_mon_die_sfx(t, 5.0, 0)
 		_on_boss_death(t, p)
 		return
 	if Data.is_mid(t):
@@ -3281,7 +3281,7 @@ func _on_death(i: int) -> void:
 		_drop_chest(p + Vector2(0, -30), _roll_tier(2))
 		spirit_xp(Data.SPIRIT_XP_ELITE * 3)
 		midboss.on_death(p)
-		_mon_die_sfx(t, 0.0, 0)
+		_mon_die_sfx(t, 4.0, 0)
 		return
 	kills += 1
 	var el := m.elite[i] == 1
@@ -3292,7 +3292,7 @@ func _on_death(i: int) -> void:
 	_death_visual(i, el)
 	_drop_gem(p, 30.0 if el else float(Data.MON_XP[t]))
 	sfx.kill(el)
-	_mon_die_sfx(t, -2.0 if el else -6.0, 0 if el else 70)
+	_mon_die_sfx(t, 3.0 if el else 0.0, 0 if el else 45)  # 2026-12-14 죽는 소리가 안 들린다: -6 → 0 dB, 간격 70 → 45ms
 	_weapon_on_kill(p)
 	mobai.on_death(t, p, el)
 	relics.on_kill(p)
@@ -4114,14 +4114,15 @@ func _heal_fx() -> void:
 	fx_over.play("fx_heal", ppos - Vector2(0, 30), 80.0, 1.4, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
 ## 한 번만 재생하는 주인공 동작(atk, shoot, hurt, levelup, die). 사망 중에는 바꾸지 않는다.
 ## 플레이어 레벨이 기본 공격에 주는 덤(2026-12-12 "마법사가 너무 어렵다, 레벨이 오르면 기본 공격이 늘어나게"):
-## 5레벨마다 +1(최대 6). 직업마다 쓰는 곳: 전사 검기, 마법사 원소 구, 엘프 화살, 성전사 망치, 네크로맨서 해골·뼈창
+## 10레벨마다 +1(최대 3, 처음엔 5레벨마다 최대 6). 직업마다 쓰는 곳: 전사 검기, 마법사 원소 구, 엘프 화살, 성전사 망치, 네크로맨서 해골·뼈창
+## 2026-12-14 후반에 내 캐릭터(해골·투사체)가 너무 많아 쉽다: 5레벨마다 최대 +6 → 10레벨마다 최대 +3
 func lv_extra() -> int:
-	return mini(6, plevel / 5)
+	return mini(3, plevel / 10)
 
 
-## 레벨에 따른 기본 공격 범위 배율: 레벨마다 +1.5%(최대 +60%)
+## 레벨에 따른 기본 공격 범위 배율: 레벨마다 +1%(최대 +30%)
 func lv_area() -> float:
-	return 1.0 + 0.015 * clampf(float(plevel - 1), 0.0, 40.0)
+	return 1.0 + 0.01 * clampf(float(plevel - 1), 0.0, 30.0)
 
 
 ## 공격 방향(x 부호)으로 몸을 돌리고 잠깐 그대로 둔다. 칼질이 뒤로 나가는데 앞을 보는 일을 막는다
@@ -4195,9 +4196,9 @@ func _on_level() -> void:
 
 
 ## 수호 칼날(2026-12-13 너무 어렵다, 레벨이 오르면 회전 검 같은 근접 기본 기술): GUARD_LV부터 몸 둘레를 도는 칼날.
-## 4레벨마다 칼날 Lv +1(최대 8), GUARD_EVO 레벨에 진화(칼날 8개, 넓고 세게). 직업마다 칼날에 직업 색이 섞인다
+## 6레벨마다 칼날 Lv +1(최대 8), GUARD_EVO 레벨에 진화(칼날 8개, 넓고 세게). 직업마다 칼날에 직업 색이 섞인다
 const GUARD_LV := 4
-const GUARD_STEP := 4
+const GUARD_STEP := 6
 const GUARD_EVO := 40
 func guard_level(l: int) -> int:
 	return 0 if l < GUARD_LV else mini(Data.WEAPON_MAX, 1 + (l - GUARD_LV) / GUARD_STEP)
