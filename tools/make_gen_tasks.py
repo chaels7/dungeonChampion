@@ -224,6 +224,33 @@ BLOCK = re.compile(r"```([a-zA-Z]*)\n(.*?)```", re.S)
 DEF = re.compile(r"^\{([A-Z_]+)\}\s*=\s*\n", re.S)
 
 
+# v3 (2026-12-16): 기술·궁극기를 더 활동적으로 + 수호 칼날 + 해골 기술 + 마법사 회오리, 그 뒤에 v2에서 남은 것
+OUT_V3 = os.path.join(ROOT, "art", "generate_v3")
+V3_CLS = [("warrior", "전사", "기사", "quake"), ("mage", "마법사", "마법사", "meteor"), ("elf", "엘프", "엘프", "storm"),
+          ("paladin", "성전사", "성전사", "divine"), ("necromancer", "네크로맨서", "네크로맨서", "legion")]
+TASKS_V3 = []
+for k, (c, n, sheet, u) in enumerate(V3_CLS):
+    TASKS_V3.append(("%02d" % (1 + k), "ufx_" + u, "66_skill_ult_fx3.md", k, "img/궁극기 연출 %s.png" % n,
+                     ["img/%s 새 기술 효과.png" % n, FXREF], "ufx_" + u,
+                     "%s 궁극기 5단계(모으기 → 터짐 → 퍼지는 파동 → 지속 타격 → 잔상). 지금은 기존 그림을 키워 쓴다" % n))
+for k, (c, n, sheet, u) in enumerate(V3_CLS):
+    TASKS_V3.append(("%02d" % (6 + k), "cutin_" + c, "66_skill_ult_fx3.md", 5 + k, "img/궁극기 컷인 %s.png" % n,
+                     ["img/기준 %s 대기.png" % n, "img/메인 영웅 %s.png" % n], "",
+                     "궁극기 시전 순간 화면을 가로지르는 컷인 띠(아틀라스 아님 → godot/assets/ui/cutin_%s.png)" % c))
+for k, (c, n, sheet, u) in enumerate(V3_CLS):
+    TASKS_V3.append(("%02d" % (11 + k), "skl_" + c, "66_skill_ult_fx3.md", 10 + k, "img/기술 공용 층 %s.png" % n,
+                     ["img/%s 새 기술 효과.png" % n, FXREF], "skl_" + c,
+                     "%s 기술 전부에 겹쳐 쓰는 층(시전 섬광, 충격, 파동, 파편, 궤적, 잔상)" % n))
+TASKS_V3 += [
+    ("16", "guard_ui", "66_skill_ult_fx3.md", 15, "img/수호 칼날 시트.png", ["img/회전 유물 시트.png", "img/특수기 아이콘.png"], "guard_ui",
+     "수호 칼날 버튼 아이콘(전사 칼날, 마법사 원소 구슬) + 소환·끝 이펙트"),
+    ("17", "skel_skill_fx", "66_skill_ult_fx3.md", 16, "img/해골 기술 이펙트.png", ["img/해골 등급 시트.png", "img/네크로맨서 새 기술 효과.png"], "skel_skill_fx",
+     "해골 레벨 기술: 뼈 던지기, 회전 베기, 공포의 울음, 죽음의 폭발"),
+    ("18", "move_mage_sky", "66_skill_ult_fx3.md", 17, "img/마법사 회오리 동작.png", ["img/기준 마법사 대기.png", "img/마법사 기술 동작.png"], "move_mage_sky",
+     "마법사 회오리 동작 4칸 다시 받기(보라색이 배경과 같이 지워져 깨짐 → 보라 금지)"),
+]
+
+
 def blocks(path):
     return [(lang, body.strip("\n")) for lang, body in BLOCK.findall(open(path, encoding="utf-8").read())]
 
@@ -274,6 +301,11 @@ def expand(text, defs):
 def main():
     build(OUT, TASKS, True)
     build(OUT_V2, TASKS_V2, False)
+    left = [t for t in TASKS_V2 if not os.path.exists(os.path.join(ROOT, t[4]))]
+    v3 = list(TASKS_V3)
+    for k, t in enumerate(left):
+        v3.append(("%02d" % (len(TASKS_V3) + 1 + k), t[1], t[2], t[3], t[4], t[5], t[6], ("v2 %s번에서 옮김. " % t[0]) + t[7]))
+    build(OUT_V3, v3, "v3")
 
 
 def build(OUT, TASKS, v1):
@@ -291,6 +323,23 @@ def build(OUT, TASKS, v1):
             prompt += ",\n" + HERO_MATCH
         done = os.path.exists(os.path.join(ROOT, out))
         name = f"{num}_{slug}.md"
+        if v1 == "v3":
+            # 파일 통째로 GPT에 넣어 이미지 한 장을 받는다: 영어 지시 + 프롬프트만, 작업 메모는 README에
+            att = [r.split(" (")[0] for r in refs]
+            body = [
+                "Generate exactly ONE image from this file. Do not ask questions, do not split it into several images, do not add text to the image.",
+                "",
+                "Attached reference images: " + (", ".join(os.path.basename(r) for r in att) if att else "none")
+                + (" (match their art style, scale, outline and colors)." if att else "."),
+                "",
+                "PROMPT:",
+                "",
+                prompt,
+                "",
+            ]
+            open(os.path.join(OUT, name), "w", encoding="utf-8").write("\n".join(body))
+            rows.append((num, slug, doc, out, done, memo, name, att))
+            continue
         lines = [
             f"# {num}. {slug}",
             "",
@@ -301,6 +350,8 @@ def build(OUT, TASKS, v1):
         ]
         if memo:
             lines.append(f"- 메모: {memo}")
+        if v1 == "v3":
+            lines.append("- 사용법: GPT 이미지 생성에 기준 이미지를 첨부하고 아래 프롬프트를 통째로 붙여 넣는다. 이 파일 하나 = 이미지 한 장.")
         lines += ["", "## 프롬프트 (그대로 복사)", "", "```", prompt, "```", "", "## 받은 뒤"]
         if key:
             lines += [
@@ -342,8 +393,33 @@ def build(OUT, TASKS, v1):
         "| # | 작업 | 저장 파일 | 상태 | 메모 |",
         "|---|---|---|---|---|",
     ]
-    for num, slug, doc, out, done, memo, name in rows:
+    if v1 == "v3":
+        readme[-2] = "| # | 작업 파일 (통째로 GPT에) | 첨부할 기준 이미지 | 받은 그림 저장 | 상태 | 메모 |"
+        readme[-1] = "|---|---|---|---|---|---|"
+    for r in rows:
+        num, slug, doc, out, done, memo, name = r[:7]
+        if v1 == "v3":
+            att = "<br>".join(f"`{a}`" for a in r[7]) or "없음"
+            readme.append(f"| {num} | [{name}]({name}) | {att} | `{out}` | {'✅' if done else '⬜'} | {memo} |")
+            continue
         readme.append(f"| {num} | [{slug}]({name}) | `{out}` | {'✅' if done else '⬜'} | {memo} |")
+    if v1 == "v3":
+        readme[0] = "# 이미지 생성 작업 폴더 (v3: 기술·궁극기 실감 연출 + 남은 그림)"
+        readme[2] = "**생성 한 번 = md 파일 하나.** 작업 파일(`NN_*.md`)을 통째로 GPT에 넣고(붙여 넣기 또는 파일 첨부) 표의 기준 이미지를 같이 첨부하면 이미지 한 장이 나옵니다. 작업 파일에는 GPT가 읽을 영어 지시와 프롬프트만 있습니다."
+        readme[3] = "받은 그림은 표의 '받은 그림 저장' 이름으로 `img2/`에 넣어 주면 자르고 연결합니다."
+        readme += ["", "## 우선순位 이유".replace("位", "위"),
+                   "- 01~05: 궁극기 연출. 모으기 → 터짐 → 파동 → 지속 타격 → 잔상 5단계라 지금처럼 한 장을 키워 쓰는 것보다 훨씬 묵직하다.",
+                   "- 06~10: 궁극기 컷인. 시전 순간 0.5초 화면을 가로지르는 띠(주인공 얼굴 + 속도선). 아틀라스가 아닌 단독 그림.",
+                   "- 11~15: 직업마다 기술 공용 층. 모든 기술에 시전 섬광, 충격, 파동, 파편, 궤적, 잔상을 겹쳐 손맛을 키운다.",
+                   "- 16: 수호 칼날 버튼 아이콘과 소환·끝 이펙트(지금은 임시 아이콘).",
+                   "- 17: 해골 레벨 기술 4종 이펙트(지금은 기존 이펙트에 색).",
+                   "- 18: 마법사 회오리 동작 다시 받기(지금은 깨진 칸을 다른 칸으로 바꿔 씀).",
+                   "- 19~: v2에서 아직 안 만든 그림(소모 아이템, 직업 장비, 장신구, 늑대·해골 움직임, 추가 무기 종류). 없어도 대체 그림으로 동작한다.",
+                   "- 정의서: `docs/atlas/66_skill_ult_fx3.md`(1~18번). 받은 뒤 `tools/extract.py`에 시트 키와 코드 연결이 필요하다(정의서 2장).",
+                   "- **보라·분홍·마젠타 계열 색은 쓰지 않는다**(배경 마젠타와 같이 지워져 그림이 깨진다)."]
+        open(os.path.join(OUT, "README.md"), "w", encoding="utf-8").write("\n".join(readme) + "\n")
+        print(f"art/generate_v3: 작업 {len(rows)}개, 완료 {done_n}개")
+        return
     if not v1:
         readme[0] = "# 이미지 생성 작업 폴더 (v2: 스테이지, 보스, 회전 유물, 무기 아이템, 정령 대화)"
         readme += ["", "## 우선순위 이유",

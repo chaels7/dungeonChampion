@@ -4384,11 +4384,19 @@ func cast_guard() -> bool:
 	var col: Color = weapons.guard_col
 	hero_play("cast", true)
 	hero_kick("raise")
-	fx_play(true, [["fx_evolve", 1.3], ["fx_hit_ring", 2.0, col]], ppos - Vector2(0, 14), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
+	fx_play(true, [["fx_guard_summon", 1.5], ["fx_evolve", 1.3], ["fx_hit_ring", 2.0, col]], ppos - Vector2(0, 14), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
 	skills.rings.add(ppos, 70.0, 16.0, 0.35, Color(col, 0.9), 6.0)
 	skills.rings.add(ppos, 16.0, 90.0, 0.45, Color(col, 0.7), 4.0, 0.12)
 	sfx.skill("evo", "levelup", -6.0)
 	return true
+
+
+## 수호 칼날 버튼 아이콘: 정식 그림(docs/atlas/66 guard_ui)이 있으면 그것, 없으면 예전 유물 그림
+func _guard_icon() -> String:
+	var ic := "icon_guard_orb" if char_id == "mage" else "icon_guard_blade"
+	if atlas.has_frame(ic):
+		return ic
+	return "icon_orb" if char_id == "mage" else "icon_orbit_blade"
 
 
 func _guard_tick(dt: float) -> void:
@@ -4398,7 +4406,7 @@ func _guard_tick(dt: float) -> void:
 		if guard_t <= 0.0:
 			guard_t = 0.0
 			_guard_apply()
-			fx_play(true, [["fx_hit_ring", 1.4, Color(weapons.guard_col, 0.7)]], ppos - Vector2(0, 14), 50.0)
+			fx_play(true, [["fx_guard_end", 1.4], ["fx_hit_ring", 1.4, Color(weapons.guard_col, 0.7)]], ppos - Vector2(0, 14), 50.0)
 	if guard_lvl > 0 and (bot or autopick) and guard_ready() and monsters.nearest(ppos.x, ppos.y, 160.0) >= 0:
 		cast_guard()
 
@@ -4938,7 +4946,7 @@ func _process(delta: float) -> void:
 		ui.set_raise(cls.raise_info())
 		var gname := (tr("원소 구슬") if char_id == "mage" else tr("수호 칼날")) if guard_lvl > 0 and state != State.TITLE else ""
 		ui.set_guard(gname, guard_cd / GUARD_CD, guard_ready(), guard_t / maxf(guard_dur, 0.01), guard_cd, weapons.guard_col,
-			"icon_orb" if char_id == "mage" else "icon_orbit_blade")
+			_guard_icon())
 		if state == State.PLAYING and (bot or autopick) and cls.special_ready():
 			cls.cast_special()
 		var stg: Dictionary = Data.STAGES[stage - 1]

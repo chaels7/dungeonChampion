@@ -715,8 +715,29 @@ func _try_cast(k: int, by_hand: bool) -> bool:
 		g.skills.rings.add(g.ppos, 10.0, rr * 0.6, 0.45, Color(1, 1, 1, 0.75), 3.0, 0.06)
 		if big:
 			g.fx_play(true, [["fx_hit_ring", 2.6 * fk, col]], g.ppos - Vector2(0, 10), 50.0)
+	_skill_layer(sid, feel, fk)
 	g.sfx.skill("skx_" + sid, "", -1.0, 100)
 	return true
+
+
+## 기술 공용 층(2026-12-16 docs/atlas/66 skl_<직업>): 모든 기술에 시전 섬광, 큰 기술은 충격·파동·파편·잔상,
+## 방향 기술은 꼬리. 그림이 없으면 아무것도 그리지 않는다(지금 이펙트만)
+func _skill_layer(sid: String, feel: Array, fk: float) -> void:
+	var c := "skl_" + id + "_"
+	var pp: Vector2 = g.ppos
+	var dir: Vector2 = aim_dir if aim_dir != Vector2.ZERO else Vector2(signf(g.pface) if g.pface != 0.0 else 1.0, 0.0)
+	g.fx_play(true, [[c + "cast", 1.1 * fk]], pp + dir * 18.0 - Vector2(0, 20), 40.0, 0.0, 1.0 if dir.x >= 0.0 else -1.0)
+	if AIM_SHAPE.has(sid):
+		g.fx_play(true, [[c + "trail", 1.3 * fk, Color.WHITE, true]], pp + dir * 70.0 - Vector2(0, 14), 40.0, dir.angle(), 1.0, 0.0, 0.04)
+	var heavy := float(feel[0]) >= float(FEEL_HEAVY[0])
+	if float(feel[0]) <= 0.0:
+		return
+	var at: Vector2 = pp + dir * (110.0 * g.area if AIM_SHAPE.has(sid) else 0.0)
+	g.fx_play(false, [[c + "wave", (2.6 if heavy else 1.9) * fk * g.area]], at + Vector2(0, 10), 45.0, 0.0, 1.0, 0.0, 0.08)
+	if heavy:
+		g.fx_play(true, [[c + "impact", 1.8 * fk]], at - Vector2(0, 16), 45.0, 0.0, 1.0, 0.0, 0.04)
+		g.fx_play(true, [[c + "debris", 1.5 * fk]], at - Vector2(0, 10), 50.0, 0.0, 1.0, 0.0, 0.12)
+		g.fx_play(false, [[c + "linger", 1.8 * fk * g.area]], at + Vector2(0, 10), 110.0, 0.0, 1.0, 0.6, 0.3)
 
 
 ## 메아리(기술 Lv5): ECHO_DELAY초 뒤 같은 기술을 위력 ECHO_POW로 한 번 더. 자원·쿨타임은 쓰지 않는다

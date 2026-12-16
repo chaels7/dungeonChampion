@@ -170,7 +170,9 @@ SHEETS = {
     # 50_ally_motion.md: 동료 움직임 (늑대 = 엘프, 해골 = 네크로맨서 아틀라스)
     "ally_wolf_motion": dict(cells=True, file="늑대 움직임", f=5, K=0.54, labels=False, pv="b", colors=40, rgap=12, rows=[
         R(("ally_wolf_trot", 6)), R(("ally_wolf_gallop", 6)), R(("ally_wolf_idle", 4)), R(("ally_wolf_leap", 4)), R(("ally_wolf_howl", 4))]),
-    "ally_skel_motion": dict(cells=True, file="해골 움직임", f=5, K=0.54, labels=False, pv="b", colors=40, rgap=12, rows=[
+    "ally_skel_motion": dict(file="해골 움직임", ycuts=[490], even=True, grid_len=2000, xcuts=[
+        [122, 222, 320, 413, 509, 609, 726, 815, 905, 994, 1107, 1217, 1303, 1406],
+        [123, 226, 324, 416, 509, 611, 726, 814, 903, 994, 1106, 1230, 1321, 1419]], f=5, K=0.54, labels=False, pv="b", colors=40, rgap=12, rows=[
         R(("ally_skeleton_shamble", 6), ("ally_skeleton_idle", 4), ("ally_skeleton_die", 5)),
         R(("ally_skeleton_lord_shamble", 6), ("ally_skeleton_lord_idle", 4), ("ally_skeleton_lord_die", 5))]),
     # 64_skill_fx_extra.md: 빠진 이펙트, 직업 특수기, 해골 등급 (2026-12-11)
@@ -769,6 +771,15 @@ def process_order(name, sh, log, rgb, mask):
 def process(name, sh, log):
     path = find_file(sh["file"])
     rgb, alpha, lines, panel = S.load_keyed(path)
+    if sh.get("despill"):
+        # 반투명 빛이 마젠타 배경과 섞여 분홍이 된 픽셀: 빨강·파랑이 초록보다 둘 다 크게 높으면 파랑을 초록까지 내린다(→ 금빛·주황)
+        c = rgb.astype(int)
+        pink = (c[:, :, 0] > c[:, :, 1] + 30) & (c[:, :, 2] > c[:, :, 1] + 30)
+        if sh["despill"] == "gold":
+            # 금빛 시트(성전사, 엘프): 초록도 빨강 가까이 올려 노란 금빛으로
+            c[:, :, 1] = np.where(pink, np.maximum(c[:, :, 1], (c[:, :, 0] * 0.82).astype(int)), c[:, :, 1])
+        c[:, :, 2] = np.where(pink, np.minimum(c[:, :, 2], c[:, :, 1] // 2 + 60), c[:, :, 2])
+        rgb = c.astype(rgb.dtype)
     raw_panel = panel
     panel = panel_chrome(panel, rgb)
     h, w = alpha.shape
@@ -891,6 +902,9 @@ def process(name, sh, log):
                     cand = np.where(seg == seg.min())[0] + lo
                     bnd.append(int(cand[np.argmin(np.abs(cand - c))]))
                 bnd.append(W)
+                if sh.get("xcuts"):
+                    # 줄마다 정해 준 세로 경계(원본 x). 큰 무기가 옆 칸에 겹치는 시트
+                    bnd = [0] + [min(W, max(0, x - xa)) for x in sh["xcuts"][k0]] + [W]
                 fms = []
                 for j in range(per):
                     fm = sub.copy()
@@ -1096,6 +1110,28 @@ for _c, _mv in MOVES.items():
         # 받은 시트에 검은 칸 선이 있어 칸 상자로 자른다(2026-12-14 다시 받은 시트: 전사만)
         SHEETS[f"move_{_c}"].update(cells=True)
         del SHEETS[f"move_{_c}"]["ycuts"]
+# 66_skill_ult_fx3.md (2026-12-16 v3): 궁극기 5단계, 기술 공용 층, 수호 칼날, 해골 기술, 마법사 회오리 다시 그림
+UFX = {"warrior": ("전사", "quake"), "mage": ("마법사", "meteor"), "elf": ("엘프", "storm"),
+       "paladin": ("성전사", "divine"), "necromancer": ("네크로맨서", "legion")}
+for _c, (_kn, _u) in UFX.items():
+    SHEETS[f"ufx_{_u}"] = _fx(f"궁극기 연출 {_kn}", [(f"ufx_{_u}_{k}", 6) for k in ("charge", "burst", "wave", "tick", "linger")], 3.5)
+    SHEETS[f"skl_{_c}"] = _fx(f"기술 공용 층 {_kn}", [(f"skl_{_c}_{k}", 6) for k in ("cast", "impact", "wave", "debris", "trail", "linger")], 3.5)
+    if _c in ("warrior", "paladin"):
+        # 받은 시트에 검은 칸 선이 있다
+        SHEETS[f"skl_{_c}"].update(cells=True)
+        del SHEETS[f"skl_{_c}"]["ycuts"]
+for _k in ("ufx_divine", "skl_paladin", "ufx_quake", "skl_warrior", "ufx_meteor", "ufx_storm", "skl_elf"):
+    SHEETS[_k]["despill"] = "gold" if _k in ("ufx_divine", "skl_paladin", "ufx_storm", "skl_elf") else True
+SHEETS["guard_ui"] = _fx("수호 칼날 시트", [("icon_guard", 2), ("fx_guard_summon", 6), ("fx_guard_end", 6)], 3.5)
+SHEETS["guard_ui"]["rows"][0] = R(ids=["icon_guard_blade", "icon_guard_orb"], groups=[("x", 2)])
+SHEETS["skel_skill_fx"] = _fx("해골 기술 이펙트", [("skx_bone_proj", 4), ("skx_bone_hit", 5), ("skx_spin", 6), ("skx_howl", 6), ("skx_burst", 7)], 3.5)
+SHEETS["move_mage_sky"] = _fx("마법사 회오리 동작", [("hero_mage_sky", 4)], 4.5, pv="b", colors=40, cuts=[])
+# 새 시트의 마법사가 옛 동작 시트보다 1.17배 크게 그려져 같은 화면 크기가 되게 K를 줄인다(ws = K × f는 옛 시트와 같게)
+SHEETS["move_mage_sky"].update(f=5.27, K=0.46)
+# 회오리 칸은 move_mage_sky가 맡는다(옛 시트의 깨진 칸은 다른 이름으로)
+if True:
+    SHEETS["move_mage"]["rows"][-1] = R(("hero_mage_skyold", 4))
+
 # 59_skill_icons2.md
 SHEETS["skill_icons2"] = dict(file="새 기술 아이콘", ycuts=_eq("새 기술 아이콘", 6), even=True, grid_len=2000, min_area=40, f=2.6, K=0.54,
                               labels=False, pv="c", colors=64, rows=[

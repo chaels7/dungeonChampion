@@ -72,6 +72,10 @@ CLASS_OF_SHEET = {
     # 예전엔 전사 자세가 전사 아틀라스에 들어가 게임이 찾지 못했다)
     **{f"pose_{c}": c for c in ("mage", "elf", "paladin", "necromancer")},
     **{f"move_{c}": c for c in ("mage", "elf", "paladin", "necromancer")},
+    # docs/atlas/66: 궁극기 5단계, 기술 공용 층, 해골 기술, 마법사 회오리 (수호 칼날 guard_ui는 전사·마법사가 같이 써서 공용)
+    "ufx_quake": "warrior", "ufx_meteor": "mage", "ufx_storm": "elf", "ufx_divine": "paladin", "ufx_legion": "necromancer",
+    **{f"skl_{c}": c for c in ("warrior", "mage", "elf", "paladin", "necromancer")},
+    "skel_skill_fx": "necromancer", "move_mage_sky": "mage",
 }
 CLASSES = ("warrior", "mage", "elf", "paladin", "necromancer")
 FX_WS = 2.0
@@ -257,8 +261,9 @@ def legacy_alias():
     return alias
 
 
-# 받은 그림의 한 칸이 깨져(반투명 보라 회오리가 마젠타 배경과 함께 지워짐) 다른 칸으로 바꿔 쓴다: 칸 -> 대신 쓸 칸
-FRAME_SWAP = {"hero_mage_sky_2": "hero_mage_sky_1"}
+# 받은 그림의 한 칸이 깨졌을 때 다른 칸으로 바꿔 쓴다: 칸 -> 대신 쓸 칸
+# (마법사 회오리 칸은 2026-12-16 move_mage_sky로 다시 받아 비었다)
+FRAME_SWAP = {}
 
 
 def main():

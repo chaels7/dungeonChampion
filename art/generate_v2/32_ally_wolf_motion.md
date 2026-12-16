@@ -1,6 +1,6 @@
 # 32. ally_wolf_motion
 
-- 상태: 생성 전
+- 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/50_ally_motion.md`](../../docs/atlas/50_ally_motion.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/늑대 움직임 시트.png`
 - 첨부할 기준 이미지: `img/엘프 기술 스프라이트 시트.png`

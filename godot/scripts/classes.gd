@@ -743,15 +743,17 @@ func _skel_skills(mn: Dictionary, dt: float, l: int) -> void:
 			var q: Vector2 = m.pos[i]
 			var d := (q - p).normalized()
 			g.hit(i, base * 0.8, d.x, d.y, 120.0)
-			g.skills.rings.add_line(p - Vector2(0, 12), q - Vector2(0, 8), 0.2, BONE, 3.0)
-			g.fx_play(true, [["fx_bone_hit", 0.6], ["fx_death_bone", 0.5]], q - Vector2(0, 6), 45.0)
+			# 돌며 날아가는 뼈(그림이 있으면) → 부딪혀 부서짐. 그림이 없으면 뼈빛 선
+			if not g.fx_play(true, [["skx_bone_proj", 0.55]], (p + q) * 0.5 - Vector2(0, 10), 30.0, d.angle()):
+				g.skills.rings.add_line(p - Vector2(0, 12), q - Vector2(0, 8), 0.2, BONE, 3.0)
+			g.fx_play(true, [["skx_bone_hit", 0.65], ["fx_bone_hit", 0.6], ["fx_death_bone", 0.5]], q - Vector2(0, 6), 45.0, 0.0, 1.0, 0.0, 0.08)
 	if lv >= SKEL_SK_LV[1]:
 		mn["s2"] = float(mn.get("s2", 0.0)) - dt
 		if mn["s2"] <= 0.0 and m.nearest(p.x, p.y, 60.0) >= 0:
 			mn["s2"] = SKEL_SK_CD[1]
 			g.skills._aoe(p, 62.0, base * 1.3, 200.0)
 			g.skills.rings.add(p, 14.0, 62.0, 0.25, BONE, 5.0)
-			g.fx_play(true, [["fx_slash_hit", 1.2, SOUL]], p - Vector2(0, 10), 40.0, randf() * TAU)
+			g.fx_play(true, [["skx_spin", 1.2, Color.WHITE, false], ["fx_slash_hit", 1.2, SOUL]], p - Vector2(0, 10), 40.0, randf() * TAU)
 	if lv >= SKEL_SK_LV[2]:
 		mn["s3"] = float(mn.get("s3", 0.0)) - dt
 		if mn["s3"] <= 0.0 and m.nearest(p.x, p.y, 110.0) >= 0:
@@ -760,7 +762,7 @@ func _skel_skills(mn: Dictionary, dt: float, l: int) -> void:
 			for k in c:
 				m.status(m.qbuf[k], Monsters.ST_FEAR, 1.5)
 			g.skills.rings.add(p, 10.0, 110.0, 0.4, Color(SOUL, 0.8), 4.0)
-			g.fx_play(true, [["fx_soul_wisp", 1.0]], p - Vector2(0, 22), 50.0)
+			g.fx_play(true, [["skx_howl", 1.5], ["fx_soul_wisp", 1.0]], p - Vector2(0, 22), 50.0)
 
 
 ## Lv10 해골이 무너질 때: 죽음의 폭발
@@ -770,7 +772,7 @@ func _skel_burst(mn: Dictionary, l: int) -> void:
 	var p: Vector2 = mn["pos"]
 	g.skills._aoe(p, 90.0 * g.area, (10.0 + 5.0 * l) * g.might * skel_mult(mn) * 3.0, 320.0)
 	g.skills.rings.add(p, 10.0, 90.0 * g.area, 0.35, SOUL, 6.0)
-	g.fx_play(true, [["fx_corpse_explode", 1.2], ["fx_hit_ring", 1.6, SOUL]], p - Vector2(0, 8), 45.0)
+	g.fx_play(true, [["skx_burst", 1.4], ["fx_corpse_explode", 1.2], ["fx_hit_ring", 1.6, SOUL]], p - Vector2(0, 14), 45.0)
 
 
 func _raise(p: Vector2, lord: bool, life: float) -> void:

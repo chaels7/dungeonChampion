@@ -1,6 +1,6 @@
 # 31. accessories
 
-- 상태: 생성 전
+- 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/49_accessories.md`](../../docs/atlas/49_accessories.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/공용 장신구.png`
 - 첨부할 기준 이미지: `img/신화 장비 아이콘.png`

@@ -1,6 +1,6 @@
 # 67. witem3_elf
 
-- 상태: 생성 전
+- 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/61_weapon_items3.md`](../../docs/atlas/61_weapon_items3.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/무기 아이템3 엘프.png`
 - 첨부할 기준 이미지: `img/무기 아이템 엘프.png`

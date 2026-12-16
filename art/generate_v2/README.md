@@ -5,7 +5,7 @@
 
 - 이 폴더는 `python3 tools/make_gen_tasks.py`가 정의서(`docs/atlas/`)에서 만듭니다. 직접 고치지 말고 정의서를 고친 뒤 다시 실행합니다.
 - **완료 표시**는 저장할 파일이 실제로 있는지로 정합니다. 파일을 넣고 다시 실행하면 갱신됩니다.
-- 진행: **78 / 92**
+- 진행: **92 / 92**
 
 ## 공통 작업 방법
 1. 작업 파일의 "첨부할 기준 이미지"를 함께 올리고 프롬프트를 붙여 넣습니다. 기준 이미지가 있어야 기존 그림과 크기, 외곽선, 색감이 맞습니다.
@@ -42,15 +42,15 @@
 | 22 | [witem2_elf](22_witem2_elf.md) | `img/무기 아이템2 엘프.png` | ✅ | 새 무기 종류 아이콘 11개 |
 | 23 | [witem2_paladin](23_witem2_paladin.md) | `img/무기 아이템2 성전사.png` | ✅ | 새 무기 종류 아이콘 11개 |
 | 24 | [witem2_necromancer](24_witem2_necromancer.md) | `img/무기 아이템2 네크로맨서.png` | ✅ | 새 무기 종류 아이콘 11개 |
-| 25 | [loot_items](25_loot_items.md) | `img/소모 아이템 시트.png` | ⬜ | 회복 물약, 마나 물약, 궁극의 결정, 행운 아이콘 |
-| 26 | [class_gear_warrior](26_class_gear_warrior.md) | `img/직업 장비 전사.png` | ⬜ | 전사 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
-| 27 | [class_gear_mage](27_class_gear_mage.md) | `img/직업 장비 마법사.png` | ⬜ | 마법사 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
-| 28 | [class_gear_elf](28_class_gear_elf.md) | `img/직업 장비 엘프.png` | ⬜ | 엘프 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
-| 29 | [class_gear_paladin](29_class_gear_paladin.md) | `img/직업 장비 성전사.png` | ⬜ | 성전사 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
-| 30 | [class_gear_necromancer](30_class_gear_necromancer.md) | `img/직업 장비 네크로맨서.png` | ⬜ | 네크로맨서 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
-| 31 | [accessories](31_accessories.md) | `img/공용 장신구.png` | ⬜ | 반지 4 + 목걸이 4 (모든 직업) |
-| 32 | [ally_wolf_motion](32_ally_wolf_motion.md) | `img/늑대 움직임 시트.png` | ⬜ | 엘프 늑대: 종종걸음, 질주, 앉기, 도약, 울기 |
-| 33 | [ally_skel_motion](33_ally_skel_motion.md) | `img/해골 움직임 시트.png` | ⬜ | 네크로맨서 해골: 비틀걸음, 서 있기, 무너짐 (군주 포함) |
+| 25 | [loot_items](25_loot_items.md) | `img/소모 아이템 시트.png` | ✅ | 회복 물약, 마나 물약, 궁극의 결정, 행운 아이콘 |
+| 26 | [class_gear_warrior](26_class_gear_warrior.md) | `img/직업 장비 전사.png` | ✅ | 전사 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
+| 27 | [class_gear_mage](27_class_gear_mage.md) | `img/직업 장비 마법사.png` | ✅ | 마법사 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
+| 28 | [class_gear_elf](28_class_gear_elf.md) | `img/직업 장비 엘프.png` | ✅ | 엘프 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
+| 29 | [class_gear_paladin](29_class_gear_paladin.md) | `img/직업 장비 성전사.png` | ✅ | 성전사 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
+| 30 | [class_gear_necromancer](30_class_gear_necromancer.md) | `img/직업 장비 네크로맨서.png` | ✅ | 네크로맨서 장비 29개(투구, 갑옷, 장갑, 장화, 보조 × 5종 + 직업 반지·목걸이 4) |
+| 31 | [accessories](31_accessories.md) | `img/공용 장신구.png` | ✅ | 반지 4 + 목걸이 4 (모든 직업) |
+| 32 | [ally_wolf_motion](32_ally_wolf_motion.md) | `img/늑대 움직임 시트.png` | ✅ | 엘프 늑대: 종종걸음, 질주, 앉기, 도약, 울기 |
+| 33 | [ally_skel_motion](33_ally_skel_motion.md) | `img/해골 움직임 시트.png` | ✅ | 네크로맨서 해골: 비틀걸음, 서 있기, 무너짐 (군주 포함) |
 | 34 | [xp_flask](34_xp_flask.md) | `img/경험치 물약병.png` | ✅ | 판 중 오른쪽 위 경험치 물약병: 채움 8단계 + 레벨 업 번쩍 4프레임 |
 | 35 | [boss_hd_skeleton_king](35_boss_hd_skeleton_king.md) | `img/HD 보스 해골 왕.png` | ✅ | 1스테이지 보스 고해상도(셀 128 게임 픽셀). 넣으면 예전 그림 대신 자동으로 잘린다 |
 | 36 | [boss_hd_butcher](36_boss_hd_butcher.md) | `img/HD 보스 도살자.png` | ✅ | 2스테이지 보스 고해상도(셀 128 게임 픽셀). 넣으면 예전 그림 대신 자동으로 잘린다 |
@@ -82,11 +82,11 @@
 | 62 | [card_elf](62_card_elf.md) | `img/엘프 기술 카드.png` | ✅ | 엘프 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/) |
 | 63 | [card_paladin](63_card_paladin.md) | `img/성전사 기술 카드.png` | ✅ | 성전사 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/) |
 | 64 | [card_necromancer](64_card_necromancer.md) | `img/네크로맨서 기술 카드.png` | ✅ | 네크로맨서 기술 12개 카드 장면 (아틀라스 아님, 검정 줄로 잘라 godot/assets/skillart/) |
-| 65 | [witem3_warrior](65_witem3_warrior.md) | `img/무기 아이템3 전사.png` | ⬜ | 전사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
-| 66 | [witem3_mage](66_witem3_mage.md) | `img/무기 아이템3 마법사.png` | ⬜ | 마법사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
-| 67 | [witem3_elf](67_witem3_elf.md) | `img/무기 아이템3 엘프.png` | ⬜ | 엘프 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
-| 68 | [witem3_paladin](68_witem3_paladin.md) | `img/무기 아이템3 성전사.png` | ⬜ | 성전사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
-| 69 | [witem3_necromancer](69_witem3_necromancer.md) | `img/무기 아이템3 네크로맨서.png` | ⬜ | 네크로맨서 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
+| 65 | [witem3_warrior](65_witem3_warrior.md) | `img/무기 아이템3 전사.png` | ✅ | 전사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
+| 66 | [witem3_mage](66_witem3_mage.md) | `img/무기 아이템3 마법사.png` | ✅ | 마법사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
+| 67 | [witem3_elf](67_witem3_elf.md) | `img/무기 아이템3 엘프.png` | ✅ | 엘프 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
+| 68 | [witem3_paladin](68_witem3_paladin.md) | `img/무기 아이템3 성전사.png` | ✅ | 성전사 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
+| 69 | [witem3_necromancer](69_witem3_necromancer.md) | `img/무기 아이템3 네크로맨서.png` | ✅ | 네크로맨서 추가 무기 종류 4개 × 등급 5 = 20개 (없으면 비슷한 그림에 색을 입혀 쓴다) |
 | 88 | [move_warrior](88_move_warrior.md) | `img/전사 기술 동작.png` | ✅ | 전사 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
 | 89 | [move_mage](89_move_mage.md) | `img/마법사 기술 동작.png` | ✅ | 마법사 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |
 | 90 | [move_elf](90_move_elf.md) | `img/엘프 기술 동작.png` | ✅ | 엘프 기술 고유 동작 6개 × 4칸. 옷차림은 걷는 그림에 맞춘다(2026-12-14 다시 받아 연결) |

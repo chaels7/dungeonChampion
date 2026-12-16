@@ -17010,32 +17010,32 @@
   "h": 46
  },
  "hero_mage_sky_0": {
-  "sheet": "move_mage",
-  "ws": 2.43,
+  "sheet": "move_mage_sky",
+  "ws": 2.4242,
   "pv": "b",
-  "w": 44,
-  "h": 52
+  "w": 59,
+  "h": 74
  },
  "hero_mage_sky_1": {
-  "sheet": "move_mage",
-  "ws": 2.43,
+  "sheet": "move_mage_sky",
+  "ws": 2.4242,
   "pv": "b",
-  "w": 44,
-  "h": 52
+  "w": 59,
+  "h": 74
  },
  "hero_mage_sky_2": {
-  "sheet": "move_mage",
-  "ws": 2.43,
+  "sheet": "move_mage_sky",
+  "ws": 2.4242,
   "pv": "b",
-  "w": 44,
-  "h": 52
+  "w": 59,
+  "h": 74
  },
  "hero_mage_sky_3": {
-  "sheet": "move_mage",
-  "ws": 2.43,
+  "sheet": "move_mage_sky",
+  "ws": 2.4242,
   "pv": "b",
-  "w": 44,
-  "h": 52
+  "w": 59,
+  "h": 74
  },
  "hero_elf_flip_0": {
   "sheet": "move_elf",
@@ -17540,5 +17540,4898 @@
   "pv": "b",
   "w": 48,
   "h": 53
+ },
+ "item_mana_potion_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 48
+ },
+ "item_mana_potion_1": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 48
+ },
+ "item_mana_potion_2": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 48
+ },
+ "item_mana_potion_3": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 48
+ },
+ "item_ult_crystal_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 53,
+  "h": 45
+ },
+ "item_ult_crystal_1": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 53,
+  "h": 45
+ },
+ "item_ult_crystal_2": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 53,
+  "h": 45
+ },
+ "item_ult_crystal_3": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 53,
+  "h": 45
+ },
+ "icon_luck_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 52,
+  "h": 46
+ },
+ "icon_ult_scroll_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 54,
+  "h": 46
+ },
+ "icon_mana_potion_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 50
+ },
+ "icon_luck_charm_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 52
+ },
+ "item_heal_potion_0": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 50,
+  "h": 52
+ },
+ "item_heal_potion_1": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 50,
+  "h": 52
+ },
+ "item_heal_potion_2": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 50,
+  "h": 52
+ },
+ "item_heal_potion_3": {
+  "sheet": "loot_items",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 50,
+  "h": 52
+ },
+ "gear_any_ring_0_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 70,
+  "h": 74
+ },
+ "gear_any_ring_1_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 76,
+  "h": 72
+ },
+ "gear_any_ring_2_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 75,
+  "h": 73
+ },
+ "gear_any_ring_3_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 74,
+  "h": 78
+ },
+ "gear_any_neck_0_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 76,
+  "h": 86
+ },
+ "gear_any_neck_1_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 76,
+  "h": 86
+ },
+ "gear_any_neck_2_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 74,
+  "h": 86
+ },
+ "gear_any_neck_3_0": {
+  "sheet": "accessories",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 78,
+  "h": 86
+ },
+ "ally_wolf_trot_0": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 43,
+  "h": 22
+ },
+ "ally_wolf_trot_1": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 43,
+  "h": 22
+ },
+ "ally_wolf_trot_2": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 43,
+  "h": 22
+ },
+ "ally_wolf_trot_3": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 43,
+  "h": 22
+ },
+ "ally_wolf_trot_4": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 43,
+  "h": 22
+ },
+ "ally_wolf_trot_5": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 43,
+  "h": 22
+ },
+ "ally_wolf_gallop_0": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 47,
+  "h": 25
+ },
+ "ally_wolf_gallop_1": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 47,
+  "h": 25
+ },
+ "ally_wolf_gallop_2": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 47,
+  "h": 25
+ },
+ "ally_wolf_gallop_3": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 47,
+  "h": 25
+ },
+ "ally_wolf_gallop_4": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 47,
+  "h": 25
+ },
+ "ally_wolf_gallop_5": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 47,
+  "h": 25
+ },
+ "ally_wolf_idle_0": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 41,
+  "h": 33
+ },
+ "ally_wolf_idle_1": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 41,
+  "h": 33
+ },
+ "ally_wolf_idle_2": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 41,
+  "h": 33
+ },
+ "ally_wolf_idle_3": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 41,
+  "h": 33
+ },
+ "ally_wolf_leap_0": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 53,
+  "h": 34
+ },
+ "ally_wolf_leap_1": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 53,
+  "h": 34
+ },
+ "ally_wolf_leap_2": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 53,
+  "h": 34
+ },
+ "ally_wolf_leap_3": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 53,
+  "h": 34
+ },
+ "ally_wolf_howl_0": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 50,
+  "h": 39
+ },
+ "ally_wolf_howl_1": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 50,
+  "h": 39
+ },
+ "ally_wolf_howl_2": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 50,
+  "h": 39
+ },
+ "ally_wolf_howl_3": {
+  "sheet": "ally_wolf_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 50,
+  "h": 39
+ },
+ "ally_skeleton_shamble_0": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 17,
+  "h": 27
+ },
+ "ally_skeleton_shamble_1": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 17,
+  "h": 27
+ },
+ "ally_skeleton_shamble_2": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 17,
+  "h": 27
+ },
+ "ally_skeleton_shamble_3": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 17,
+  "h": 27
+ },
+ "ally_skeleton_shamble_4": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 17,
+  "h": 27
+ },
+ "ally_skeleton_shamble_5": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 17,
+  "h": 27
+ },
+ "ally_skeleton_idle_0": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 15,
+  "h": 28
+ },
+ "ally_skeleton_idle_1": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 15,
+  "h": 28
+ },
+ "ally_skeleton_idle_2": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 15,
+  "h": 28
+ },
+ "ally_skeleton_idle_3": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 15,
+  "h": 28
+ },
+ "ally_skeleton_die_0": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 22,
+  "h": 24
+ },
+ "ally_skeleton_die_1": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 22,
+  "h": 24
+ },
+ "ally_skeleton_die_2": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 22,
+  "h": 24
+ },
+ "ally_skeleton_die_3": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 22,
+  "h": 24
+ },
+ "ally_skeleton_die_4": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 22,
+  "h": 24
+ },
+ "ally_skeleton_lord_shamble_0": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 21,
+  "h": 32
+ },
+ "ally_skeleton_lord_shamble_1": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 21,
+  "h": 32
+ },
+ "ally_skeleton_lord_shamble_2": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 21,
+  "h": 32
+ },
+ "ally_skeleton_lord_shamble_3": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 21,
+  "h": 32
+ },
+ "ally_skeleton_lord_shamble_4": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 21,
+  "h": 32
+ },
+ "ally_skeleton_lord_shamble_5": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 21,
+  "h": 32
+ },
+ "ally_skeleton_lord_idle_0": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 18,
+  "h": 33
+ },
+ "ally_skeleton_lord_idle_1": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 18,
+  "h": 33
+ },
+ "ally_skeleton_lord_idle_2": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 18,
+  "h": 33
+ },
+ "ally_skeleton_lord_idle_3": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 18,
+  "h": 33
+ },
+ "ally_skeleton_lord_die_0": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 25,
+  "h": 28
+ },
+ "ally_skeleton_lord_die_1": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 25,
+  "h": 28
+ },
+ "ally_skeleton_lord_die_2": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 25,
+  "h": 28
+ },
+ "ally_skeleton_lord_die_3": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 25,
+  "h": 28
+ },
+ "ally_skeleton_lord_die_4": {
+  "sheet": "ally_skel_motion",
+  "ws": 2.7,
+  "pv": "b",
+  "w": 25,
+  "h": 28
+ },
+ "witem_w_war_1e": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 44
+ },
+ "witem_w_war_2e": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 44
+ },
+ "witem_w_war_3e": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 44
+ },
+ "witem_w_war_4e": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 45
+ },
+ "witem_w_war_5e": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 45
+ },
+ "witem_w_war_1f": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 47,
+  "h": 39
+ },
+ "witem_w_war_2f": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 46,
+  "h": 39
+ },
+ "witem_w_war_3f": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 46,
+  "h": 39
+ },
+ "witem_w_war_4f": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 50,
+  "h": 42
+ },
+ "witem_w_war_5f": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 50,
+  "h": 42
+ },
+ "witem_w_war_1g": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 42
+ },
+ "witem_w_war_2g": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 44
+ },
+ "witem_w_war_3g": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 44
+ },
+ "witem_w_war_4g": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 44
+ },
+ "witem_w_war_5g": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 46,
+  "h": 45
+ },
+ "witem_w_war_1h": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 40
+ },
+ "witem_w_war_2h": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 40
+ },
+ "witem_w_war_3h": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 41
+ },
+ "witem_w_war_4h": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 41
+ },
+ "witem_w_war_5h": {
+  "sheet": "witem3_warrior",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 47,
+  "h": 41
+ },
+ "witem_w_mag_1e": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 35,
+  "h": 35
+ },
+ "witem_w_mag_2e": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 36,
+  "h": 35
+ },
+ "witem_w_mag_3e": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 38
+ },
+ "witem_w_mag_4e": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 40
+ },
+ "witem_w_mag_5e": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 45
+ },
+ "witem_w_mag_1f": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 26,
+  "h": 26
+ },
+ "witem_w_mag_2f": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 29,
+  "h": 30
+ },
+ "witem_w_mag_3f": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 32,
+  "h": 32
+ },
+ "witem_w_mag_4f": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 36
+ },
+ "witem_w_mag_5f": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 46,
+  "h": 42
+ },
+ "witem_w_mag_1g": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 26,
+  "h": 41
+ },
+ "witem_w_mag_2g": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 25,
+  "h": 42
+ },
+ "witem_w_mag_3g": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 27,
+  "h": 43
+ },
+ "witem_w_mag_4g": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 36,
+  "h": 44
+ },
+ "witem_w_mag_5g": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 47
+ },
+ "witem_w_mag_1h": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 36,
+  "h": 38
+ },
+ "witem_w_mag_2h": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 38,
+  "h": 38
+ },
+ "witem_w_mag_3h": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 39
+ },
+ "witem_w_mag_4h": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 40
+ },
+ "witem_w_mag_5h": {
+  "sheet": "witem3_mage",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 43
+ },
+ "witem_w_elf_1e": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 42
+ },
+ "witem_w_elf_2e": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 41,
+  "h": 43
+ },
+ "witem_w_elf_3e": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 43
+ },
+ "witem_w_elf_4e": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 45
+ },
+ "witem_w_elf_5e": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 49,
+  "h": 46
+ },
+ "witem_w_elf_1f": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 39,
+  "h": 39
+ },
+ "witem_w_elf_2f": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 41,
+  "h": 40
+ },
+ "witem_w_elf_3f": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 41,
+  "h": 41
+ },
+ "witem_w_elf_4f": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 41
+ },
+ "witem_w_elf_5f": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 44
+ },
+ "witem_w_elf_1g": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 37
+ },
+ "witem_w_elf_2g": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 38
+ },
+ "witem_w_elf_3g": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "witem_w_elf_4g": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "witem_w_elf_5g": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 38
+ },
+ "witem_w_elf_1h": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 37,
+  "h": 35
+ },
+ "witem_w_elf_2h": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 38,
+  "h": 36
+ },
+ "witem_w_elf_3h": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 37
+ },
+ "witem_w_elf_4h": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 39
+ },
+ "witem_w_elf_5h": {
+  "sheet": "witem3_elf",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 42
+ },
+ "witem_w_pal_1e": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 44
+ },
+ "witem_w_pal_2e": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 46,
+  "h": 44
+ },
+ "witem_w_pal_3e": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "witem_w_pal_4e": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "witem_w_pal_5e": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 48,
+  "h": 45
+ },
+ "witem_w_pal_1f": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 32,
+  "h": 47
+ },
+ "witem_w_pal_2f": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 33,
+  "h": 47
+ },
+ "witem_w_pal_3f": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 34,
+  "h": 47
+ },
+ "witem_w_pal_4f": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 47
+ },
+ "witem_w_pal_5f": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 53,
+  "h": 48
+ },
+ "witem_w_pal_1g": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 41,
+  "h": 43
+ },
+ "witem_w_pal_2g": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 43
+ },
+ "witem_w_pal_3g": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 44
+ },
+ "witem_w_pal_4g": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 45
+ },
+ "witem_w_pal_5g": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 46
+ },
+ "witem_w_pal_1h": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 42
+ },
+ "witem_w_pal_2h": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 43
+ },
+ "witem_w_pal_3h": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 43
+ },
+ "witem_w_pal_4h": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 44,
+  "h": 44
+ },
+ "witem_w_pal_5h": {
+  "sheet": "witem3_paladin",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 48,
+  "h": 44
+ },
+ "witem_w_nec_1e": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 35,
+  "h": 36
+ },
+ "witem_w_nec_2e": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 33,
+  "h": 38
+ },
+ "witem_w_nec_3e": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 36,
+  "h": 38
+ },
+ "witem_w_nec_4e": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 40
+ },
+ "witem_w_nec_5e": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 46,
+  "h": 45
+ },
+ "witem_w_nec_1f": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 31,
+  "h": 35
+ },
+ "witem_w_nec_2f": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 38,
+  "h": 34
+ },
+ "witem_w_nec_3f": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 40,
+  "h": 36
+ },
+ "witem_w_nec_4f": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 45,
+  "h": 40
+ },
+ "witem_w_nec_5f": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 50,
+  "h": 42
+ },
+ "witem_w_nec_1g": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 29,
+  "h": 41
+ },
+ "witem_w_nec_2g": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 28,
+  "h": 41
+ },
+ "witem_w_nec_3g": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 30,
+  "h": 42
+ },
+ "witem_w_nec_4g": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 43,
+  "h": 43
+ },
+ "witem_w_nec_5g": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 48,
+  "h": 45
+ },
+ "witem_w_nec_1h": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 30,
+  "h": 38
+ },
+ "witem_w_nec_2h": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 34,
+  "h": 38
+ },
+ "witem_w_nec_3h": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 35,
+  "h": 39
+ },
+ "witem_w_nec_4h": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 42,
+  "h": 41
+ },
+ "witem_w_nec_5h": {
+  "sheet": "witem3_necromancer",
+  "ws": 2.7,
+  "pv": "c",
+  "w": 50,
+  "h": 46
+ },
+ "gear_warrior_helm_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 39
+ },
+ "gear_warrior_armor_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 42
+ },
+ "gear_warrior_gloves_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "gear_warrior_boots_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 37
+ },
+ "gear_warrior_offhand_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 44
+ },
+ "gear_warrior_helm_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 48,
+  "h": 41
+ },
+ "gear_warrior_armor_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 42
+ },
+ "gear_warrior_gloves_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 38
+ },
+ "gear_warrior_boots_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 41
+ },
+ "gear_warrior_offhand_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 48
+ },
+ "gear_warrior_helm_2_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 52
+ },
+ "gear_warrior_armor_2_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 46
+ },
+ "gear_warrior_gloves_2_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 36
+ },
+ "gear_warrior_boots_2_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 44
+ },
+ "gear_warrior_offhand_2_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 35,
+  "h": 51
+ },
+ "gear_warrior_helm_3_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 48
+ },
+ "gear_warrior_armor_3_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 43
+ },
+ "gear_warrior_gloves_3_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 39
+ },
+ "gear_warrior_boots_3_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 40
+ },
+ "gear_warrior_offhand_3_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 42
+ },
+ "gear_warrior_helm_4_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 46
+ },
+ "gear_warrior_armor_4_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 47
+ },
+ "gear_warrior_gloves_4_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 37
+ },
+ "gear_warrior_boots_4_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 39
+ },
+ "gear_warrior_offhand_4_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 39,
+  "h": 47
+ },
+ "gear_warrior_ring_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 39
+ },
+ "gear_warrior_ring_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 37,
+  "h": 33
+ },
+ "gear_warrior_neck_0_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 29,
+  "h": 46
+ },
+ "gear_warrior_neck_1_0": {
+  "sheet": "cgear_warrior",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 44
+ },
+ "gear_mage_helm_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 49,
+  "h": 44
+ },
+ "gear_mage_armor_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 45
+ },
+ "gear_mage_gloves_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 32
+ },
+ "gear_mage_boots_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 28
+ },
+ "gear_mage_offhand_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 34,
+  "h": 40
+ },
+ "gear_mage_helm_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 46
+ },
+ "gear_mage_armor_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 47
+ },
+ "gear_mage_gloves_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 39,
+  "h": 34
+ },
+ "gear_mage_boots_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 38
+ },
+ "gear_mage_offhand_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 36,
+  "h": 41
+ },
+ "gear_mage_helm_2_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 28
+ },
+ "gear_mage_armor_2_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 49,
+  "h": 48
+ },
+ "gear_mage_gloves_2_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 38
+ },
+ "gear_mage_boots_2_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 33
+ },
+ "gear_mage_offhand_2_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 42
+ },
+ "gear_mage_helm_3_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 47
+ },
+ "gear_mage_armor_3_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 50
+ },
+ "gear_mage_gloves_3_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 40
+ },
+ "gear_mage_boots_3_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 32
+ },
+ "gear_mage_offhand_3_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 46
+ },
+ "gear_mage_helm_4_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 36
+ },
+ "gear_mage_armor_4_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 48
+ },
+ "gear_mage_gloves_4_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 36
+ },
+ "gear_mage_boots_4_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 37
+ },
+ "gear_mage_offhand_4_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 40
+ },
+ "gear_mage_ring_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 39,
+  "h": 37
+ },
+ "gear_mage_ring_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 38
+ },
+ "gear_mage_neck_0_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 36,
+  "h": 44
+ },
+ "gear_mage_neck_1_0": {
+  "sheet": "cgear_mage",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 37,
+  "h": 44
+ },
+ "gear_elf_helm_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 45
+ },
+ "gear_elf_armor_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 48,
+  "h": 43
+ },
+ "gear_elf_gloves_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 40
+ },
+ "gear_elf_boots_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 42
+ },
+ "gear_elf_offhand_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 46
+ },
+ "gear_elf_helm_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 40
+ },
+ "gear_elf_armor_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 49,
+  "h": 46
+ },
+ "gear_elf_gloves_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 41
+ },
+ "gear_elf_boots_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 34
+ },
+ "gear_elf_offhand_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 48
+ },
+ "gear_elf_helm_2_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 50,
+  "h": 30
+ },
+ "gear_elf_armor_2_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 48
+ },
+ "gear_elf_gloves_2_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 40
+ },
+ "gear_elf_boots_2_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 48,
+  "h": 42
+ },
+ "gear_elf_offhand_2_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 49
+ },
+ "gear_elf_helm_3_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 48,
+  "h": 48
+ },
+ "gear_elf_armor_3_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 49,
+  "h": 48
+ },
+ "gear_elf_gloves_3_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 40
+ },
+ "gear_elf_boots_3_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 51,
+  "h": 42
+ },
+ "gear_elf_offhand_3_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 50
+ },
+ "gear_elf_helm_4_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 50,
+  "h": 36
+ },
+ "gear_elf_armor_4_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "gear_elf_gloves_4_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 44
+ },
+ "gear_elf_boots_4_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 52,
+  "h": 38
+ },
+ "gear_elf_offhand_4_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 52
+ },
+ "gear_elf_ring_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 41
+ },
+ "gear_elf_ring_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 44
+ },
+ "gear_elf_neck_0_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 42
+ },
+ "gear_elf_neck_1_0": {
+  "sheet": "cgear_elf",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 42
+ },
+ "gear_paladin_helm_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 42
+ },
+ "gear_paladin_armor_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "gear_paladin_gloves_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "gear_paladin_boots_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 38
+ },
+ "gear_paladin_offhand_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 44
+ },
+ "gear_paladin_helm_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 37,
+  "h": 53
+ },
+ "gear_paladin_armor_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 45
+ },
+ "gear_paladin_gloves_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 44
+ },
+ "gear_paladin_boots_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 43
+ },
+ "gear_paladin_offhand_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 49
+ },
+ "gear_paladin_helm_2_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 46
+ },
+ "gear_paladin_armor_2_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 48
+ },
+ "gear_paladin_gloves_2_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 52
+ },
+ "gear_paladin_boots_2_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 43
+ },
+ "gear_paladin_offhand_2_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 36,
+  "h": 52
+ },
+ "gear_paladin_helm_3_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 44
+ },
+ "gear_paladin_armor_3_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 46
+ },
+ "gear_paladin_gloves_3_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 42
+ },
+ "gear_paladin_boots_3_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 42
+ },
+ "gear_paladin_offhand_3_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "gear_paladin_helm_4_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 49
+ },
+ "gear_paladin_armor_4_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 48
+ },
+ "gear_paladin_gloves_4_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 47
+ },
+ "gear_paladin_boots_4_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 42
+ },
+ "gear_paladin_offhand_4_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 46
+ },
+ "gear_paladin_ring_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 42
+ },
+ "gear_paladin_ring_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 37
+ },
+ "gear_paladin_neck_0_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 36,
+  "h": 48
+ },
+ "gear_paladin_neck_1_0": {
+  "sheet": "cgear_paladin",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 34,
+  "h": 49
+ },
+ "gear_necromancer_helm_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 46
+ },
+ "gear_necromancer_armor_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 47
+ },
+ "gear_necromancer_gloves_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 37
+ },
+ "gear_necromancer_boots_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 44
+ },
+ "gear_necromancer_offhand_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 43
+ },
+ "gear_necromancer_helm_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 48
+ },
+ "gear_necromancer_armor_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 50
+ },
+ "gear_necromancer_gloves_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 37
+ },
+ "gear_necromancer_boots_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 36
+ },
+ "gear_necromancer_offhand_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 37,
+  "h": 48
+ },
+ "gear_necromancer_helm_2_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 34
+ },
+ "gear_necromancer_armor_2_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "gear_necromancer_gloves_2_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 41,
+  "h": 36
+ },
+ "gear_necromancer_boots_2_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 42
+ },
+ "gear_necromancer_offhand_2_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 44,
+  "h": 45
+ },
+ "gear_necromancer_helm_3_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 50
+ },
+ "gear_necromancer_armor_3_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 43,
+  "h": 50
+ },
+ "gear_necromancer_gloves_3_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 41
+ },
+ "gear_necromancer_boots_3_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 38
+ },
+ "gear_necromancer_offhand_3_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 47,
+  "h": 53
+ },
+ "gear_necromancer_helm_4_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 50
+ },
+ "gear_necromancer_armor_4_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 46,
+  "h": 52
+ },
+ "gear_necromancer_gloves_4_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 42,
+  "h": 38
+ },
+ "gear_necromancer_boots_4_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 48,
+  "h": 39
+ },
+ "gear_necromancer_offhand_4_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 35,
+  "h": 47
+ },
+ "gear_necromancer_ring_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 35
+ },
+ "gear_necromancer_ring_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 38,
+  "h": 38
+ },
+ "gear_necromancer_neck_0_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 45,
+  "h": 43
+ },
+ "gear_necromancer_neck_1_0": {
+  "sheet": "cgear_necromancer",
+  "ws": 2.16,
+  "pv": "c",
+  "w": 40,
+  "h": 47
+ },
+ "ufx_quake_charge_0": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 55
+ },
+ "ufx_quake_charge_1": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 55
+ },
+ "ufx_quake_charge_2": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 55
+ },
+ "ufx_quake_charge_3": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 55
+ },
+ "ufx_quake_charge_4": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 55
+ },
+ "ufx_quake_charge_5": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 55
+ },
+ "ufx_quake_burst_0": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 59
+ },
+ "ufx_quake_burst_1": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 59
+ },
+ "ufx_quake_burst_2": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 59
+ },
+ "ufx_quake_burst_3": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 59
+ },
+ "ufx_quake_burst_4": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 59
+ },
+ "ufx_quake_burst_5": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 59
+ },
+ "ufx_quake_wave_0": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 47
+ },
+ "ufx_quake_wave_1": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 47
+ },
+ "ufx_quake_wave_2": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 47
+ },
+ "ufx_quake_wave_3": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 47
+ },
+ "ufx_quake_wave_4": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 47
+ },
+ "ufx_quake_wave_5": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 47
+ },
+ "ufx_quake_tick_0": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 45
+ },
+ "ufx_quake_tick_1": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 45
+ },
+ "ufx_quake_tick_2": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 45
+ },
+ "ufx_quake_tick_3": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 45
+ },
+ "ufx_quake_tick_4": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 45
+ },
+ "ufx_quake_tick_5": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 45
+ },
+ "ufx_quake_linger_0": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 43
+ },
+ "ufx_quake_linger_1": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 43
+ },
+ "ufx_quake_linger_2": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 43
+ },
+ "ufx_quake_linger_3": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 43
+ },
+ "ufx_quake_linger_4": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 43
+ },
+ "ufx_quake_linger_5": {
+  "sheet": "ufx_quake",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 43
+ },
+ "ufx_meteor_charge_0": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 65
+ },
+ "ufx_meteor_charge_1": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 65
+ },
+ "ufx_meteor_charge_2": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 65
+ },
+ "ufx_meteor_charge_3": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 65
+ },
+ "ufx_meteor_charge_4": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 65
+ },
+ "ufx_meteor_charge_5": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 65
+ },
+ "ufx_meteor_burst_0": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 66
+ },
+ "ufx_meteor_burst_1": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 66
+ },
+ "ufx_meteor_burst_2": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 66
+ },
+ "ufx_meteor_burst_3": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 66
+ },
+ "ufx_meteor_burst_4": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 66
+ },
+ "ufx_meteor_burst_5": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 66
+ },
+ "ufx_meteor_wave_0": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 43
+ },
+ "ufx_meteor_wave_1": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 43
+ },
+ "ufx_meteor_wave_2": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 43
+ },
+ "ufx_meteor_wave_3": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 43
+ },
+ "ufx_meteor_wave_4": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 43
+ },
+ "ufx_meteor_wave_5": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 71,
+  "h": 43
+ },
+ "ufx_meteor_tick_0": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_tick_1": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_tick_2": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_tick_3": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_tick_4": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_tick_5": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_linger_0": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_linger_1": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_linger_2": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_linger_3": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_linger_4": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_meteor_linger_5": {
+  "sheet": "ufx_meteor",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 45
+ },
+ "ufx_storm_charge_0": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 54
+ },
+ "ufx_storm_charge_1": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 54
+ },
+ "ufx_storm_charge_2": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 54
+ },
+ "ufx_storm_charge_3": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 54
+ },
+ "ufx_storm_charge_4": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 54
+ },
+ "ufx_storm_charge_5": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 54
+ },
+ "ufx_storm_burst_0": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 59
+ },
+ "ufx_storm_burst_1": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 59
+ },
+ "ufx_storm_burst_2": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 59
+ },
+ "ufx_storm_burst_3": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 59
+ },
+ "ufx_storm_burst_4": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 59
+ },
+ "ufx_storm_burst_5": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 59
+ },
+ "ufx_storm_wave_0": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 36
+ },
+ "ufx_storm_wave_1": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 36
+ },
+ "ufx_storm_wave_2": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 36
+ },
+ "ufx_storm_wave_3": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 36
+ },
+ "ufx_storm_wave_4": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 36
+ },
+ "ufx_storm_wave_5": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 36
+ },
+ "ufx_storm_tick_0": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 45
+ },
+ "ufx_storm_tick_1": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 45
+ },
+ "ufx_storm_tick_2": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 45
+ },
+ "ufx_storm_tick_3": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 45
+ },
+ "ufx_storm_tick_4": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 45
+ },
+ "ufx_storm_tick_5": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 60,
+  "h": 45
+ },
+ "ufx_storm_linger_0": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 42
+ },
+ "ufx_storm_linger_1": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 42
+ },
+ "ufx_storm_linger_2": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 42
+ },
+ "ufx_storm_linger_3": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 42
+ },
+ "ufx_storm_linger_4": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 42
+ },
+ "ufx_storm_linger_5": {
+  "sheet": "ufx_storm",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 63,
+  "h": 42
+ },
+ "ufx_divine_charge_0": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "ufx_divine_charge_1": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "ufx_divine_charge_2": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "ufx_divine_charge_3": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "ufx_divine_charge_4": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "ufx_divine_charge_5": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "ufx_divine_burst_0": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 74,
+  "h": 57
+ },
+ "ufx_divine_burst_1": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 74,
+  "h": 57
+ },
+ "ufx_divine_burst_2": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 74,
+  "h": 57
+ },
+ "ufx_divine_burst_3": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 74,
+  "h": 57
+ },
+ "ufx_divine_burst_4": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 74,
+  "h": 57
+ },
+ "ufx_divine_burst_5": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 74,
+  "h": 57
+ },
+ "ufx_divine_wave_0": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 44
+ },
+ "ufx_divine_wave_1": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 44
+ },
+ "ufx_divine_wave_2": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 44
+ },
+ "ufx_divine_wave_3": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 44
+ },
+ "ufx_divine_wave_4": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 44
+ },
+ "ufx_divine_wave_5": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 73,
+  "h": 44
+ },
+ "ufx_divine_tick_0": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 49
+ },
+ "ufx_divine_tick_1": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 49
+ },
+ "ufx_divine_tick_2": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 49
+ },
+ "ufx_divine_tick_3": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 49
+ },
+ "ufx_divine_tick_4": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 49
+ },
+ "ufx_divine_tick_5": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 49
+ },
+ "ufx_divine_linger_0": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 66,
+  "h": 53
+ },
+ "ufx_divine_linger_1": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 66,
+  "h": 53
+ },
+ "ufx_divine_linger_2": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 66,
+  "h": 53
+ },
+ "ufx_divine_linger_3": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 66,
+  "h": 53
+ },
+ "ufx_divine_linger_4": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 66,
+  "h": 53
+ },
+ "ufx_divine_linger_5": {
+  "sheet": "ufx_divine",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 66,
+  "h": 53
+ },
+ "ufx_legion_charge_0": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 57
+ },
+ "ufx_legion_charge_1": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 57
+ },
+ "ufx_legion_charge_2": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 57
+ },
+ "ufx_legion_charge_3": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 57
+ },
+ "ufx_legion_charge_4": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 57
+ },
+ "ufx_legion_charge_5": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 57
+ },
+ "ufx_legion_burst_0": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 55
+ },
+ "ufx_legion_burst_1": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 55
+ },
+ "ufx_legion_burst_2": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 55
+ },
+ "ufx_legion_burst_3": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 55
+ },
+ "ufx_legion_burst_4": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 55
+ },
+ "ufx_legion_burst_5": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 55
+ },
+ "ufx_legion_wave_0": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 44
+ },
+ "ufx_legion_wave_1": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 44
+ },
+ "ufx_legion_wave_2": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 44
+ },
+ "ufx_legion_wave_3": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 44
+ },
+ "ufx_legion_wave_4": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 44
+ },
+ "ufx_legion_wave_5": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 70,
+  "h": 44
+ },
+ "ufx_legion_tick_0": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 64,
+  "h": 46
+ },
+ "ufx_legion_tick_1": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 64,
+  "h": 46
+ },
+ "ufx_legion_tick_2": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 64,
+  "h": 46
+ },
+ "ufx_legion_tick_3": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 64,
+  "h": 46
+ },
+ "ufx_legion_tick_4": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 64,
+  "h": 46
+ },
+ "ufx_legion_tick_5": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 64,
+  "h": 46
+ },
+ "ufx_legion_linger_0": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 44
+ },
+ "ufx_legion_linger_1": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 44
+ },
+ "ufx_legion_linger_2": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 44
+ },
+ "ufx_legion_linger_3": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 44
+ },
+ "ufx_legion_linger_4": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 44
+ },
+ "ufx_legion_linger_5": {
+  "sheet": "ufx_legion",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 44
+ },
+ "skl_warrior_cast_0": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "skl_warrior_cast_1": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "skl_warrior_cast_2": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "skl_warrior_cast_3": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "skl_warrior_cast_4": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "skl_warrior_cast_5": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 49,
+  "h": 49
+ },
+ "skl_warrior_impact_0": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 50
+ },
+ "skl_warrior_impact_1": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 50
+ },
+ "skl_warrior_impact_2": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 50
+ },
+ "skl_warrior_impact_3": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 50
+ },
+ "skl_warrior_impact_4": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 50
+ },
+ "skl_warrior_impact_5": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 50
+ },
+ "skl_warrior_wave_0": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 37
+ },
+ "skl_warrior_wave_1": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 37
+ },
+ "skl_warrior_wave_2": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 37
+ },
+ "skl_warrior_wave_3": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 37
+ },
+ "skl_warrior_wave_4": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 37
+ },
+ "skl_warrior_wave_5": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 37
+ },
+ "skl_warrior_debris_0": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 46
+ },
+ "skl_warrior_debris_1": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 46
+ },
+ "skl_warrior_debris_2": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 46
+ },
+ "skl_warrior_debris_3": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 46
+ },
+ "skl_warrior_debris_4": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 46
+ },
+ "skl_warrior_debris_5": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 46
+ },
+ "skl_warrior_trail_0": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 28
+ },
+ "skl_warrior_trail_1": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 28
+ },
+ "skl_warrior_trail_2": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 28
+ },
+ "skl_warrior_trail_3": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 28
+ },
+ "skl_warrior_trail_4": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 28
+ },
+ "skl_warrior_trail_5": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 28
+ },
+ "skl_warrior_linger_0": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 29
+ },
+ "skl_warrior_linger_1": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 29
+ },
+ "skl_warrior_linger_2": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 29
+ },
+ "skl_warrior_linger_3": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 29
+ },
+ "skl_warrior_linger_4": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 29
+ },
+ "skl_warrior_linger_5": {
+  "sheet": "skl_warrior",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 29
+ },
+ "skl_mage_cast_0": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 56
+ },
+ "skl_mage_cast_1": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 56
+ },
+ "skl_mage_cast_2": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 56
+ },
+ "skl_mage_cast_3": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 56
+ },
+ "skl_mage_cast_4": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 56
+ },
+ "skl_mage_cast_5": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 56
+ },
+ "skl_mage_impact_0": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "skl_mage_impact_1": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "skl_mage_impact_2": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "skl_mage_impact_3": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "skl_mage_impact_4": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "skl_mage_impact_5": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 55
+ },
+ "skl_mage_wave_0": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 37
+ },
+ "skl_mage_wave_1": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 37
+ },
+ "skl_mage_wave_2": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 37
+ },
+ "skl_mage_wave_3": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 37
+ },
+ "skl_mage_wave_4": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 37
+ },
+ "skl_mage_wave_5": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 61,
+  "h": 37
+ },
+ "skl_mage_debris_0": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 44
+ },
+ "skl_mage_debris_1": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 44
+ },
+ "skl_mage_debris_2": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 44
+ },
+ "skl_mage_debris_3": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 44
+ },
+ "skl_mage_debris_4": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 44
+ },
+ "skl_mage_debris_5": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 44
+ },
+ "skl_mage_trail_0": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 58,
+  "h": 34
+ },
+ "skl_mage_trail_1": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 58,
+  "h": 34
+ },
+ "skl_mage_trail_2": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 58,
+  "h": 34
+ },
+ "skl_mage_trail_3": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 58,
+  "h": 34
+ },
+ "skl_mage_trail_4": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 58,
+  "h": 34
+ },
+ "skl_mage_trail_5": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 58,
+  "h": 34
+ },
+ "skl_mage_linger_0": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 50
+ },
+ "skl_mage_linger_1": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 50
+ },
+ "skl_mage_linger_2": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 50
+ },
+ "skl_mage_linger_3": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 50
+ },
+ "skl_mage_linger_4": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 50
+ },
+ "skl_mage_linger_5": {
+  "sheet": "skl_mage",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 50
+ },
+ "skl_elf_cast_0": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 53
+ },
+ "skl_elf_cast_1": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 53
+ },
+ "skl_elf_cast_2": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 53
+ },
+ "skl_elf_cast_3": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 53
+ },
+ "skl_elf_cast_4": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 53
+ },
+ "skl_elf_cast_5": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 53
+ },
+ "skl_elf_impact_0": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 47
+ },
+ "skl_elf_impact_1": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 47
+ },
+ "skl_elf_impact_2": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 47
+ },
+ "skl_elf_impact_3": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 47
+ },
+ "skl_elf_impact_4": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 47
+ },
+ "skl_elf_impact_5": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 55,
+  "h": 47
+ },
+ "skl_elf_wave_0": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 40
+ },
+ "skl_elf_wave_1": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 40
+ },
+ "skl_elf_wave_2": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 40
+ },
+ "skl_elf_wave_3": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 40
+ },
+ "skl_elf_wave_4": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 40
+ },
+ "skl_elf_wave_5": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 40
+ },
+ "skl_elf_debris_0": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "skl_elf_debris_1": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "skl_elf_debris_2": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "skl_elf_debris_3": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "skl_elf_debris_4": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "skl_elf_debris_5": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 45
+ },
+ "skl_elf_trail_0": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 31
+ },
+ "skl_elf_trail_1": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 31
+ },
+ "skl_elf_trail_2": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 31
+ },
+ "skl_elf_trail_3": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 31
+ },
+ "skl_elf_trail_4": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 31
+ },
+ "skl_elf_trail_5": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 31
+ },
+ "skl_elf_linger_0": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "skl_elf_linger_1": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "skl_elf_linger_2": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "skl_elf_linger_3": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "skl_elf_linger_4": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "skl_elf_linger_5": {
+  "sheet": "skl_elf",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 44,
+  "h": 38
+ },
+ "skl_paladin_cast_0": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 52
+ },
+ "skl_paladin_cast_1": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 52
+ },
+ "skl_paladin_cast_2": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 52
+ },
+ "skl_paladin_cast_3": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 52
+ },
+ "skl_paladin_cast_4": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 52
+ },
+ "skl_paladin_cast_5": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 52
+ },
+ "skl_paladin_impact_0": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 53
+ },
+ "skl_paladin_impact_1": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 53
+ },
+ "skl_paladin_impact_2": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 53
+ },
+ "skl_paladin_impact_3": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 53
+ },
+ "skl_paladin_impact_4": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 53
+ },
+ "skl_paladin_impact_5": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 57,
+  "h": 53
+ },
+ "skl_paladin_wave_0": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 44
+ },
+ "skl_paladin_wave_1": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 44
+ },
+ "skl_paladin_wave_2": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 44
+ },
+ "skl_paladin_wave_3": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 44
+ },
+ "skl_paladin_wave_4": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 44
+ },
+ "skl_paladin_wave_5": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 44
+ },
+ "skl_paladin_debris_0": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 52
+ },
+ "skl_paladin_debris_1": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 52
+ },
+ "skl_paladin_debris_2": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 52
+ },
+ "skl_paladin_debris_3": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 52
+ },
+ "skl_paladin_debris_4": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 52
+ },
+ "skl_paladin_debris_5": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 54,
+  "h": 52
+ },
+ "skl_paladin_trail_0": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 25
+ },
+ "skl_paladin_trail_1": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 25
+ },
+ "skl_paladin_trail_2": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 25
+ },
+ "skl_paladin_trail_3": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 25
+ },
+ "skl_paladin_trail_4": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 25
+ },
+ "skl_paladin_trail_5": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 25
+ },
+ "skl_paladin_linger_0": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 40
+ },
+ "skl_paladin_linger_1": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 40
+ },
+ "skl_paladin_linger_2": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 40
+ },
+ "skl_paladin_linger_3": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 40
+ },
+ "skl_paladin_linger_4": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 40
+ },
+ "skl_paladin_linger_5": {
+  "sheet": "skl_paladin",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 40
+ },
+ "skl_necromancer_cast_0": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 51
+ },
+ "skl_necromancer_cast_1": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 51
+ },
+ "skl_necromancer_cast_2": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 51
+ },
+ "skl_necromancer_cast_3": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 51
+ },
+ "skl_necromancer_cast_4": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 51
+ },
+ "skl_necromancer_cast_5": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 51
+ },
+ "skl_necromancer_impact_0": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 56
+ },
+ "skl_necromancer_impact_1": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 56
+ },
+ "skl_necromancer_impact_2": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 56
+ },
+ "skl_necromancer_impact_3": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 56
+ },
+ "skl_necromancer_impact_4": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 56
+ },
+ "skl_necromancer_impact_5": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 56
+ },
+ "skl_necromancer_wave_0": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 38
+ },
+ "skl_necromancer_wave_1": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 38
+ },
+ "skl_necromancer_wave_2": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 38
+ },
+ "skl_necromancer_wave_3": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 38
+ },
+ "skl_necromancer_wave_4": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 38
+ },
+ "skl_necromancer_wave_5": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 38
+ },
+ "skl_necromancer_debris_0": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "skl_necromancer_debris_1": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "skl_necromancer_debris_2": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "skl_necromancer_debris_3": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "skl_necromancer_debris_4": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "skl_necromancer_debris_5": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 47,
+  "h": 42
+ },
+ "skl_necromancer_trail_0": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 34
+ },
+ "skl_necromancer_trail_1": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 34
+ },
+ "skl_necromancer_trail_2": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 34
+ },
+ "skl_necromancer_trail_3": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 34
+ },
+ "skl_necromancer_trail_4": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 34
+ },
+ "skl_necromancer_trail_5": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 34
+ },
+ "skl_necromancer_linger_0": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 52,
+  "h": 49
+ },
+ "skl_necromancer_linger_1": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 52,
+  "h": 49
+ },
+ "skl_necromancer_linger_2": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 52,
+  "h": 49
+ },
+ "skl_necromancer_linger_3": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 52,
+  "h": 49
+ },
+ "skl_necromancer_linger_4": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 52,
+  "h": 49
+ },
+ "skl_necromancer_linger_5": {
+  "sheet": "skl_necromancer",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 52,
+  "h": 49
+ },
+ "icon_guard_blade": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 130,
+  "h": 119
+ },
+ "icon_guard_orb": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 128,
+  "h": 125
+ },
+ "fx_guard_summon_0": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "fx_guard_summon_1": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "fx_guard_summon_2": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "fx_guard_summon_3": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "fx_guard_summon_4": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "fx_guard_summon_5": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 45,
+  "h": 46
+ },
+ "fx_guard_end_0": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 51
+ },
+ "fx_guard_end_1": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 51
+ },
+ "fx_guard_end_2": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 51
+ },
+ "fx_guard_end_3": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 51
+ },
+ "fx_guard_end_4": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 51
+ },
+ "fx_guard_end_5": {
+  "sheet": "guard_ui",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 67,
+  "h": 51
+ },
+ "skx_bone_proj_0": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 46
+ },
+ "skx_bone_proj_1": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 46
+ },
+ "skx_bone_proj_2": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 46
+ },
+ "skx_bone_proj_3": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 56,
+  "h": 46
+ },
+ "skx_bone_hit_0": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 40
+ },
+ "skx_bone_hit_1": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 40
+ },
+ "skx_bone_hit_2": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 40
+ },
+ "skx_bone_hit_3": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 40
+ },
+ "skx_bone_hit_4": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 53,
+  "h": 40
+ },
+ "skx_spin_0": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 47
+ },
+ "skx_spin_1": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 47
+ },
+ "skx_spin_2": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 47
+ },
+ "skx_spin_3": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 47
+ },
+ "skx_spin_4": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 47
+ },
+ "skx_spin_5": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 51,
+  "h": 47
+ },
+ "skx_howl_0": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 47
+ },
+ "skx_howl_1": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 47
+ },
+ "skx_howl_2": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 47
+ },
+ "skx_howl_3": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 47
+ },
+ "skx_howl_4": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 47
+ },
+ "skx_howl_5": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 59,
+  "h": 47
+ },
+ "skx_burst_0": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "skx_burst_1": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "skx_burst_2": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "skx_burst_3": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "skx_burst_4": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "skx_burst_5": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "skx_burst_6": {
+  "sheet": "skel_skill_fx",
+  "ws": 1.89,
+  "pv": "c",
+  "w": 38,
+  "h": 52
+ },
+ "hero_mage_skyold_0": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_mage_skyold_1": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_mage_skyold_2": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
+ },
+ "hero_mage_skyold_3": {
+  "sheet": "move_mage",
+  "ws": 2.43,
+  "pv": "b",
+  "w": 44,
+  "h": 52
  }
 }

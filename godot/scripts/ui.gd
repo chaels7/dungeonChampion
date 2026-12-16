@@ -921,6 +921,80 @@ func combo_break(n: int) -> void:
 
 
 ## 사건·시너지 알림: 화면 가운데에 큰 제목 + 설명, 2.6초
+## 궁극기 컷인(docs/atlas/66): 영웅 띠 그림이 오른쪽에서 밀려 들어와 0.45초 멈췄다 왼쪽으로 빠진다.
+## 그림(assets/ui/cutin_<직업>.png)이 없으면 아무것도 안 한다. 판 중 노드는 하나만(연달아 쓰면 앞의 것을 지움)
+const CUTIN_COL := {"warrior": Color(1.0, 0.45, 0.2), "mage": Color(0.4, 0.7, 1.0), "elf": Color(0.55, 1.0, 0.45),
+	"paladin": Color(1.0, 0.85, 0.35), "necromancer": Color(0.45, 1.0, 0.55)}
+var cutin_node: Control
+var _cutin_tex := {}
+
+
+func ult_cutin(cls: String, title: String) -> void:
+	if not _cutin_tex.has(cls):
+		var path := "res://assets/ui/cutin_%s.png" % cls
+		_cutin_tex[cls] = load(path) if ResourceLoader.exists(path) else null
+	var tex: Texture2D = _cutin_tex[cls]
+	if tex == null:
+		return
+	if cutin_node and is_instance_valid(cutin_node):
+		cutin_node.queue_free()
+	var vs := get_viewport().get_visible_rect().size
+	var col: Color = CUTIN_COL.get(cls, Color.WHITE)
+	var bh: float = vs.y * 0.3
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.position = Vector2(0, vs.y * 0.28)
+	root.size = Vector2(vs.x, bh)
+	hud.add_child(root)
+	cutin_node = root
+	var band := ColorRect.new()
+	band.color = Color(0.03, 0.02, 0.05, 0.62)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.size = Vector2(vs.x, bh * 0.78)
+	band.position = Vector2(0, bh * 0.11)
+	root.add_child(band)
+	for k in 2:
+		var ln := ColorRect.new()
+		ln.color = col
+		ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ln.size = Vector2(vs.x, 3)
+		ln.position = Vector2(0, bh * 0.11 + (bh * 0.78 - 3) * k)
+		root.add_child(ln)
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var ph: float = bh
+	var pw: float = ph * tex.get_width() / float(tex.get_height())
+	pic.size = Vector2(pw, ph)
+	var px: float = vs.x - pw - vs.x * 0.02
+	pic.position = Vector2(px + vs.x * 0.5, 0)
+	root.add_child(pic)
+	var l := Label.new()
+	l.text = title
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", fs(30))
+	l.add_theme_color_override("font_color", col.lightened(0.35))
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.0))
+	l.add_theme_constant_override("outline_size", 9)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(maxf(px - vs.x * 0.05, vs.x * 0.3), bh)
+	l.position = Vector2(vs.x * 0.05 - vs.x * 0.3, 0)
+	l.modulate.a = 0.0
+	root.add_child(l)
+	var tw := root.create_tween().set_ignore_time_scale(true)
+	tw.set_parallel(true)
+	tw.tween_property(pic, "position:x", px, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "position:x", vs.x * 0.05, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 1.0, 0.12)
+	tw.chain().tween_interval(0.45)
+	tw.chain().tween_property(root, "position:x", -vs.x * 0.35, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(root, "modulate:a", 0.0, 0.16)
+	tw.chain().tween_callback(root.queue_free)
+
+
 func big_banner(title: String, sub: String, col: Color) -> void:
 	if banner_node and is_instance_valid(banner_node):
 		banner_node.queue_free()

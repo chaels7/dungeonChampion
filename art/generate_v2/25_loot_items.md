@@ -1,6 +1,6 @@
 # 25. loot_items
 
-- 상태: 생성 전
+- 상태: 완료 (파일 있음)
 - 정의서: [`docs/atlas/46_loot_items.md`](../../docs/atlas/46_loot_items.md) — 디자인 고정 사항, 프레임 표, 확정 체크리스트
 - 저장할 파일: `img/소모 아이템 시트.png`
 - 첨부할 기준 이미지: `img/회전 유물 시트.png`

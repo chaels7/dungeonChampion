@@ -563,6 +563,7 @@ func try_cast() -> bool:
 		"divine", "legion":
 			ult_t = g.cls.cast_ult(ult)
 	_ult_flourish(true)
+	g.ui.ult_cutin(g.char_id, TranslationServer.translate(Data.ULTS[ult]["name"]))
 	ult_fx_t = 0.2
 	g.toast(TranslationServer.translate(Data.ULTS[ult]["name"]) + "!", Color(1.0, 0.86, 0.3))
 	return true
@@ -664,7 +665,12 @@ func _ult_flourish(start: bool) -> void:
 	if d.is_empty():
 		return
 	var pp: Vector2 = g.ppos
+	var u: String = "ufx_" + ult
 	if start:
+		# (2026-12-16 docs/atlas/66) 궁극기 다섯 박자 그림: 모으기 → 터짐 → 퍼짐. 그림이 없으면 건너뛰고 아래 대체 층만
+		g.fx_play(true, [[u + "_charge", 1.1]], pp - Vector2(0, 12), 45.0, 0.0, 1.0, 0.0, 0.0, 2, true)
+		g.fx_play(true, [[u + "_burst", 1.6]], pp - Vector2(0, 6), 55.0, 0.0, 1.0, 0.1, 0.3, 1, true)
+		g.fx_play(false, [[u + "_wave", 2.2]], pp + Vector2(0, 12), 55.0, 0.0, 1.0, 0.0, 0.4, 1, true)
 		var st: Array = d["start"]
 		g.fx_play(false, st[0], pp + Vector2(0, 10), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
 		g.fx_play(true, st[1], pp - Vector2(0, 16), 45.0, 0.0, 1.0, 0.0, 0.05, 1, true)
@@ -677,7 +683,16 @@ func _ult_flourish(start: bool) -> void:
 	if c > 0:
 		q = m.pos[m.qbuf[randi() % c]]
 	ult_fx_i = (ult_fx_i + 1) % tk.size()
+	if ult_fx_i != 0:
+		# 지속 타격 그림(적 자리마다 반복). 대체 그림 셋과 번갈아
+		if g.fx_play(true, [[u + "_tick", 1.0]], q - Vector2(0, 14), 50.0):
+			return
 	g.fx_play(true, tk[ult_fx_i], q - Vector2(0, 8), 45.0, randf() * TAU if ult_fx_i == 0 else 0.0)
+
+
+## 궁극기가 끝난 자리에 남는 흔적(잔상 그림 루프 후 사라짐)
+func _ult_linger() -> void:
+	g.fx_play(false, [["ufx_" + ult + "_linger", 1.8]], g.ppos + Vector2(0, 12), 90.0, 0.0, 1.0, 0.4, 0.0, 2, true)
 
 
 func _update_ult(dt: float) -> void:
@@ -699,6 +714,8 @@ func _update_ult(dt: float) -> void:
 			ult_fx_t = 0.16
 			_ult_flourish(false)
 	ult_t = maxf(0.0, ult_t - dt)
+	if casting and ult_t <= 0.0:
+		_ult_linger()
 	spawn_t -= dt
 	match ult if casting else "":
 		"meteor":
