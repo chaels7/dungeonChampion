@@ -1336,6 +1336,117 @@ func set_special(name: String, ratio: float, ready: bool, col: Color, icon: Stri
 		sp_icon.modulate = Color(0.45, 0.45, 0.5)
 
 
+## 수호 칼날 버튼(2026-12-16): 레벨 4부터 보인다. 누르면 on_guard. 도는 동안은 남은 시간 고리, 끝나면 쿨타임 숫자
+var on_guard := Callable()
+var gd_btn: Button
+var gd_ring: SkillRing
+var gd_icon: TextureRect
+var gd_lbl: Label
+var gd_cd: Label
+const GD_SIZE := 72.0
+const GD_POS := Vector2(-290.0, -172.0)
+
+
+func _make_guard() -> void:
+	gd_btn = Button.new()
+	gd_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	gd_btn.offset_left = GD_POS.x - GD_SIZE / 2.0
+	gd_btn.offset_right = GD_POS.x + GD_SIZE / 2.0
+	gd_btn.offset_top = GD_POS.y - GD_SIZE / 2.0
+	gd_btn.offset_bottom = GD_POS.y + GD_SIZE / 2.0
+	gd_btn.focus_mode = Control.FOCUS_NONE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.1, 0.16, 0.82)
+	st.set_corner_radius_all(int(GD_SIZE / 2.0))
+	st.set_border_width_all(3)
+	st.border_color = Color(0.4, 0.5, 0.6)
+	for x in ["normal", "hover", "pressed", "disabled"]:
+		gd_btn.add_theme_stylebox_override(x, st)
+	gd_btn.set_meta("st", st)
+	gd_icon = TextureRect.new()
+	gd_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gd_icon.offset_left = 14.0
+	gd_icon.offset_top = 10.0
+	gd_icon.offset_right = -14.0
+	gd_icon.offset_bottom = -18.0
+	gd_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gd_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gd_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	gd_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gd_btn.add_child(gd_icon)
+	gd_ring = SkillRing.new()
+	gd_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gd_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gd_btn.add_child(gd_ring)
+	gd_cd = _label("", 20, gd_btn)
+	gd_cd.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gd_cd.offset_bottom = -8.0
+	gd_cd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gd_cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gd_cd.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	gd_cd.add_theme_constant_override("outline_size", 4)
+	gd_lbl = _label("", 10, gd_btn)
+	gd_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	gd_lbl.offset_top = -20.0
+	gd_lbl.offset_bottom = -2.0
+	gd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gd_btn.pressed.connect(func():
+		if on_guard.is_valid():
+			on_guard.call())
+	hud.add_child(gd_btn)
+
+
+## name이 비면 숨긴다. cd_ratio: 남은 쿨타임 비율, active: 도는 동안 남은 비율(0이면 쉬는 중), cd_left: 남은 쿨타임(초)
+func set_guard(name: String, cd_ratio: float, ready: bool, active: float, cd_left: float, col: Color, icon: String) -> void:
+	if gd_btn == null:
+		if name == "":
+			return
+		_make_guard()
+	gd_btn.visible = name != ""
+	if name == "":
+		return
+	if gd_icon.get_meta("id", "") != icon:
+		var ic := icon if atlas.has_frame(icon) else icon + "_0"
+		if atlas.has_frame(ic):
+			gd_icon.texture = _atlas_tex(ic)
+		gd_icon.set_meta("id", icon)
+	if gd_lbl.text != name:
+		gd_lbl.text = name
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 140.0)
+	var st: StyleBoxFlat = gd_btn.get_meta("st")
+	gd_ring.col = col
+	gd_ring.pulse = pulse
+	var txt := ""
+	if active > 0.0:
+		# 도는 중: 고리가 남은 시간만큼 차 있다가 줄어든다
+		gd_ring.remain = 1.0 - clampf(active, 0.0, 1.0)
+		st.border_color = col
+		gd_icon.modulate = Color(1.3, 1.3, 1.3)
+		gd_btn.modulate = Color.WHITE
+		gd_btn.scale = Vector2.ONE
+	elif ready:
+		gd_ring.remain = 0.0
+		st.border_color = Color(0.75, 0.95, 1.0).lerp(col, 0.5 * pulse)
+		gd_icon.modulate = Color.WHITE
+		gd_btn.modulate = Color(1.1 + 0.2 * pulse, 1.1 + 0.2 * pulse, 1.1, 1.0)
+		gd_btn.scale = Vector2.ONE * (1.0 + 0.05 * pulse)
+		gd_btn.pivot_offset = Vector2(GD_SIZE, GD_SIZE) / 2.0
+	else:
+		gd_ring.remain = clampf(cd_ratio, 0.0, 1.0)
+		st.border_color = Color(0.4, 0.5, 0.6)
+		gd_icon.modulate = Color(0.4, 0.42, 0.48)
+		gd_btn.modulate = Color(1, 1, 1, 0.85)
+		gd_btn.scale = Vector2.ONE
+		txt = "%d" % ceili(cd_left)
+	if gd_cd.text != txt:
+		gd_cd.text = txt
+	gd_ring.queue_redraw()
+
+
+func guard_hit(pos: Vector2) -> bool:
+	return gd_btn != null and gd_btn.visible and hud.visible and gd_btn.get_global_rect().grow(6.0).has_point(pos)
+
+
 func special_hit(pos: Vector2) -> bool:
 	return sp_btn != null and sp_btn.visible and hud.visible and sp_btn.get_global_rect().grow(6.0).has_point(pos)
 
@@ -2061,6 +2172,20 @@ func _msg(_box: Node, msg: String) -> void:
 ## cb: {start, chars, prev, next, spirits, shop, ach, settings, weapons, gear, daily}
 ## (2026-12-11 새 디자인) 가운데 받침대 위에 판 중과 같은 주인공 그림(전신, 숨 쉬기 동작)을 크게 세우고,
 ## 양옆 화살표로 영웅을 바꾸며, 메뉴는 양쪽 세로 타일로 둔다.
+## 메인 화면: 이름판 줄(영웅 이름·칭호·정령)이나 출석 문구가 늘어 게임 시작 버튼이 화면 아래로 밀리면
+## 넘친 만큼 영웅 무대를 줄인다(2026-12-16 폰에서 버튼 아래가 잘림). 화면 아래 여백 MAIN_BOTTOM.
+const MAIN_BOTTOM := 16.0
+func _fit_main(sb: Control, st: Control) -> void:
+	for _i in 3:
+		await get_tree().process_frame
+		if not is_instance_valid(sb) or not is_instance_valid(st):
+			return
+		var over := sb.get_global_rect().end.y - (get_viewport().get_visible_rect().size.y - MAIN_BOTTOM)
+		if over <= 0.5:
+			return
+		st.custom_minimum_size.y = maxf(120.0, st.custom_minimum_size.y - over)
+
+
 func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	var box := _begin("던전 챔피언", 48)
 	box.add_theme_constant_override("separation", 2)
@@ -2204,6 +2329,7 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	pt.tween_property(sb, "modulate", Color(1.18, 1.1, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
 	pt.tween_property(sb, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
 	_sync_loop(pt, 1.8)
+	_fit_main(sb, st)
 
 	# 오른쪽 위: 골드 + 설정
 	var top := HBoxContainer.new()

@@ -16,6 +16,7 @@ const SHOCK := 3
 const ELEM_COL := [Color.WHITE, Color(1.0, 0.55, 0.25), Color(0.45, 0.8, 1.0), Color(1.0, 0.92, 0.35)]
 const GOLD := Color(1.0, 0.86, 0.35)
 const SOUL := Color(0.55, 1.0, 0.55)
+const BONE := Color(0.92, 0.88, 0.75)
 const CORPSE_CAP := 80
 const MINION_CAP := 30  # 2026-12-11 특수기 시체 대군으로 늘 꽉 차서 40 → 30 (성능)
 const STATUS_MAX := 60  # 원소 표식 최대 개수
@@ -233,7 +234,8 @@ func use_rage_for_quake() -> float:
 # ---------- 직업 특수기 (2026-12-11) ----------
 ## 체력바 아래 직업 게이지가 가득 차면 특수기 버튼이 빛나고, 누르면 쓴다(main → cast_special).
 ## 전사 분노 100, 마법사 원소 반응 충전 100, 엘프 집중 사격 10번, 성전사 신앙 100, 네크로맨서 시체 NEC_SPECIAL구
-const SPECIAL := {"warrior": "분노 폭발", "mage": "원소 폭풍", "elf": "일제 사격", "paladin": "신성 폭발", "necromancer": "시체 대군"}
+## 네크로맨서 특수기 시체 대군은 2026-12-16에 뺐다(사용자: 시체가 해골을 강화하는 쪽으로). 남는 시체는 해골 레벨을 올린다(_skel_feed)
+const SPECIAL := {"warrior": "분노 폭발", "mage": "원소 폭풍", "elf": "일제 사격", "paladin": "신성 폭발"}
 ## 특수기 버튼 아이콘: 정식 `icon_special_<직업>`(docs/atlas/64 시트 5)이 있으면 그것, 없으면 아래 공용 아이콘
 const SPECIAL_ICON := {"warrior": "icon_might", "mage": "icon_spirit_fire", "elf": "icon_arrow", "paladin": "icon_heart", "necromancer": "icon_kills"}
 
@@ -677,12 +679,106 @@ static func skel_tier(l: int) -> int:
 	return 3 if l >= 8 else (2 if l >= 5 else (1 if l >= 3 else 0))
 
 
+## 해골 레벨과 기술(2026-12-16 "시체가 부활할 때 레벨이 오르면 해골도 기술이 있게"):
+## 일어날 때 네크로맨서 판 레벨 SKEL_LV_STEP마다 +1(최대 SKEL_LV_MAX), 남는 시체를 먹으면 +1(_skel_feed).
+## 레벨마다 피해 +12%, 기술: Lv3 뼈 던지기, Lv5 회전 베기, Lv7 공포의 울음, Lv10 무너질 때 죽음의 폭발
+const SKEL_LV_STEP := 5
+const SKEL_LV_MAX := 10
+const SKEL_LV_DMG := 0.12
+const SKEL_SK_LV := [3, 5, 7, 10]
+const SKEL_SK_CD := [2.8, 5.0, 8.0]
+func skel_lv_start() -> int:
+	return clampi(1 + g.plevel / SKEL_LV_STEP, 1, SKEL_LV_MAX)
+
+
+func skel_mult(mn: Dictionary) -> float:
+	return 1.0 + SKEL_LV_DMG * float(int(mn.get("slv", 1)) - 1)
+
+
+## 해골이 꽉 찼을 때 남는 시체: 가장 낮은 레벨의 해골이 흡수해 레벨 +1, 수명 회복
+func _skel_feed() -> bool:
+	var best := -1
+	var bl := SKEL_LV_MAX
+	for k in minions.size():
+		var mn: Dictionary = minions[k]
+		if mn.get("ult", false) or mn.get("golem", false):
+			continue
+		var lv := int(mn.get("slv", 1))
+		if lv < bl:
+			bl = lv
+			best = k
+	if best < 0:
+		return false
+	var mp: Vector2 = minions[best]["pos"]
+	var kc := _take_corpse_near(mp, 420.0)
+	if kc < 0:
+		return false
+	var cp := _remove_corpse(kc)
+	var mn2: Dictionary = minions[best]
+	mn2["slv"] = bl + 1
+	mn2["life"] = maxf(float(mn2["life"]), 18.0)
+	g.skills.rings.add_line(cp - Vector2(0, 8), mp - Vector2(0, 12), 0.35, SOUL, 3.0)
+	g.skills.rings.add(mp, 6.0, 40.0, 0.35, SOUL, 4.0)
+	g.fx_play(true, [["fx_soul_wisp", 1.2], ["fx_spawn", 0.7, SOUL]], mp - Vector2(0, 14), 60.0)
+	for sl in SKEL_SK_LV:
+		if bl + 1 == sl:
+			g.toast(TranslationServer.translate("해골이 새 기술을 익혔다: %s") % TranslationServer.translate(SKEL_SK_NAME[SKEL_SK_LV.find(sl)]), SOUL)
+	return true
+const SKEL_SK_NAME := ["뼈 던지기", "회전 베기", "공포의 울음", "죽음의 폭발"]
+
+
+## 해골 기술 (레벨에 따라). mn은 살아 있는 해골, l은 해골 무기 레벨
+func _skel_skills(mn: Dictionary, dt: float, l: int) -> void:
+	var lv := int(mn.get("slv", 1))
+	if lv < SKEL_SK_LV[0]:
+		return
+	var m: Monsters = g.monsters
+	var p: Vector2 = mn["pos"]
+	var base: float = (10.0 + 5.0 * l) * g.might * skel_mult(mn)
+	mn["s1"] = float(mn.get("s1", 0.0)) - dt
+	if mn["s1"] <= 0.0:
+		mn["s1"] = SKEL_SK_CD[0]
+		var i := m.nearest(p.x, p.y, 230.0)
+		if i >= 0:
+			var q: Vector2 = m.pos[i]
+			var d := (q - p).normalized()
+			g.hit(i, base * 0.8, d.x, d.y, 120.0)
+			g.skills.rings.add_line(p - Vector2(0, 12), q - Vector2(0, 8), 0.2, BONE, 3.0)
+			g.fx_play(true, [["fx_bone_hit", 0.6], ["fx_death_bone", 0.5]], q - Vector2(0, 6), 45.0)
+	if lv >= SKEL_SK_LV[1]:
+		mn["s2"] = float(mn.get("s2", 0.0)) - dt
+		if mn["s2"] <= 0.0 and m.nearest(p.x, p.y, 60.0) >= 0:
+			mn["s2"] = SKEL_SK_CD[1]
+			g.skills._aoe(p, 62.0, base * 1.3, 200.0)
+			g.skills.rings.add(p, 14.0, 62.0, 0.25, BONE, 5.0)
+			g.fx_play(true, [["fx_slash_hit", 1.2, SOUL]], p - Vector2(0, 10), 40.0, randf() * TAU)
+	if lv >= SKEL_SK_LV[2]:
+		mn["s3"] = float(mn.get("s3", 0.0)) - dt
+		if mn["s3"] <= 0.0 and m.nearest(p.x, p.y, 110.0) >= 0:
+			mn["s3"] = SKEL_SK_CD[2]
+			var c := m.query(p.x, p.y, 110.0)
+			for k in c:
+				m.status(m.qbuf[k], Monsters.ST_FEAR, 1.5)
+			g.skills.rings.add(p, 10.0, 110.0, 0.4, Color(SOUL, 0.8), 4.0)
+			g.fx_play(true, [["fx_soul_wisp", 1.0]], p - Vector2(0, 22), 50.0)
+
+
+## Lv10 해골이 무너질 때: 죽음의 폭발
+func _skel_burst(mn: Dictionary, l: int) -> void:
+	if int(mn.get("slv", 1)) < SKEL_SK_LV[3] or mn.get("ult", false):
+		return
+	var p: Vector2 = mn["pos"]
+	g.skills._aoe(p, 90.0 * g.area, (10.0 + 5.0 * l) * g.might * skel_mult(mn) * 3.0, 320.0)
+	g.skills.rings.add(p, 10.0, 90.0 * g.area, 0.35, SOUL, 6.0)
+	g.fx_play(true, [["fx_corpse_explode", 1.2], ["fx_hit_ring", 1.6, SOUL]], p - Vector2(0, 8), 45.0)
+
+
 func _raise(p: Vector2, lord: bool, life: float) -> void:
 	if minions.size() >= MINION_CAP:
 		return
 	var tier := 3 if lord else mini(2, skel_tier(g.weapons.level("skeleton")))
 	minions.append({"pos": p, "vel": Vector2.ZERO, "cd": 0.3, "life": life + SKEL_TIER_LIFE[tier], "lord": lord, "tier": tier,
-		"face": 1.0, "age": 0.0, "ph": randf() * 4.0, "wind": 0.0})
+		"face": 1.0, "age": 0.0, "ph": randf() * 4.0, "wind": 0.0, "slv": skel_lv_start(), "s1": randf() * 2.0, "s2": randf() * 3.0, "s3": randf() * 4.0})
 	g.fx_play(false, [["ally_skeleton_rise"], ["fx_spawn", 0.8, SOUL]], p, 60.0)
 
 
@@ -701,6 +797,8 @@ func _summon(l: int, evo: bool) -> void:
 		g.skills.rings.add(g.ppos, 20.0, 260.0, 0.6, SOUL, 6.0)
 	var n := mini(1 + l / 3 + g.lv_extra() / 2, cap - mine)
 	if n <= 0:
+		# 해골이 꽉 찼다: 남는 시체로 해골을 강화한다
+		_skel_feed()
 		cds["skeleton"] = 0.3
 		return
 	var raised := 0
@@ -777,6 +875,7 @@ func _update_minions(dt: float, l: int) -> void:
 		if mn["life"] <= 0.0:
 			# 무너지며 뼈가 흩어진다
 			g.fx_play(true, [["ally_skeleton_lord_die" if lord else "ally_skeleton_die", 1.0], ["fx_death_bone", 0.6]], mn["pos"], 40.0)
+			_skel_burst(mn, l)
 			# 영혼이 주인에게 돌아간다
 			if ((mn["pos"] as Vector2) - pp).length() < 500.0:
 				g.skills.rings.add_line(mn["pos"] - Vector2(0, 12), pp - Vector2(0, 14), 0.3, SOUL, 2.0)
@@ -789,6 +888,7 @@ func _update_minions(dt: float, l: int) -> void:
 			minions[w] = mn
 			w += 1
 			continue
+		_skel_skills(mn, dt, l)
 		var on_boss := boss_i >= 0 and (m.pos[boss_i] - pp).length() < 900.0
 		var tgt := -1
 		if on_boss:
@@ -815,7 +915,7 @@ func _update_minions(dt: float, l: int) -> void:
 					var goal_: Vector2 = m.pos[tgt]
 					var d := (goal_ - p).normalized()
 					var tier: int = int(mn.get("tier", 3 if lord else 0))
-					var dmg: float = (10.0 + 5.0 * l) * g.might * SKEL_TIER_DMG[tier] * (2.5 if golem else 1.0)
+					var dmg: float = (10.0 + 5.0 * l) * g.might * SKEL_TIER_DMG[tier] * (2.5 if golem else 1.0) * skel_mult(mn)
 					if golem:
 						g.skills._aoe(goal_, 75.0 * g.area, dmg, 380.0)
 						g.skills.rings.add(goal_, 10.0, 75.0 * g.area, 0.25, SOUL, 5.0)
@@ -1121,7 +1221,7 @@ func draw(sk) -> void:
 		var a := 1.0 if mn["life"] > 1.0 else float(mn["life"])
 		# 뼈 골렘(직업 기술)은 해골 군주 그림을 크게 그린다
 		var tier: int = int(mn.get("tier", 3 if lord else 0))
-		var s: float = 1.8 if mn.get("golem", false) else SKEL_TIER_SCALE[tier]
+		var s: float = (1.8 if mn.get("golem", false) else SKEL_TIER_SCALE[tier]) * (1.0 + 0.025 * float(int(mn.get("slv", 1)) - 1))
 		var tc: Color = SKEL_TIER_TINT[tier]
 		if tier == 1 or tier == 2:
 			# 등급 정식 그림이 있으면 그것을(색·크기는 그림에 맡긴다)

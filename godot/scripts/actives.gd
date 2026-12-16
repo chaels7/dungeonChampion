@@ -211,6 +211,9 @@ func choose(k: int, sid: String, quiet: bool = false) -> void:
 	cd[k] = 0.0
 	cd_max[k] = float(defs[k]["cd"])
 	opened += 1
+	# 고른 기술은 바로 쓸 수 있어야 한다(2026-12-16 "쓸 수 있을 때 떠야"): 자원이 비용보다 적으면 채운다
+	if res_kind != "":
+		res = minf(res_max, maxf(res, cost(k) + 5.0))
 	if not quiet:
 		g.toast(TranslationServer.translate("새 기술: %s") % TranslationServer.translate(defs[k]["name"]), defs[k].get("color", Color.WHITE))
 		g.sfx.skill("card_pick", "levelup", -3.0)
@@ -1313,9 +1316,15 @@ func _update_whirl(dt: float) -> void:
 func _slam(e: bool) -> bool:
 	_slam_hit(1.0)
 	if e:
-		later.append({"t": t + 0.5, "f": func(): _slam_hit(1.5)})
+		later.append({"t": t + 0.5, "f": _slam_hit2})
 	_pose("power")
 	return true
+
+
+## 진화(지각 붕괴) 두 번째 내리치기: 더 크고 한 번 더 흔든다
+func _slam_hit2() -> void:
+	_slam_hit(1.5)
+	g.fx.skill_shake(0.8)
 
 
 func _slam_hit(k: float) -> void:
@@ -1326,9 +1335,28 @@ func _slam_hit(k: float) -> void:
 	g.skills._aoe(pp, r, (34.0 + 3.4 * _lv()) * _pow() * k, 300.0)
 	_sx("slam", pp, 1.3 * k, 0.0, [["fx_ground_crack", 2.0 * k, Color(1.0, 0.7, 0.4)]], false)
 	g.fx_play(true, [["hx_knock", 1.6 * k], ["fx_hit_ring", 2.4 * k, Color(1.0, 0.75, 0.45)]], pp, 40.0)
-	g.skills.rings.add(pp, 20.0, r, 0.4, Color(1.0, 0.7, 0.4), 9.0)
+	_quake_fx(pp, r, k)
 	g.fx.add_hitstop(0.04)
 	g.sfx.skill("hit_heavy", "slam", -1.0)
+
+
+## 대지 강타 지진 연출(2026-12-16 "대지를 강타하는 지진이 보여야"): 궁극기 대지 분쇄 그림을 작게 빌려 쓴다.
+## 가운데 지진 파문 + 사방으로 뻗는 갈라짐 6줄 + 튀어 오르는 바위 + 가장자리 흙먼지 + 세 겹 충격 고리
+func _quake_fx(pp: Vector2, r: float, k: float) -> void:
+	var earth := Color(1.0, 0.7, 0.4)
+	g.fx_play(false, [["ult_quake", 0.42 * k], ["fx_ground_crack", 2.2 * k, earth]], pp + Vector2(0, 10), 70.0, 0.0, 1.0, 0.3, 0.0, 1, true)
+	var a0 := randf() * TAU
+	for j in 6:
+		var a := a0 + TAU * j / 6.0
+		g.fx_play(false, [["fx_ground_crack", 1.3 * k, Color(1, 1, 1, 0.9)]], pp + Vector2.from_angle(a) * r * 0.5, 70.0, a, 1.0, 0.25, 0.03 * j)
+	for j in 8:
+		var a := a0 + TAU * (j + 0.5) / 8.0
+		g.fx_play(true, [["ult_quake_rock", 0.45 * k, Color.WHITE, false], ["fx_dust", 0.9 * k]], pp + Vector2.from_angle(a) * r * randf_range(0.35, 0.75), 60.0, 0.0, 1.0, 0.0, 0.04 + 0.025 * j)
+	for j in 6:
+		var a := a0 + TAU * j / 6.0 + 0.3
+		g.fx_play(true, [["fx_dust", 1.2 * k], ["fx_death_smoke", 1.1 * k]], pp + Vector2.from_angle(a) * r * 0.95, 60.0, 0.0, 1.0, 0.0, 0.12)
+	for j in 3:
+		later.append({"t": t + 0.09 * j, "f": func(): g.skills.rings.add(pp, 20.0 + 30.0 * j, r * (1.0 + 0.12 * j), 0.45, Color(earth, 0.9 - 0.25 * j), 10.0 - 2.5 * j)})
 
 
 ## 연속 베기: 앞으로 세 번, 마지막에 충격파. 진화(광폭 연격): 다섯 번, 충격파 2배
@@ -1502,6 +1530,8 @@ func _fire_spot(q: Vector2, life: float, dmg: float, delay: float) -> void:
 
 
 ## 얼음 미끄럼: 앞으로 미끄러지며 얼음 길(적 느려짐). 진화(빙결 질주): 길 위 적 1초 얼림
+const ICE_TRAIL_T := 6.0
+const ICE_TRAIL_DMG := 6.0
 func _iceslide(e: bool) -> bool:
 	var dir := _dir()
 	move_hit.clear()
@@ -1620,6 +1650,8 @@ func _pillar(e: bool) -> bool:
 	return true
 
 
+## 불기둥이 서 있는 시간(그림만, 피해는 솟는 순간 한 번)
+const PCOL_T := 0.8
 func _pillar_at(q: Vector2, e: bool) -> void:
 	var r: float = 60.0 * g.area
 	var dmg := (30.0 + 3.0 * _lv()) * _pow()
@@ -1627,9 +1659,17 @@ func _pillar_at(q: Vector2, e: bool) -> void:
 		g.hit(i, dmg, 0.0, -1.0, 120.0)
 		g.cls.elem_hit(i, ClassSys.FIRE)
 		g.monsters.status(i, Monsters.ST_BURN, 2.5, dmg * 0.15)
-	_sx("pillar", q - Vector2(0, 30), 1.1, 0.0, [["fx_fire_burst", 0.8], ["es_fireball", 2.4]])
+	# 불기둥(2026-12-16 "불기둥이 안 보인다"): 세로 불기둥(빛기둥 그림에 불 색) + 바닥 불꽃 + 폭발 + 잠깐 남는 불길
+	g.fx_play(true, [["fx_levelup_pillar", 2.2, Color(1.0, 0.42, 0.12)]], q - Vector2(0, 62), 55.0, 0.0, 1.0, 0.25, 0.0, 1, true)
+	g.fx_play(true, [["fx_levelup_pillar", 1.5, Color(1.0, 0.85, 0.4)]], q - Vector2(0, 44), 50.0, 0.0, 1.0, 0.15)
+	_sx("pillar", q - Vector2(0, 20), 1.35, 0.0, [["fx_fire_burst", 1.1], ["es_fireball", 2.4]])
+	g.fx_play(false, [["fx_fire_burst", 1.0], ["fx_ground_crack", 1.0, FIRE]], q, 55.0)
 	g.skills.rings.add(q, 8.0, r, 0.3, FIRE, 5.0)
 	g.sfx.skill("sk_firewall", "fire", -5.0, 80)
+	zones.append({"kind": "pcol", "pos": q, "r": r, "life": PCOL_T, "tick": 99.0, "gap": 99.0, "dmg": 0.0, "col": FIRE})
+	if not e:
+		zones.append({"kind": "fire", "pos": q, "r": r * 0.6, "life": 1.2, "tick": 9.0, "gap": 9.0, "dmg": 0.0, "seed": randf() * TAU,
+			"col": Color(1.0, 0.4, 0.15)})
 	if e:
 		zones.append({"kind": "fire", "pos": q, "r": r, "life": 3.0, "tick": 0.3, "gap": 0.4, "dmg": dmg * 0.2,
 			"st": Monsters.ST_BURN, "st_t": 2.0, "st_v": dmg * 0.1, "col": Color(1.0, 0.4, 0.15)})
@@ -2453,6 +2493,9 @@ func _update_zones(dt: float) -> void:
 						g.fx_play(true, [["fx_death_smoke", 2.0, Color(0.7, 1.0, 0.4, 0.8)]], p + off, 70.0)
 					"blizzard":
 						g.fx_play(true, [["fx_frost_ring", 0.6], ["fx_hit_ring", 1.0, ICE]], p + off, 50.0)
+					"ice":
+						if not lst.is_empty():
+							g.fx_play(true, [["fx_status_ice", 1.4], ["fx_hit_ring", 0.7, ICE]], p + off * 0.6, 60.0)
 					"purge":
 						if not lst.is_empty():
 							g.skills.rings.add(p, r * 0.5, r, 0.4, Color(GOLD.r, GOLD.g, GOLD.b, 0.6), 3.0)
@@ -2657,8 +2700,10 @@ func _update_move(dt: float) -> void:
 					"dmg": (8.0 + 0.8 * _lv()) * _pow(), "col": GOLD})
 				_sx("holydash", pp - Vector2(0, 6), 0.8, 0.0, [], false)
 			"iceslide":
-				zones.append({"kind": "ice", "pos": pp, "r": 36.0 * g.area, "life": 3.0, "tick": 0.0, "gap": 0.4,
-					"dmg": 0.0, "st": Monsters.ST_SLOW, "st_t": 1.0, "st_v": 0.4, "col": ICE, "evo": is_evo("iceslide")})
+				# 얼음 길(2026-12-16 "한동안 남아 있고 데미지"): 6초(진화 8초) 남아 0.4초마다 피해 + 둔화
+				zones.append({"kind": "ice", "pos": pp, "r": 36.0 * g.area, "life": ICE_TRAIL_T * (1.35 if is_evo("iceslide") else 1.0),
+					"tick": 0.0, "gap": 0.4, "seed": randf() * TAU,
+					"dmg": (ICE_TRAIL_DMG + 0.6 * _lv()) * _pow(), "st": Monsters.ST_SLOW, "st_t": 1.0, "st_v": 0.4, "col": ICE, "evo": is_evo("iceslide")})
 				_sx("iceslide", pp, 0.9, 0.0, [["fx_frost_ring", 0.6]], false)
 			_:
 				g.fx_play(false, [["mv_speed", 0.8], ["fx_run_dust", 1.0]], pp, 40.0, 0.0, -g.pface)
@@ -2723,6 +2768,19 @@ func draw(sk) -> void:
 		var sc := 1.0
 		var ground := false
 		match kind:
+			"pcol":
+				# 불기둥: 바닥 불꽃 그림(sx_pillar)을 세로로 길게 늘려 솟았다가 사그라든다
+				var el: float = PCOL_T - float(z["life"])
+				var grow := clampf(el / 0.12, 0.0, 1.0)
+				var fade := clampf(float(z["life"]) / 0.3, 0.0, 1.0)
+				var ps := sprite("sx_pillar")
+				if ps.ok():
+					var sy := 3.6 * grow * (0.94 + 0.08 * sin(t * 30.0))
+					var f := 2 + int(t * 14.0) % 3
+					sk._air(ps, zp.x, zp.y - 30.0 * sy, 1.5, sy, 0.0, f, fade)
+					sk._air(ps, zp.x, zp.y - 27.0 * sy, 0.8, sy * 0.92, 0.0, (f + 1) % 6, fade, Color(1.0, 1.0, 0.75))
+				draw_flame(r, zp, zr * 0.7, 0.0, fade)
+				continue
 			"fire":
 				key = "sx_firewall"
 				sc = zr / 40.0 * (0.92 + 0.12 * sin(t * 13.0 + float(z.get("seed", 0.0))))
@@ -2736,6 +2794,7 @@ func draw(sk) -> void:
 			"purge": key = "sx_purge"; sc = zr / 120.0
 			"wall": key = "sx_bonewall"; sc = 0.7
 			"vine": key = "sx_vines"; sc = zr / 110.0; ground = true
+			"ice": key = "sx_iceslide"; sc = zr / 26.0; ground = true
 		if key != "":
 			var s := sprite(key)
 			if s.ok():
@@ -2833,6 +2892,16 @@ func draw(sk) -> void:
 		var sp := sprite(aura)
 		if sp.ok():
 			sk._air(sp, pp.x, pp.y - 18.0, AURA_SC, AURA_SC, 0.0, sp.fi(t, 10.0), 0.8)
+	# 분노 폭발 뒤 분노 최대(classes.fury_t, 8초): 붉은 광전사 오라 + 발밑 고동 고리(2026-12-16 사용자 요청), 끝 1초는 옅어짐
+	var fury: float = g.cls.fury_t
+	if fury > 0.0:
+		var fa := minf(1.0, fury)
+		var fsp := sprite("au_berserk")
+		if fsp.ok():
+			var fsc := AURA_SC * 1.15
+			sk._air(fsp, pp.x, pp.y - 20.0, fsc, fsc, 0.0, fsp.fi(t, 12.0), 0.9 * fa)
+		var pulse := 0.5 + 0.5 * sin(t * 9.0)
+		r.ellipse(pp + Vector2(0, 2), 26.0 + 4.0 * pulse, 10.0 + 1.5 * pulse, Color(1.0, 0.25, 0.15, (0.45 + 0.3 * pulse) * fa), 2.5)
 	if heal_fx_t > 0.0:
 		var sp := sprite("au_heal")
 		if sp.ok():

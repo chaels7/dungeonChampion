@@ -515,6 +515,7 @@ func _ready() -> void:
 	ui.on_bag = _open_loadout
 	ui.on_stat = _open_stat
 	ui.on_special = func(): cls.cast_special()
+	ui.on_guard = func(): cast_guard()
 	ui.on_ult = func(): skills.try_cast()
 	ui.on_skill = func(k: int):
 		# 방향 지정으로 이미 쓴 직후의 버튼 신호는 무시한다
@@ -2346,6 +2347,9 @@ func start(weapon: String) -> void:
 	sp_pts = 0
 	sp_last = 0
 	guard_pick_due = false
+	guard_lvl = 0
+	guard_t = 0.0
+	guard_cd = 0.0
 	sp_hint_t = 0.0
 	sp_idle = 0.0
 	pxp = 0.0
@@ -2875,6 +2879,9 @@ func _input(event: InputEvent) -> void:
 		if kc == KEY_SPACE or kc == KEY_F:
 			skills.try_cast()
 			return
+		if kc == KEY_G:
+			cast_guard()
+			return
 		var sk: int = SKILL_KEYS.find(kc)
 		if sk < 0:
 			sk = SKILL_KEYS_ALT.find(kc)
@@ -2904,6 +2911,9 @@ func _input(event: InputEvent) -> void:
 			return
 		if ui.special_hit(event.position):
 			cls.cast_special()
+			return
+		if ui.guard_hit(event.position):
+			cast_guard()
 			return
 		var sk := ui.skill_hit(event.position)
 		if sk >= 0:
@@ -4056,7 +4066,7 @@ func _open_skill_card(card: Dictionary) -> void:
 			cards.append({"kind": "skill", "id": sid, "k": k, "icon": _skill_icon(d), "color": _skill_icon_color(d), "tag": "new",
 				"art": "res://assets/skillart/%s.png" % sid, "title": tr(d["name"]),
 				"desc": tr(d["desc"]), "foot": tr("쿨타임 %d초") % int(d["cd"]),
-				"evo_line": tr("기술 Lv%d 진화: %s") % [Actives.SLV_EVO, tr(d["evo"])] + " - " + tr(d["evo_desc"])})
+				"evo_line": tr("강화로 기술 Lv%d이 되면 진화: %s") % [Actives.SLV_EVO, tr(d["evo"])] + " - " + tr(d["evo_desc"])})
 	elif kind == "evo":
 		var k: int = card["k"]
 		var d: Dictionary = actives.defs[k]
@@ -4343,16 +4353,66 @@ func guard_level(l: int) -> int:
 	return 0 if l < GUARD_LV else mini(Data.WEAPON_MAX, 1 + (l - GUARD_LV) / GUARD_STEP)
 
 
+## 수호 칼날 시전(2026-12-16 "왜 도는지 모르게 갑자기 돈다, 별도 버튼으로 시전하고 시간이 있게"):
+## 레벨로 얻은 칼날 Lv(guard_lvl)은 그대로, 버튼(ui.set_guard, 키 G)을 누르면 GUARD_DUR초 동안만 돈다. 쿨타임은 시전부터 GUARD_CD초
+const GUARD_DUR := 8.0
+const GUARD_DUR_LV := 0.5
+const GUARD_CD := 20.0
+var guard_lvl := 0
+var guard_t := 0.0
+var guard_cd := 0.0
+var guard_dur := GUARD_DUR
+
+
+func _guard_apply() -> void:
+	var on := guard_t > 0.0
+	weapons.guard_lv = guard_lvl if on else 0
+	weapons.guard_evo = on and plevel >= GUARD_EVO
+
+
+func guard_ready() -> bool:
+	return guard_lvl > 0 and guard_t <= 0.0 and guard_cd <= 0.0 and not guard_pick_due
+
+
+func cast_guard() -> bool:
+	if not guard_ready() or state != State.PLAYING or actives.spinning():
+		return false
+	guard_dur = GUARD_DUR + GUARD_DUR_LV * float(guard_lvl - 1)
+	guard_t = guard_dur
+	guard_cd = GUARD_CD
+	_guard_apply()
+	var col: Color = weapons.guard_col
+	hero_play("cast", true)
+	hero_kick("raise")
+	fx_play(true, [["fx_evolve", 1.3], ["fx_hit_ring", 2.0, col]], ppos - Vector2(0, 14), 45.0, 0.0, 1.0, 0.0, 0.0, 1, true)
+	skills.rings.add(ppos, 70.0, 16.0, 0.35, Color(col, 0.9), 6.0)
+	skills.rings.add(ppos, 16.0, 90.0, 0.45, Color(col, 0.7), 4.0, 0.12)
+	sfx.skill("evo", "levelup", -6.0)
+	return true
+
+
+func _guard_tick(dt: float) -> void:
+	guard_cd = maxf(0.0, guard_cd - dt)
+	if guard_t > 0.0:
+		guard_t -= dt
+		if guard_t <= 0.0:
+			guard_t = 0.0
+			_guard_apply()
+			fx_play(true, [["fx_hit_ring", 1.4, Color(weapons.guard_col, 0.7)]], ppos - Vector2(0, 14), 50.0)
+	if guard_lvl > 0 and (bot or autopick) and guard_ready() and monsters.nearest(ppos.x, ppos.y, 160.0) >= 0:
+		cast_guard()
+
+
 func _guard_up(say: bool) -> void:
 	var gl := guard_level(plevel)
-	var was: int = weapons.guard_lv
-	weapons.guard_lv = gl
-	weapons.guard_evo = plevel >= GUARD_EVO
+	var was: int = guard_lvl
+	guard_lvl = gl
 	weapons.guard_col = Color.WHITE.lerp(crit_col, 0.35)
+	_guard_apply()
 	if gl > 0 and was == 0 and char_id == "mage" and weapons.guard_elem == 0:
 		guard_pick_due = true  # 마법사는 칼 대신 원소 구슬: 고르기 창(_guard_pick)
 	elif say and gl > 0 and was == 0 and not bot:
-		toast(tr("수호 칼날이 생겼다! 레벨이 오를수록 강해진다"), Color(0.6, 0.95, 1.0))
+		toast(tr("수호 칼날 버튼이 생겼다! 누르면 잠시 칼날이 몸을 지킨다"), Color(0.6, 0.95, 1.0))
 	elif say and plevel == GUARD_EVO and not bot:
 		toast(tr("수호 칼날 진화!"), Color(1.0, 0.85, 0.4))
 
@@ -4876,6 +4936,9 @@ func _process(delta: float) -> void:
 		ui.set_class_gauge(gg[0], gg[1], gg[2], gg[3], CLASS_GAUGE_ICON.get(cls.id, ""))
 		ui.set_special(tr(ClassSys.SPECIAL.get(cls.id, "")) if ClassSys.SPECIAL.has(cls.id) and not dbg_no_class else "", cls.special_ratio(), cls.special_ready(), gg[2], cls.special_icon())
 		ui.set_raise(cls.raise_info())
+		var gname := (tr("원소 구슬") if char_id == "mage" else tr("수호 칼날")) if guard_lvl > 0 and state != State.TITLE else ""
+		ui.set_guard(gname, guard_cd / GUARD_CD, guard_ready(), guard_t / maxf(guard_dur, 0.01), guard_cd, weapons.guard_col,
+			"icon_orb" if char_id == "mage" else "icon_orbit_blade")
 		if state == State.PLAYING and (bot or autopick) and cls.special_ready():
 			cls.cast_special()
 		var stg: Dictionary = Data.STAGES[stage - 1]
@@ -4946,6 +5009,7 @@ func _lap(key: String) -> void:
 func _simulate(dt: float) -> void:
 	pt = Time.get_ticks_usec()
 	time += dt
+	_guard_tick(dt)
 	var mv := _move_input()
 	pmoving = mv != Vector2.ZERO
 	if pmoving:

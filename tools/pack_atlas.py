@@ -257,8 +257,15 @@ def legacy_alias():
     return alias
 
 
+# 받은 그림의 한 칸이 깨져(반투명 보라 회오리가 마젠타 배경과 함께 지워짐) 다른 칸으로 바꿔 쓴다: 칸 -> 대신 쓸 칸
+FRAME_SWAP = {"hero_mage_sky_2": "hero_mage_sky_1"}
+
+
 def main():
     frames = load_frames()
+    for a, b in FRAME_SWAP.items():
+        if a in frames and b in frames:
+            frames[a] = dict(frames[a], img=frames[b]["img"].copy())
     ws = world_scales(frames)
     pv = {nm: pivot(f["img"], f["pv"]) for nm, f in frames.items()}
     imgs = {nm: f["img"] for nm, f in frames.items() if not nm.startswith("tile_")}
