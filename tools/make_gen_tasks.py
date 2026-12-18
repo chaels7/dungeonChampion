@@ -248,6 +248,10 @@ TASKS_V3 += [
      "해골 레벨 기술: 뼈 던지기, 회전 베기, 공포의 울음, 죽음의 폭발"),
     ("18", "move_mage_sky", "66_skill_ult_fx3.md", 17, "img/마법사 회오리 동작.png", ["img/기준 마법사 대기.png", "img/마법사 기술 동작.png"], "move_mage_sky",
      "마법사 회오리 동작 4칸 다시 받기(보라색이 배경과 같이 지워져 깨짐 → 보라 금지)"),
+    ("19", "menu_hero_paladin2", "66_skill_ult_fx3.md", 18, "img/메인 영웅 성전사 v2.png", ["img/기준 성전사 대기.png"], "",
+     "메인 화면 성전사 전신 그림을 게임 속 모습(날개 투구 중갑, 붉은 방패)에 맞춰 다시 받기 → godot/assets/ui/hero_paladin.png"),
+    ("20", "menu_hero_necromancer2", "66_skill_ult_fx3.md", 19, "img/메인 영웅 네크로맨서 v2.png", ["img/기준 네크로맨서 대기.png"], "",
+     "메인 화면 네크로맨서 전신 그림을 게임 속 모습(얼굴 없는 검은 두건 망토, 해골 지팡이)에 맞춰 다시 받기 → godot/assets/ui/hero_necromancer.png"),
 ]
 
 

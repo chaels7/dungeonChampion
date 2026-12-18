@@ -134,14 +134,14 @@ func reset() -> void:
 
 
 # ---------- main이 곱하는 값 ----------
-## 공격력: 콤보 단계 × 시너지 (갈림길 공격력은 _recalc의 might에)
+## 공격력: 시너지 (갈림길 공격력은 _recalc의 might에). 콤보 덤은 2026-12-18 콤보 표기와 함께 없앴다
 func dmg_k() -> float:
-	return (1.0 + COMBO_DMG * tier) * syn_dmg
+	return syn_dmg
 
 
-## 경험치: 콤보 단계 × 사건(대군 1.5, 광폭화 2)
+## 경험치: 사건(대군 1.5, 광폭화 2)
 func xp_k() -> float:
-	var k := 1.0 + COMBO_XP * tier
+	var k := 1.0
 	if evt == "horde":
 		k *= 1.5
 	elif evt == "frenzy":
@@ -178,18 +178,10 @@ func on_kill(p: Vector2, elite: bool) -> void:
 
 
 func _tier_up() -> void:
-	var td: Array = COMBO_TIERS[tier - 1]
-	var col: Color = td[2]
-	if not g.bot:
-		g.ui.combo_pop(tr_(td[1]), col)
-	g.skills.rings.add(g.ppos, 20.0, 120.0 + 20.0 * tier, 0.35, col, 5.0)
-	g.fx_play(true, [["fx_levelup_ring", 1.2 + 0.2 * tier, col], ["fx_hit_ring", 2.0, col]], g.ppos, 50.0)
-	g.sfx.skill("evo", "levelup", -6.0 + tier, 300)
+	pass  # 2026-12-18 "콤보 표기는 의미가 없다": 단계 연출·덤 없음
 
 
 func on_hurt() -> void:
-	if combo >= 10 and not g.bot:
-		g.ui.combo_break(combo)
 	combo = 0
 	tier = 0
 
@@ -199,8 +191,6 @@ func _update_combo(dt: float) -> void:
 		return
 	combo_t += dt
 	if combo_t > COMBO_GAP:
-		if combo >= 30 and not g.bot:
-			g.ui.combo_break(combo)
 		combo = 0
 		tier = 0
 
@@ -211,13 +201,10 @@ func update(dt: float) -> void:
 	_update_events(dt)
 	_update_fate()
 	_update_syn(dt)
-	var col: Color = COMBO_TIERS[tier - 1][2] if tier > 0 else Color(0.9, 0.9, 0.9)
-	var tname: String = tr_(COMBO_TIERS[tier - 1][1]) if tier > 0 else ""
-	var bonus := (tr_("공격 +%d%%") % int(round(COMBO_DMG * tier * 100.0))) if tier > 0 else ""
 	var etxt := ""
 	if evt != "" and evt_t > 0.0:
 		etxt = "%s %d" % [tr_(EVENTS[evt]["name"]), int(ceil(evt_t))]
-	g.ui.set_combo(combo, tname, col, bonus, etxt, EVENTS[evt]["col"] if evt != "" else Color.WHITE)
+	g.ui.set_combo(0, "", Color.WHITE, "", etxt, EVENTS[evt]["col"] if evt != "" else Color.WHITE)
 
 
 func _quiet() -> bool:

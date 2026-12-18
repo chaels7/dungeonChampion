@@ -123,6 +123,9 @@ var dbg_bag := false
 var dbg_stat := false
 ## 확인용: 2초 뒤부터 기술 1칸을 누른 채 끄는 것처럼 방향 표시(--aimview)
 var dbg_aim := false
+var dbg_aim_k := 0
+## 확인용: 그 칸 기술을 준비되는 대로 계속 쓴다(--castview=칸, 움직이지 않음)
+var dbg_cast_k := -1
 ## 디버그 인자로 지정한 캐릭터/정령/첫 화면
 var dbg_char := ""
 var dbg_spirit := ""
@@ -596,8 +599,11 @@ func _ready() -> void:
 			dbg_bag = true
 		elif a == "--statview":
 			dbg_stat = true
-		elif a == "--aimview":
+		elif a.begins_with("--castview="):
+			dbg_cast_k = int(a.substr(11))
+		elif a.begins_with("--aimview"):
 			dbg_aim = true
+			dbg_aim_k = int(a.substr(10)) if a.begins_with("--aimview=") else 0
 		elif a == "--epic":  # 확인용: 3초 뒤 이 장소의 유니크 장비를 얻는다 (획득 연출)
 			dbg_epic = true
 		elif a == "--mid":
@@ -2698,12 +2704,18 @@ func _open_achievements(tab: int = -1) -> void:
 
 
 # ---------- 능력치 ----------
+## 직업마다 공격 속도 최대 배율(기본 1.0 대비). 엘프가 가장 빠르고 성전사가 가장 느리다
+const ASPD_CAP := {"warrior": 1.6, "mage": 1.5, "elf": 1.7, "paladin": 1.4, "necromancer": 1.45}
+
+
 ## 직업 시스템 배율을 적용한다 (분노: 공격력·공격 속도, 엘프 달리기: 이동속도)
 func _apply_cls_mods() -> void:
 	if cls == null:
 		return
 	might = base_might * cls.might_mult()
 	cdr = base_cdr * cls.cdr_mult() * (actives.cdr_mult() if actives != null else 1.0)
+	# 직업마다 공격 속도 한도(2026-12-18 "아이템만 있으면 너무 쉽다"): 무기 쿨타임 배율이 1/한도 아래로 내려가지 않는다
+	cdr = maxf(cdr, 1.0 / float(ASPD_CAP.get(char_id, 1.6)))
 	haste = base_haste * cls.speed_mult() * (actives.speed_mult() if actives != null else 1.0)
 
 
@@ -2958,9 +2970,32 @@ func _aim_start(k: int, finger: int) -> bool:
 func _aim_release() -> void:
 	var k := aim_k
 	var dir := aim_vec.normalized() if aim_vec.length() >= AIM_DEAD else Vector2.ZERO
+	var pt := Vector2.INF
+	if _aim_mode(k) == "point":
+		pt = aim_point(k)
 	aim_k = -1
 	aim_done_ms = Time.get_ticks_msec()
-	actives.try_cast(k, true, dir)
+	actives.try_cast(k, true, dir, pt)
+
+
+## 조준 모양: "" = 띠(기본), "wall" = 직선 벽, "ring" = 둘레 원, "point" = 고른 자리
+func _aim_mode(k: int) -> String:
+	var sh: Array = actives.aim_shape(k)
+	return String(sh[2]) if sh.size() > 2 else ""
+
+
+## 이만큼(화면 픽셀) 끌면 사거리 끝
+const AIM_DRAG := 120.0
+
+
+## "point" 기술의 지금 자리: 끈 방향·거리(AIM_DRAG에서 사거리 끝), 덜 끌면 적이 가장 많은 곳
+func aim_point(k: int) -> Vector2:
+	var sh: Array = actives.aim_shape(k)
+	var rng: float = float(sh[0]) * area
+	if aim_vec.length() < AIM_DEAD:
+		var c := actives.auto_point(k)
+		return ppos + (c - ppos).limit_length(rng)
+	return ppos + aim_vec.normalized() * rng * clampf(aim_vec.length() / AIM_DRAG, 0.15, 1.0)
 
 
 ## 지금 조준 방향(끌지 않았으면 자동 조준: 가까운 적 쪽)
@@ -2985,6 +3020,11 @@ func _draw_aim(rr: Skills.RingNode) -> void:
 	var w: float = float(sh[1]) * area * Actives.SKILL_SCALE * 0.5
 	var col: Color = actives.defs[aim_k].get("color", Color(1.0, 0.85, 0.4))
 	var a := ppos
+	var mode := _aim_mode(aim_k)
+	if mode != "":
+		skills.aim_node.hide_aim()
+		_draw_aim_shape(rr, mode, sh, dir, col)
+		return
 	if Skills.AimNode.ok():
 		# 정식 가이드 그림(docs/atlas/63)
 		skills.aim_node.show_aim(a, dir, ln, w, col.lerp(Color.WHITE, 0.35))
@@ -3002,6 +3042,63 @@ func _draw_aim(rr: Skills.RingNode) -> void:
 	rr.seg(b, b - hd + side * 0.9, Color(1, 1, 1, 0.9), 3.0)
 	rr.seg(b, b - hd - side * 0.9, Color(1, 1, 1, 0.9), 3.0)
 	rr.circle(a, ln, Color(col, 0.25), 2.0)
+
+
+## 띠가 아닌 조준 표시(2026-12-18 "화염 장벽은 직선인데 원으로 보인다", "불기둥·천벌은 어디로 나갈지 가이드"):
+## 벽 = 주인공 앞 화살표 + 불길이 일렁이는 굵은 직선, 원 = 주인공 둘레 불꽃 고리, 자리 = 사거리 원 + 점선 + 고른 자리 원(조여 드는 고리, 십자)
+func _draw_aim_shape(rr: Skills.RingNode, mode: String, sh: Array, dir: Vector2, col: Color) -> void:
+	var tt := float(Time.get_ticks_msec()) / 1000.0
+	var pulse := 0.5 + 0.5 * sin(tt * TAU * 2.0)
+	var hot := col.lerp(Color.WHITE, 0.35)
+	match mode:
+		"wall":
+			var dist: float = float(sh[0]) * area
+			var half: float = float(sh[1]) * area * 0.5
+			var c := ppos + dir * dist
+			var side := Vector2(-dir.y, dir.x)
+			# 주인공 → 벽: 화살표
+			rr.seg(ppos + dir * 18.0, c - dir * 12.0, Color(hot, 0.7), 4.0)
+			rr.seg(c - dir * 12.0, c - dir * 30.0 + side * 12.0, Color(hot, 0.9), 4.0)
+			rr.seg(c - dir * 12.0, c - dir * 30.0 - side * 12.0, Color(hot, 0.9), 4.0)
+			# 벽: 넓은 반투명 띠 + 밝은 앞뒤 선 + 양 끝 막대
+			rr.seg(c - side * half, c + side * half, Color(col, 0.28 + 0.12 * pulse), 26.0)
+			rr.seg(c - side * half - dir * 12.0, c + side * half - dir * 12.0, Color(hot, 0.85), 3.0)
+			rr.seg(c - side * half + dir * 12.0, c + side * half + dir * 12.0, Color(hot, 0.85), 3.0)
+			for e_ in [-1.0, 1.0]:
+				rr.seg(c + side * half * e_ - dir * 16.0, c + side * half * e_ + dir * 16.0, Color.WHITE, 4.0)
+			# 불길 혀: 벽을 따라 11개가 일렁인다(실제 불꽃 자리)
+			for k in 11:
+				var q := c + side * (k - 5) * (half / 5.0)
+				var hgt := 16.0 + 10.0 * (0.5 + 0.5 * sin(tt * 9.0 + k * 1.7))
+				rr.seg(q + Vector2(0, 6), q - Vector2(0, hgt), Color(1.0, 0.6 + 0.3 * pulse, 0.25, 0.85), 5.0)
+		"ring":
+			var r: float = float(sh[0]) * area
+			rr.circle(ppos, r, Color(col, 0.35 + 0.2 * pulse), 18.0)
+			rr.circle(ppos, r - 10.0, Color(hot, 0.85), 3.0)
+			rr.circle(ppos, r + 10.0, Color(hot, 0.85), 3.0)
+			for k in 18:
+				var q := ppos + Vector2.from_angle(TAU * k / 18.0 + tt * 0.6) * r
+				rr.seg(q + Vector2(0, 6), q - Vector2(0, 14.0 + 8.0 * (0.5 + 0.5 * sin(tt * 9.0 + k))), Color(1.0, 0.65, 0.25, 0.85), 5.0)
+		"point":
+			var rng: float = float(sh[0]) * area
+			var r: float = float(sh[1]) * area * (Actives.SKILL_SCALE if String(actives.defs[aim_k]["id"]) == "judgment" else 1.0)
+			var p := aim_point(aim_k)
+			rr.circle(ppos, rng, Color(col, 0.3), 2.0)
+			# 주인공 → 자리 점선
+			var dv := p - ppos
+			var dl := dv.length()
+			if dl > 30.0:
+				var u := dv / dl
+				var s := 20.0 + fmod(tt * 60.0, 24.0)
+				while s < dl - r * 0.5:
+					rr.seg(ppos + u * s, ppos + u * minf(s + 12.0, dl), Color(hot, 0.75), 3.0)
+					s += 24.0
+			# 고른 자리: 채운 원 + 바깥 고리 + 조여 드는 고리 + 십자
+			rr.circle(p, r * 0.5, Color(col, 0.18 + 0.1 * pulse), r)
+			rr.circle(p, r, Color(hot, 0.95), 4.0)
+			rr.circle(p, r * (1.35 - 0.35 * fmod(tt * 1.2, 1.0)), Color(hot, 0.5 * (1.0 - fmod(tt * 1.2, 1.0))), 3.0)
+			rr.seg(p - Vector2(r * 0.3, 0), p + Vector2(r * 0.3, 0), Color.WHITE, 3.0)
+			rr.seg(p - Vector2(0, r * 0.3), p + Vector2(0, r * 0.3), Color.WHITE, 3.0)
 
 
 ## 밸런스 측정용 간단한 봇: 몬스터와 탄환에서 멀어지고, 위협이 적으면 보석/상자를 줍는다.
@@ -3401,7 +3498,7 @@ func _death_visual(i: int, el: bool) -> void:
 		fx_over.play("fx_death_boss", p + Vector2(-50, -10), 90.0, 1.0, 0.0, -1.0, Color.WHITE, 0.0, 0.8, 1, 1.0, true)
 		fx_under.play("fx_ground_crack", feet, 90.0, 1.6, 0.0, 1.0, Color.WHITE, 0.6, 0.5, 1, 1.0, true)
 		return
-	fx_under.play(Data.die_anim(id, el and not id.ends_with("_elite")), feet, 80.0, Data.MON_SCALE[t] if tint != Color.WHITE else 1.0, 0.0, flip, tint, 0.35)
+	fx_under.play(Data.die_anim(id, el and not id.ends_with("_elite")), feet, 80.0, (Data.MON_SCALE[t] if tint != Color.WHITE else 1.0) * Cfg.BODY_K, 0.0, flip, tint, 0.35)
 	var dfx: String = Data.DEATH_FX.get(id, "fx_death_flesh")
 	fx_over.play(dfx, p - Vector2(0, 6), 50.0, 0.8 if not el else 1.3)
 	if el:
@@ -5072,8 +5169,10 @@ func _simulate(dt: float) -> void:
 	weapons.update(dt)
 	spirit.update(dt)
 	_update_meet(dt)
+	if dbg_cast_k >= 0 and time >= 1.0 and state == State.PLAYING and dbg_cast_k < actives.cd.size() and actives.is_ready(dbg_cast_k):
+		actives.try_cast(dbg_cast_k, false)
 	if dbg_aim and time >= 2.0 and state == State.PLAYING and aim_k < 0:
-		aim_k = 0
+		aim_k = dbg_aim_k
 		aim_finger = 99
 		aim_vec = Vector2(60, -40)
 	if dbg_stat and time >= 2.0 and state == State.PLAYING:
@@ -5137,8 +5236,26 @@ func _simulate(dt: float) -> void:
 			_end_run(true)
 
 
+## 궁극기 카메라 당김: 0.1초에 확 당겼다 나머지 동안 풀린다
+var cam_kick := 0.0
+var cam_kick_amt := 0.0
+const CAM_KICK_T := 0.6
+
+
+func cam_punch(amt: float) -> void:
+	cam_kick = CAM_KICK_T
+	cam_kick_amt = amt
+
+
 func _render(raw_dt: float) -> void:
 	var s := get_viewport_rect().size
+	if cam_kick > 0.0:
+		cam_kick = maxf(0.0, cam_kick - raw_dt)
+		var ck := 1.0 - cam_kick / CAM_KICK_T
+		var amt := cam_kick_amt * (ck / 0.16 if ck < 0.16 else 1.0 - (ck - 0.16) / 0.84)
+		cam.zoom = Vector2(zoom, zoom) * (1.0 + amt)
+	elif cam.zoom.x != zoom:
+		cam.zoom = Vector2(zoom, zoom)
 	var k := 1.0 - exp(-14.0 * raw_dt)
 	cam_pos += (ppos - cam_pos) * k
 	var sh := fx.trauma * fx.trauma * 16.0 * (1.0 if Save.settings.get("shake", true) else 0.0)
@@ -5160,7 +5277,7 @@ func _render(raw_dt: float) -> void:
 	if not hatlas.has_frame(name):
 		name = hero_base + "_idle_0" if hatlas.has_frame(hero_base + "_idle_0") else "hero_warrior_0"
 	var uv := hatlas.uv(name)
-	var sz := hatlas.world_size(name)
+	var sz := hatlas.world_size(name) * Cfg.BODY_K
 	var sc := Cfg.SPRITE_SCALE
 	var alpha := 0.55 if (iframes > 0.0 and int(iframes * 24.0) % 2 == 0) else 1.0
 	var hy := ppos.y + HERO_FEET - hatlas.center_lift(name) - actives.hero_lift()

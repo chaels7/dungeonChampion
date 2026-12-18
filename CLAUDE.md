@@ -40,7 +40,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 ### 디버그 인자 (`godot --path godot -- <인자>`)
 - 자원·궁극: `--free-skill`(기술 자원 안 씀), `--luck=N`, `--ult`는 궁극 횟수도 무제한
 - 기술: `--skills`(칸마다 무작위로 바로 열기), `--sk=hook,slam,execute`(그 기술로), `--skevo`(모든 기술 진화·각성, 궁극기 진화), `--lv=N`(1초 뒤 판 레벨 N, 카드 확인)
-- 진행: `--auto`(타이틀 건너뜀), `--bot`(자동 회피/줍기, 기술·궁극기 자동 사용), `--god`, `--evo`(무기 Lv8 + 진화 조건), `--ult`(궁극기 쿨타임 0), `--autopick`(진화 카드), `--time=초`, `--stage=1~36`, `--boss=0~5`(그 보스의 스테이지), `--die-at=프레임`, `--hp=퍼센트`(체력 고정, 저체력 화면 확인), `--goblin`(보물 고블린 3초), `--altar`(저주 제단 2초, 봇이면 바로 시험), `--walk`, `--meet`(정령 만남 3초), `--spirit-tired`(정령 하루 횟수 다 씀 + 옆에 정령의 부름), `--epic`(유니크 획득 연출 3초), `--statview`(2초 뒤 강화 창, 점수 +6), `--aimview`(2초 뒤 첫 방향 기술 조준 표시), `--mid`(중간 보스 3초), `--relic`(유물 지급), `--skills`(기술 잠금 해제), `--spirit-lv=N`(정령 레벨, 메모리에만)
+- 진행: `--auto`(타이틀 건너뜀), `--bot`(자동 회피/줍기, 기술·궁극기 자동 사용), `--god`, `--evo`(무기 Lv8 + 진화 조건), `--ult`(궁극기 쿨타임 0), `--autopick`(진화 카드), `--time=초`, `--stage=1~36`, `--boss=0~5`(그 보스의 스테이지), `--die-at=프레임`, `--hp=퍼센트`(체력 고정, 저체력 화면 확인), `--goblin`(보물 고블린 3초), `--altar`(저주 제단 2초, 봇이면 바로 시험), `--walk`, `--meet`(정령 만남 3초), `--spirit-tired`(정령 하루 횟수 다 씀 + 옆에 정령의 부름), `--epic`(유니크 획득 연출 3초), `--statview`(2초 뒤 강화 창, 점수 +6), `--aimview[=N]`(2초 뒤 첫(N번째 칸) 방향 기술 조준 표시), `--castview=N`(N번째 칸 기술을 준비될 때마다 시전), `--mid`(중간 보스 3초), `--relic`(유물 지급), `--skills`(기술 잠금 해제), `--spirit-lv=N`(정령 레벨, 메모리에만)
 - 선택: `--char=warrior|mage|elf|paladin|necromancer`, `--spirit=fire|water|wind|earth`, `--weapon=id`, `--witem=w_war_6b`(무기 아이템)
 - 메뉴: `--attend=N`(연속 출석 N일 상태, 메모리에만), `--bagview`(판 2초 뒤 장비·아이템 창), `--menu=chars|stages|weapons|spirits|settings|gear|forge|daily|items|gshop`, `--uniques`(희귀 장비 전부, 메모리에만), `--lang=ko|en|ja|zh_CN`, `--shop`, `--ach`, `--mythic`(가방에 신화 장비, 메모리에만), `--loadout=0~6`(그 스테이지쯤 있을 장비·무기 등급, 메모리에만. `main.LOADOUTS`)
 - 결제: `--iap-mock`(가짜 결제, 개발 빌드만), `--shop-tab=N`(상점 탭, 5 = 골드 충전)
@@ -70,7 +70,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 | `weapons.gd` | 공용 무기 4종(slash, orbit, arrow, lightning) |
 | `monsters.gd` | 몬스터 SoA, 공간 해시(`query`, `nearest`), 감속 `slow()`, 원소 `elem`/`elem_t`, 상태 이상 `status(i, ST_*, 초, 값)`(기절·얼음·화상·독·출혈·둔화·묶임·공포·저주·방어 깨짐, `held`, `vuln`, `dot_add`, 겹쳐 그리기 `smm`) |
 | `boss.gd`, `eshots.gd` | 스테이지 보스 6명. 단계 70%/40%(`_phase_up`), 보스마다 특수 능력(`_update_special`: 수호병, 갈고리·흡혈, 알, 순간이동·얼음 탑, 용암·불 보호막, 하수인 결계), 받는 피해 `taken_mult`(main.hit). 적 탄환 종류 4는 맞으면 느려짐(`eshots.slow_hits`). 기술은 스테이지마다 `Data.boss_kit`(풀 20종, 마지막 것은 분노 50%), 바닥 공격 예고 원(`zones`), 적 탄환 |
-| `fun.gd` (`Fun`) | 판 재미 요소(2026-12-13): 연속 처치 콤보(`COMBO_TIERS`, `dmg_k`/`xp_k`), 깜짝 사건(`EVENTS`), 운명의 갈림길 카드(`FATES`, `f_*`를 `main._recalc`가 곱함), 직업 무기·기술 시너지(`SYNERGIES`). `main`이 부르는 훅: `update`, `on_kill`, `on_hurt`, `spawn_k`, `speed_k`, `lines`. 화면은 `ui.set_combo/combo_pop/combo_break/big_banner` |
+| `fun.gd` (`Fun`) | 판 재미 요소(2026-12-13): 연속 처치 콤보(2026-12-18 표기·덤 없앰, 다시 넣지 않는다), 깜짝 사건(`EVENTS`), 운명의 갈림길 카드(`FATES`, `f_*`를 `main._recalc`가 곱함), 직업 무기·기술 시너지(`SYNERGIES`). `main`이 부르는 훅: `update`, `on_kill`, `on_hurt`, `spawn_k`, `speed_k`, `lines`. 화면은 `ui.set_combo/combo_pop/combo_break/big_banner` |
 | `relics.gd` (`Relics`) | 유물(판 중 줍는 특수 아이템, 직업마다 3종, Lv1~8). 정의 `Data.RELICS`. 종류마다 움직임(`mode`)이 다르다: 회전, 부메랑, 내려찍기, 포물선, 유도, 장판, 씨앗, 급강하, 낙하, 방패, 파동, 추적, 영혼, 가시 |
 | `spirit.gd` | 정령 4종: 발현(소환/대기 주기), 레벨 기술 5단계, 모습 3단계(`body_scale`), 만남 정령 그림(`set_meet`). 만남(행운 20 이상, `Data.spirit_meet_p`)/대화/계약은 `main._update_meet`, `ui.spirit_talk`, 성장은 `main.spirit_xp`/`_spirit_grow`, `Save.add_spirit_xp` |
 | `iap.gd` (`Iap`) | 골드 인앱 결제(`addons/GodotGooglePlayBilling` 3.3.0, 결제 라이브러리 9.1). 상품 `PRODUCTS`, 영수증 확인 `verify`(SHA1withRSA, `LICENSE_KEY`), `handle_purchase`(확인 → 지급 → 저장 → 소모). 상점 탭 `SHOP_GOLD`(5), 결과는 `changed` 신호 → `main._on_iap` |
@@ -94,6 +94,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 ### 그림 연결 규칙 (중요)
 - 그림은 항상 **후보 목록**으로 쓴다: `[["정식ID", 배율], ["임시ID", 배율, 색, ...]]`. 정식 그림이 아틀라스에 있으면 그것을, 없으면 임시 그림을 쓴다(`skills.gd` `SPRITES`, `main.fx_play`, `spirit._fx`). 그림이 새로 들어와도 코드는 그대로 동작해야 한다.
 - 크기는 아틀라스 픽셀 × `ws`(월드 배율)다. 정식 그림이 너무 크면 후보의 배율을 줄인다. 기준은 임시 그림이 화면에 보이던 크기(조정했던 값).
+- 캐릭터·몬스터 그림은 `Cfg.BODY_K`(1.1)배로 그린다(충돌은 그대로). 새 그림 크기 코드도 이 값을 곱한다.
 - 도트 샘플링: 모든 MultiMesh는 `shaders/sprite.gdshader`(빛 테두리 `silhouette`, 바닥 `pixel`)로 그리고 노드 필터는 LINEAR다. 화면 배율이 정수가 아니라(약 1.6배) nearest면 도트가 1칸/2칸으로 섞여 깨져 보여서, 셰이더가 UV를 텍셀 중심에 붙이고 경계만 섞는다(`SOFT`). 예전 셰이더가 색·알파를 제곱해 그렸고 지금 톤이 거기에 맞춰져 있어 `t * t * tint`를 유지한다. 새 MultiMesh는 같은 재질(`main.sprite_mat`)을 쓴다.
 - 무적 보호막 고리(`fx_guard`)는 보호막 장비(`w_shield`)가 있을 때만 보인다. 없으면 무적은 깜빡임으로만.
 - 자석은 특수 능력(사용자 요청): 기본 줍기 반경 `MAG_BASE` 56(36이면 봇 1스테이지 3/10, 레벨이 너무 낮아 경험치 ×1.5로 보충, 4/10). `mag_power`(장비·무기·자석 반지)가 있을 때만 쿨타임마다 넓게 끌어오고, 자석 아이템(`loot` kind "magnet")은 3초 화면 전체. `main.magnet`은 지금 끌어오는 반경이다. 장비 자석은 발밑 고리·조이는 고리·파란 보석으로 티가 나야 한다.

@@ -152,7 +152,7 @@ func _init(atlas: AtlasData, mat: Material) -> void:
 		t_r.append(Data.MON_R[t])
 		var id: String = Data.MON_IDS[t]
 		var prefix := Data.move_anim(id)
-		var ds := Data.BOSS_DRAW if Data.is_boss(t) else 1.0
+		var ds := (Data.BOSS_DRAW if Data.is_boss(t) else 1.0) * Cfg.BODY_K
 		var alt := Data.move_anim(Data.MON_SPRITE[t])
 		if atlas.has_anim(prefix):
 			t_scale.append(ds)
@@ -166,13 +166,13 @@ func _init(atlas: AtlasData, mat: Material) -> void:
 			_fill(atlas, alt, nf_tab, uv_tab, uvw_tab, sz_tab, lift_tab, ds * Data.MON_SCALE[t])
 		else:
 			# 정식 스프라이트가 없으면 예전 임시 스프라이트(2프레임)를 확대해서 쓴다
-			t_scale.append(Data.MON_SCALE[t])
+			t_scale.append(Data.MON_SCALE[t] * Cfg.BODY_K)
 			tint_tab.append(Data.MON_TINT[t])
-			_fill_legacy(atlas, Data.MON_SPRITE[t], Data.MON_SCALE[t])
+			_fill_legacy(atlas, Data.MON_SPRITE[t], Data.MON_SCALE[t] * Cfg.BODY_K)
 		var ep := id + "_elite_move"
 		if atlas.has_anim(ep):
 			e_own.append(1)
-			_fill(atlas, ep, enf_tab, euv_tab, euvw_tab, esz_tab, elift_tab, 1.0)
+			_fill(atlas, ep, enf_tab, euv_tab, euvw_tab, esz_tab, elift_tab, Cfg.BODY_K)
 		else:
 			e_own.append(0)
 			enf_tab.append(nf_tab[t])
@@ -208,7 +208,7 @@ func _fill_legacy(atlas: AtlasData, sprite: String, scale: float) -> void:
 func set_pose(u: int, prefix: String, ms: float, from: int = 0, to: int = -1, loop: bool = false, scale: float = 1.0, tint: Color = Color.WHITE) -> void:
 	if not atlas_ref.has_anim(prefix):
 		return
-	pose_scale = scale
+	pose_scale = scale * Cfg.BODY_K
 	pose_tint = tint
 	pose_uid = u
 	pose_uv = atlas_ref.uvs(prefix)

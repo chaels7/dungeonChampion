@@ -346,6 +346,8 @@ func set_class_atlas(a: AtlasData) -> void:
 	air_c.node.texture = tex
 	for key in SPRITES:
 		spr[key] = _resolve(SPRITES[key])
+		if key.begins_with("wolf") or key.begins_with("skel"):
+			spr[key].k *= Cfg.BODY_K  # 소환수도 주인공·몬스터처럼 110%
 
 
 func _resolve(cands: Array) -> Spr:
@@ -563,6 +565,7 @@ func try_cast() -> bool:
 		"divine", "legion":
 			ult_t = g.cls.cast_ult(ult)
 	_ult_flourish(true)
+	_ult_show()
 	g.ui.ult_cutin(g.char_id, TranslationServer.translate(Data.ULTS[ult]["name"]))
 	ult_fx_t = 0.2
 	g.toast(TranslationServer.translate(Data.ULTS[ult]["name"]) + "!", Color(1.0, 0.86, 0.3))
@@ -688,6 +691,61 @@ func _ult_flourish(start: bool) -> void:
 		if g.fx_play(true, [[u + "_tick", 1.0]], q - Vector2(0, 14), 50.0):
 			return
 	g.fx_play(true, tk[ult_fx_i], q - Vector2(0, 8), 45.0, randf() * TAU if ult_fx_i == 0 else 0.0)
+
+
+## 궁극기 공통 연출(2026-12-18 "궁극기를 더 멋있게"): 시전 순간 화면이 직업 색으로 번쩍이고 카메라가 확 당겨졌다 풀리며,
+## 0.3초 뒤 터지는 순간 짧은 멈춤 + 충격파 두 겹 + 사방으로 빛줄기. 궁극기 동안 발밑에 직업 색 마법진이 돈다
+var ult_show_t := 0.0
+var ult_show_col := Color.WHITE
+const ULT_SHOW_T := 1.1
+
+
+func _ult_show() -> void:
+	var col: Color = Ui.CUTIN_COL.get(g.char_id, Color(1.0, 0.85, 0.4))
+	ult_show_col = col
+	ult_show_t = ULT_SHOW_T
+	g.cam_punch(0.12)
+	g.ui.lvl_flash.color = Color(col.lerp(Color.WHITE, 0.5), 0.5)
+	g.ui.lvl_flash.create_tween().tween_property(g.ui.lvl_flash, "color:a", 0.0, 0.55)
+	var pp: Vector2 = g.ppos
+	g.actives.later.append({"t": g.actives.t + 0.3, "f": func():
+		g.fx.add_hitstop(0.1)
+		rings.add(g.ppos, 30.0, 420.0 * g.area, 0.5, Color(col, 0.95), 12.0)
+		rings.add(g.ppos, 20.0, 300.0 * g.area, 0.45, Color(1, 1, 1, 0.85), 6.0, 0.06)
+		g.cam_punch(0.07)})
+	rings.add(pp, 260.0 * g.area, 30.0, 0.3, Color(col, 0.8), 6.0)
+
+
+func _draw_ult_show() -> void:
+	var dt: float = g.get_process_delta_time()
+	var pp: Vector2 = g.ppos
+	var col := ult_show_col
+	if ult_show_t > 0.0:
+		ult_show_t = maxf(0.0, ult_show_t - dt)
+		var k := 1.0 - ult_show_t / ULT_SHOW_T  # 0 → 1
+		# 빛줄기: 터지는 순간(0.27)부터 뻗어 나가며 옅어진다
+		var bk := clampf((k - 0.25) / 0.75, 0.0, 1.0)
+		if bk > 0.0:
+			var a := (1.0 - bk) * 0.9
+			for i in 20:
+				var ang := TAU * i / 20.0 + t * 0.4 + (0.08 if i % 2 == 0 else 0.0)
+				var d := Vector2.from_angle(ang)
+				var l0 := 40.0 + 260.0 * bk
+				var l1 := l0 + (180.0 if i % 2 == 0 else 110.0) * (1.0 - bk * 0.5)
+				rings.seg(pp + d * l0, pp + d * l1, Color(col.lerp(Color.WHITE, 0.4), a), 6.0 if i % 2 == 0 else 3.0)
+	if ult_t > 0.0 and ult != "":
+		# 발밑 마법진: 두 겹 원 + 반대로 도는 눈금 12개 + 가운데 별
+		var r: float = 120.0 * g.area
+		var a2 := minf(1.0, ult_t * 2.0) * 0.8
+		rings.circle(pp, r, Color(col, 0.55 * a2), 4.0)
+		rings.circle(pp, r * 0.78, Color(col.lerp(Color.WHITE, 0.3), 0.45 * a2), 2.0)
+		for i in 12:
+			var d := Vector2.from_angle(TAU * i / 12.0 + t * 1.3)
+			rings.seg(pp + d * r * 0.8, pp + d * r * 1.02, Color(col, 0.8 * a2), 3.0)
+		for i in 5:
+			var a0 := TAU * i / 5.0 - t * 0.8
+			var a1 := TAU * (i + 2) / 5.0 - t * 0.8
+			rings.seg(pp + Vector2.from_angle(a0) * r * 0.74, pp + Vector2.from_angle(a1) * r * 0.74, Color(col, 0.5 * a2), 2.0)
 
 
 ## 궁극기가 끝난 자리에 남는 흔적(잔상 그림 루프 후 사라짐)
@@ -1382,6 +1440,7 @@ func render() -> void:
 				var bob := absf(sin(ph * PI * 0.5)) * 2.5
 				_air(rs_, p.x, p.y - bob, fc, 1.0, 0.0, f)
 	g.cls.draw(self)
+	_draw_ult_show()
 	g.actives.draw(self)
 	g._draw_aim(rings)
 	g.relics.draw(self)

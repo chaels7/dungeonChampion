@@ -117,6 +117,7 @@ func _init(game) -> void:
 
 
 func reset(char_id: String) -> void:
+	hooks.clear()
 	id = char_id
 	rng.randomize()
 	lv = Data.skill_lv(char_id)
@@ -613,22 +614,39 @@ const SKILL_FEEL := {
 ## 방향 기술(2026-12-11): 버튼을 누른 채 끌면 주인공에서 나가는 방향과 범위가 보이고, 놓으면 그 방향으로 쓴다(main._aim_*).
 ## [길이, 폭] (g.area를 곱해 그린다). 여기 없는 기술은 누르면 바로 쓴다
 const AIM_SHAPE := {
-	"rift": [620.0, 56.0], "combo": [130.0, 100.0], "firewall": [140.0, 230.0], "vault": [420.0, 36.0],
+	"rift": [620.0, 56.0], "combo": [130.0, 100.0], "firewall": [100.0, 440.0, "wall"], "vault": [420.0, 36.0],
 	"bigarrow": [620.0, 68.0], "hammerthrow": [520.0, 52.0], "bonewall": [110.0, 210.0], "scythe": [150.0, 150.0],
 	"bash": [300.0, 56.0], "iceslide": [260.0, 52.0], "shadowroll": [200.0, 50.0], "holydash": [240.0, 60.0],
+	# 2026-12-18: 셋째 값이 모양. "wall" = [벽까지 거리, 벽 길이] 직선 벽, "ring" = [반경, 0] 둘레 원,
+	# "point" = [사거리, 반경] 끌어서 고른 자리에 쓴다(덜 끌면 적이 가장 많은 곳)
+	"pillar": [460.0, 110.0, "point"], "judgment": [420.0, 150.0, "point"],
 }
 ## 끌어서 고른 방향 (쓰는 동안만, 아니면 ZERO)
 var aim_dir := Vector2.ZERO
+## 끌어서 고른 자리("point" 기술, 쓰는 동안만, 아니면 INF)
+var aim_pt := Vector2.INF
 
 
 func aim_shape(k: int) -> Array:
-	return AIM_SHAPE.get(String(defs[k]["id"]), [])
+	var sid := String(defs[k]["id"])
+	if sid == "firewall" and evo[k]:
+		return [160.0, 0.0, "ring"]  # 진화한 화염 장벽은 주인공 둘레 원
+	return AIM_SHAPE.get(sid, [])
 
 
-func try_cast(k: int, by_hand: bool = true, dir: Vector2 = Vector2.ZERO) -> bool:
+## "point" 기술을 끌지 않았을 때 고를 자리: 적이 가장 많은 곳(없으면 앞쪽)
+func auto_point(k: int) -> Vector2:
+	var sh := aim_shape(k)
+	var c := _cluster(float(sh[0]))
+	return c if c != Vector2.INF else g.ppos + _dir() * float(sh[0]) * 0.5
+
+
+func try_cast(k: int, by_hand: bool = true, dir: Vector2 = Vector2.ZERO, pt: Vector2 = Vector2.INF) -> bool:
 	aim_dir = dir.normalized() if dir != Vector2.ZERO else Vector2.ZERO
+	aim_pt = pt
 	var ok_ := _try_cast(k, by_hand)
 	aim_dir = Vector2.ZERO
+	aim_pt = Vector2.INF
 	return ok_
 
 
@@ -857,6 +875,7 @@ func update(dt: float) -> void:
 			if res_kind == "fury" and t - fight_t > 4.0:
 				res = maxf(0.0, res - 6.0 * dt)
 	_update_full(dt)
+	_update_hooks(dt)
 	if g.bot or bool(Save.settings.get("skill_auto", false)):
 		for k in cd.size():
 			if is_ready(k) and (affordable(k) or (res_kind == "mana" and potions > 0)) and _auto_ok(k):
@@ -1209,9 +1228,16 @@ func m_stun(i: int, dur: float) -> void:
 
 
 ## 사슬 갈고리: 가장 센 적을 끌어와 기절. 진화(쌍사슬): 두 마리, 끌려온 자리에서 충격
+## 사슬 갈고리(2026-12-18 "진짜 사슬갈고리처럼"): 손에서 갈고리가 사슬을 끌고 날아가(던짐) → 적에게 박혀 걸리고(피해, 기절)
+## → 사슬이 팽팽해지며 적을 내 앞까지 끌어온다. 보스·중간 보스는 끌려오지 않고 갈고리만 돌아온다. 진화: 두 마리, 끌려온 자리에 충격
+const HOOK_OUT := 0.16
+const HOOK_PULL := 0.24
+const HOOK_BACK := 0.12
+var hooks: Array = []  # {uid, i, tgt, t, big, e, hit, latch, to}
+
+
 func _hook(e: bool) -> bool:
 	var m: Monsters = g.monsters
-	var pp: Vector2 = g.ppos
 	var skip := {}
 	var got := 0
 	for n in (2 if e else 1):
@@ -1220,26 +1246,119 @@ func _hook(e: bool) -> bool:
 			break
 		skip[m.uid[i]] = true
 		got += 1
-		var from: Vector2 = m.pos[i]
-		var d := (pp - from).normalized()
-		var big := Data.is_boss(m.type[i]) or Data.is_mid(m.type[i])
-		var to := pp - d * 40.0
-		if not big:
-			m.pos[i] = to
-		g.skills.rings.add_line(pp - Vector2(0, 14), from - Vector2(0, 10), 0.3, Color(0.85, 0.8, 0.75), 4.0)
-		_sx("hook", from.lerp(pp, 0.5) - Vector2(0, 10), 1.0, (from - pp).angle())
-		g.hit(i, (35.0 + 3.5 * _lv()) * _pow(), d.x, d.y, 0.0)
-		m_stun(i, 1.5)
-		if e:
-			var q: Vector2 = to if not big else from
-			g.skills._aoe(q, 90.0 * g.area, (20.0 + 2.0 * _lv()) * _pow(), 380.0)
-			g.fx_play(true, [["hx_knock", 1.2], ["fx_hit_ring", 1.6, Color(0.9, 0.8, 0.7)]], q, 40.0)
+		hooks.append({"uid": m.uid[i], "i": i, "tgt": m.pos[i], "t": -0.07 * n, "e": e, "hit": false,
+			"big": Data.is_boss(m.type[i]) or Data.is_mid(m.type[i]), "dmg": (35.0 + 3.5 * _lv()) * _pow(),
+			"aoe": (20.0 + 2.0 * _lv()) * _pow()})
 	if got == 0:
 		return false
 	g.cls._add_rage(15.0)
 	_pose("cast")
 	g.sfx.skill("sk_hook", "heavy", -2.0)
 	return true
+
+
+func _hook_hand() -> Vector2:
+	return g.ppos + Vector2(10.0 * signf(g.pface if g.pface != 0.0 else 1.0), -20.0)
+
+
+func _update_hooks(dt: float) -> void:
+	if hooks.is_empty():
+		return
+	var m: Monsters = g.monsters
+	for h in hooks.duplicate():
+		h["t"] = float(h["t"]) + dt
+		var tt: float = h["t"]
+		var i: int = h["i"]
+		var alive := i < m.n and m.uid[i] == int(h["uid"]) and m.hp[i] > 0.0
+		if tt < HOOK_OUT:
+			if alive:
+				h["tgt"] = m.pos[i]  # 날아가는 동안 적을 따라간다
+			continue
+		if not bool(h["hit"]):
+			h["hit"] = true
+			if alive:
+				var d: Vector2 = (g.ppos - m.pos[i]).normalized()
+				h["latch"] = m.pos[i]
+				g.hit(i, float(h["dmg"]), d.x, d.y, 0.0)
+				m_stun(i, 1.5)
+				g.fx_play(true, [["hx_knock", 0.9], ["fx_hit_spark", 1.4]], m.pos[i] - Vector2(0, 10), 40.0)
+				g.skills.rings.add(m.pos[i], 6.0, 34.0, 0.2, Color(0.95, 0.9, 0.8), 4.0)
+				g.fx.add_hitstop(0.04)
+				g.vibrate(60, 0.7)
+			else:
+				h["big"] = true  # 놓쳤으면 갈고리만 돌아온다
+		if bool(h["big"]) or not alive:
+			if tt >= HOOK_OUT + HOOK_BACK:
+				hooks.erase(h)
+			continue
+		var k: float = clampf((tt - HOOK_OUT) / HOOK_PULL, 0.0, 1.0)
+		var to: Vector2 = g.ppos + (Vector2(h["latch"]) - g.ppos).normalized() * 40.0
+		var ease_k := k * k  # 처음엔 버티다 확 끌려온다
+		m.pos[i] = Vector2(h["latch"]).lerp(to, ease_k)
+		h["tgt"] = m.pos[i]
+		if k >= 1.0:
+			if bool(h["e"]):
+				g.skills._aoe(to, 90.0 * g.area, float(h["aoe"]), 380.0)
+				g.fx_play(true, [["hx_knock", 1.2], ["fx_hit_ring", 1.6, Color(0.9, 0.8, 0.7)]], to, 40.0)
+			g.fx_play(false, [["fx_dust", 1.0]], to + Vector2(0, 6), 50.0)
+			hooks.erase(h)
+
+
+## 사슬 그리기: 고리 하나는 길쭉한 고리(앞에서 본 것), 다음 고리는 옆에서 본 짧은 막대로 번갈아 놓는다.
+## 갈고리 머리: 굵은 자루 + 휘어진 미늘 두 개
+func _draw_hooks(r: Skills.RingNode) -> void:
+	var steel := Color(0.78, 0.8, 0.84)
+	var dark := Color(0.12, 0.1, 0.14)
+	for h in hooks:
+		var tt: float = h["t"]
+		if tt < 0.0:
+			continue
+		var hand := _hook_hand()
+		var tgt: Vector2 = Vector2(h["tgt"]) - Vector2(0, 12)
+		var head: Vector2
+		if tt < HOOK_OUT:
+			head = hand.lerp(tgt, tt / HOOK_OUT)
+		elif bool(h["big"]):
+			head = tgt.lerp(hand, clampf((tt - HOOK_OUT) / HOOK_BACK, 0.0, 1.0))
+		else:
+			head = tgt
+		var v := head - hand
+		var ln := v.length()
+		if ln < 4.0:
+			continue
+		var u := v / ln
+		var side := Vector2(-u.y, u.x)
+		# 팽팽함: 날아갈 때·끌 때는 곧게, 걸린 순간 살짝 출렁
+		var sag := 0.0 if tt < HOOK_OUT else 6.0 * maxf(0.0, 1.0 - (tt - HOOK_OUT) / 0.1)
+		var step := 10.0
+		var n := int(ln / step)
+		for k in n:
+			var f0 := float(k) / maxf(1.0, float(n))
+			var c := hand + u * (k * step + step * 0.5) + side * sin(f0 * PI) * sag
+			if k % 2 == 0:
+				# 앞에서 본 고리: 검은 테두리 → 쇠빛 몸통 → 가운데 구멍(검게)으로 속이 빈 고리처럼
+				r.seg(c - u * 7.5, c + u * 7.5, dark, 10.0)
+				r.seg(c - u * 6.0, c + u * 6.0, steel, 6.5)
+				r.seg(c - u * 3.0, c + u * 3.0, dark, 2.5)
+			else:
+				# 옆에서 본 고리: 짧고 납작한 막대
+				r.seg(c - u * 5.5, c + u * 5.5, dark, 5.5)
+				r.seg(c - u * 4.5, c + u * 4.5, steel.lightened(0.15), 2.5)
+		# 갈고리 머리: 굵은 자루 + 고리 + 휘어진 미늘 두 개
+		var hk := 1.4
+		r.seg(head - u * 13.0 * hk, head + u * 7.0 * hk, dark, 10.0)
+		r.seg(head - u * 12.0 * hk, head + u * 6.0 * hk, Color(0.9, 0.9, 0.95), 5.5)
+		for sd: float in [-1.0, 1.0]:
+			var p0 := head + u * 7.0 * hk
+			var p1 := head + u * 2.0 * hk + side * sd * 10.0 * hk
+			var p2 := head - u * 7.0 * hk + side * sd * 9.0 * hk
+			var p3 := head - u * 3.0 * hk + side * sd * 4.0 * hk
+			r.seg(p0, p1, dark, 7.0)
+			r.seg(p1, p2, dark, 7.0)
+			r.seg(p2, p3, dark, 6.0)
+			r.seg(p0, p1, Color(0.92, 0.92, 0.96), 3.5)
+			r.seg(p1, p2, Color(0.92, 0.92, 0.96), 3.5)
+			r.seg(p2, p3, Color(1.0, 1.0, 1.0), 2.5)
 
 
 ## 대지 가르기: 고른 방향(누르고 끌기) 또는 가까운 적 쪽으로 일직선 충격파 (길이 620, 폭 56).
@@ -1513,7 +1632,7 @@ func _firewall(e: bool) -> bool:
 		var back := -_aim(300.0)
 		var side := back.orthogonal()
 		# 적이 오는 쪽(가장 가까운 적 방향)에 세운다
-		var c := pp - back * 100.0
+		var c: Vector2 = pp - back * 100.0 * g.area
 		for k in 11:
 			_fire_spot(c + side * (k - 5) * 40.0 * g.area, 6.0, dmg, 0.025 * k)
 	_pose("cast")
@@ -1660,7 +1779,7 @@ func _chain(e: bool) -> bool:
 
 ## 불기둥: 적이 모인 곳에 5개를 차례로. 진화(화산 분출): 8개 + 용암 웅덩이 3초
 func _pillar(e: bool) -> bool:
-	var c := _cluster(460.0)
+	var c: Vector2 = aim_pt if aim_pt != Vector2.INF else _cluster(460.0)
 	if c == Vector2.INF:
 		return false
 	var n := 8 if e else 5
@@ -2043,14 +2162,40 @@ func _holy_burst(p: Vector2, r0: float, dmg: float) -> void:
 
 
 ## 천벌: 빛기둥 5개. 진화(최후의 심판): 9개, 정예·보스를 먼저 노린다
+## 고른 자리 표시: 금빛 고리가 바깥에서 조여 들고 가운데 십자 빛
+func rings_mark(p: Vector2, r: float) -> void:
+	var gold := Color(1.0, 0.9, 0.45)
+	g.skills.rings.add(p, r * 1.25, r, 0.35, gold, 5.0)
+	g.skills.rings.add(p, r, r * 0.15, 0.6, Color(gold, 0.6), 3.0, 0.15)
+	g.skills.rings.add_line(p - Vector2(r * 0.35, 0), p + Vector2(r * 0.35, 0), 0.5, gold, 4.0)
+	g.skills.rings.add_line(p - Vector2(0, r * 0.35), p + Vector2(0, r * 0.35), 0.5, gold, 4.0)
+
+
 func _judgment(e: bool) -> bool:
 	var m: Monsters = g.monsters
 	var pp: Vector2 = g.ppos
+	var n := 9 if e else 5
+	var tg: Array[Vector2] = []
+	if aim_pt != Vector2.INF:
+		# 끌어서 고른 자리(2026-12-18): 그 원 안의 적 먼저, 모자라면 원 안 아무 곳에 내린다
+		var rr: float = 150.0 * g.area * SKILL_SCALE
+		var near := Array(_list(aim_pt, rr))
+		near.shuffle()
+		for i in near:
+			if tg.size() >= n:
+				break
+			tg.append(m.pos[i])
+		while tg.size() < n:
+			tg.append(aim_pt + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * rr)
+		rings_mark(aim_pt, rr)
+		for s in tg.size():
+			var q2: Vector2 = tg[s]
+			later.append({"t": t + 0.12 * s, "f": func(): _light_pillar(q2)})
+		_pose("cast")
+		return true
 	var lst := _list(pp, 420.0)
 	if lst.is_empty():
 		return false
-	var n := 9 if e else 5
-	var tg: Array[Vector2] = []
 	if e:
 		var skip := {}
 		for k in 3:
@@ -2773,6 +2918,7 @@ const AURA_SC := 0.9
 func draw(sk) -> void:
 	var r: Skills.RingNode = sk.rings
 	var pp: Vector2 = g.ppos
+	_draw_hooks(r)
 	# 뼈 갑옷: 몸 둘레를 도는 뼈빛 고리 두 겹(끝나 갈수록 옅어짐)
 	if bone_armor_t > 0.0:
 		var ba := minf(1.0, bone_armor_t / 1.0)
