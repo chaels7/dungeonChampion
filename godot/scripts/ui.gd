@@ -2852,6 +2852,8 @@ func settings(values: Dictionary, on_change: Callable, on_back: Callable) -> voi
 	grid.add_child(ob)
 	if values.has("rename"):
 		_menu_btn(box, tr("이름 바꾸기 (%s)") % str(values.get("hero", "")), values["rename"], false, 320)
+	if values.has("privacy"):
+		_menu_btn(box, tr("광고 개인정보 옵션"), values["privacy"], false, 320)
 	var note := _label("모든 기록과 설정은 이 기기에만 저장됩니다 (인터넷 불필요)", 12, box)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.modulate = Color(1, 1, 1, 0.5)

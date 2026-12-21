@@ -1959,5 +1959,20 @@
 "수호 칼날 버튼이 생겼다! 누르면 잠시 칼날이 몸을 지킨다": "Guard Blades unlocked! Press the button to summon blades for a while",
 "원소 구슬": "Element Orbs",
 "수호 칼날": "Guard Blades",
-"강화로 기술 Lv%d이 되면 진화: %s": "At skill Lv%d (via upgrades) it evolves: %s"
+"강화로 기술 Lv%d이 되면 진화: %s": "At skill Lv%d (via upgrades) it evolves: %s",
+"%d/%d편 봄": "%d/%d watched",
+"오늘은 광고 골드를 이미 받았습니다": "You already claimed today's ad gold",
+"광고를 불러오는 중...": "Loading ad...",
+"광고를 보여 줄 수 없습니다. 잠시 뒤 다시 눌러 주세요": "Can't show the ad. Please try again shortly",
+"광고를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요": "Couldn't load an ad. Please try again shortly",
+"광고를 끝까지 봐야 합니다 (%d/%d편)": "Watch the ad to the end (%d/%d)",
+"다음 광고 (%d/%d편)": "Next ad (%d/%d)",
+"광고 보상: 골드 +%d": "Ad reward: +%d gold",
+"광고 %d편 · 하루 1번": "%d ad(s) · once a day",
+"광고를 끝까지 다 봐야 받습니다. 오늘은 이미 받았습니다": "Watch every ad to the end to get it. Already claimed today",
+"광고를 끝까지 다 봐야 받습니다": "Watch every ad to the end to get it",
+"이어 보기": "Continue",
+"보기": "Watch",
+"내일": "Tomorrow",
+"광고 개인정보 옵션": "Ad privacy options"
 }

@@ -327,6 +327,8 @@ var open_shop_at_start := false
 var shop_tab_start := 0
 ## 골드 인앱 결제
 var iap: Iap
+## 광고 보고 골드 받기 (하루 1번)
+var ads: Ads
 ## 지금 열린 상점 탭 (-1 = 상점이 닫힘). 결제 결과가 오면 이 탭을 다시 그린다
 var shop_tab := -1
 var open_ach_at_start := false
@@ -535,6 +537,7 @@ func _ready() -> void:
 	var weapon := ""
 	var auto := false
 	var iap_mock := false
+	var ads_mock := false
 	# 디버그 인자를 주고 실행하면 저장을 디스크에 쓰지 않는다. 저장 동작을 시험하려면 --persist를 함께 준다.
 	# 출시 빌드는 디버그 인자를 모두 무시한다 (치트 방지)
 	var uargs := OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()
@@ -555,6 +558,8 @@ func _ready() -> void:
 			shop_tab_start = int(a.substr(11))
 		elif a == "--iap-mock":
 			iap_mock = true
+		elif a == "--ads-mock":
+			ads_mock = true
 		elif a == "--ach":
 			open_ach_at_start = true
 		elif a == "--god":
@@ -688,6 +693,10 @@ func _ready() -> void:
 	add_child(iap)
 	iap.changed.connect(_on_iap)
 	iap.start(iap_mock)
+	ads = Ads.new()
+	add_child(ads)
+	ads.changed.connect(_on_iap)
+	ads.start(ads_mock)
 	if auto or bot or stress > 0 or dbg_boss >= 0 or dbg_evo:
 		start(weapon)
 	else:
@@ -1708,6 +1717,8 @@ func _open_settings(back: Callable) -> void:
 	if Save.hero_name != "":
 		vals["hero"] = Save.hero_name
 		vals["rename"] = func(): _open_create(true, "", func(): _open_settings(back))
+	if ads.privacy_needed:
+		vals["privacy"] = func(): ads.show_privacy()
 	ui.settings(vals, _change_setting, func():
 		Save.save_data()
 		back.call())
@@ -2002,8 +2013,18 @@ func _open_shop(tab: int = 0, msg: String = "") -> void:
 			rows = _sell_rows()
 		SHOP_GOLD:
 			greet = tr("골드가 모자라면 여기서 사 가게. 산 골드는 인터넷 없이도 쓸 수 있지.")
-			if not iap.available():
+			if not iap.available() and not ads.available():
 				greet += "\n" + tr("인터넷 연결이 필요합니다")
+			var ad_ok := Save.ad_ready()
+			for ti in Ads.TIERS.size():
+				var td: Dictionary = Ads.TIERS[ti]
+				var prog := ads.progress_text(ti)
+				rows.append({"key": "ad:%d" % ti, "icon": "icon_gold", "icon_color": Color(0.75, 0.95, 1.0),
+					"name": tr("골드 %s") % Rewards._num(int(td["gold"])), "color": Color(0.7, 0.92, 1.0),
+					"tag": tr("광고 %d편 · 하루 1번") % int(td["n"]) + ("  ·  " + prog if prog != "" else ""), "tag_color": Color(0.6, 0.85, 1.0),
+					"desc": tr("광고를 끝까지 다 봐야 받습니다. 오늘은 이미 받았습니다") if not ad_ok else tr("광고를 끝까지 다 봐야 받습니다"),
+					"btn": (tr("이어 보기") if prog != "" else tr("보기")) if ad_ok else tr("내일"),
+					"disabled": not ad_ok or not ads.available() or ads.busy()})
 			for id in Iap.PRODUCT_IDS:
 				var pr := iap.price(id)
 				rows.append({"key": "iap:" + id, "icon": "icon_gold", "icon_color": Color(1.0, 0.85, 0.3),
@@ -2055,6 +2076,9 @@ func _shop_wcls() -> String:
 func _shop_row(tab: int, key: String) -> void:
 	var p := key.split(":")
 	match p[0]:
+		"ad":
+			ads.watch(int(p[1]))
+			return
 		"iap":
 			iap.buy(p[1])
 			_open_shop(tab, tr("결제 창을 여는 중..."))

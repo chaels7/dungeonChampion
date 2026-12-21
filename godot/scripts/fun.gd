@@ -178,7 +178,7 @@ func on_kill(p: Vector2, elite: bool) -> void:
 
 
 func _tier_up() -> void:
-	pass  # 2026-12-18 "콤보 표기는 의미가 없다": 단계 연출·덤 없음
+	pass  # 2026-12-18 사용자: 콤보 표기는 의미가 없다: 단계 연출·덤 없음
 
 
 func on_hurt() -> void:

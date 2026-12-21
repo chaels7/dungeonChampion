@@ -12,7 +12,7 @@ Claude Code가 이 저장소에서 작업할 때 읽는 안내서. 게임 규칙
 - 사용자가 생성한 이미지는 `img2/`에 넣어 준다. 원본은 지우지 말고 `img/`로 복사해서 쓴다(7.3).
 
 ## 3. 꼭 지킬 것
-- **오프라인 우선**: 네트워크 API(HTTPRequest, WebSocket 등) 금지. 예외는 골드 인앱 결제(`iap.gd`, 플레이 스토어 앱이 통신)뿐이고, 결제 라이브러리가 BILLING, INTERNET, ACCESS_NETWORK_STATE 권한을 자동으로 넣는다. 그 밖의 권한은 VIBRATE만. 모든 리소스는 `res://`에 포함.
+- **오프라인 우선**: 네트워크 API(HTTPRequest, WebSocket 등) 금지. 예외는 골드 인앱 결제(`iap.gd`, 플레이 스토어 앱이 통신)와 광고 보고 골드 받기(`ads.gd`, AdMob)뿐이다. 결제·광고 라이브러리가 BILLING, INTERNET, ACCESS_NETWORK_STATE, AD_ID 등 권한을 자동으로 넣는다. 그 밖에 직접 넣는 권한은 VIBRATE만. 모든 리소스는 `res://`에 포함.
 - **저장은 로컬 + 원자적 + 서명**: `user://save.json` 하나. 임시 파일 → 검증 → 교체, `.bak` 보관, 손상 시 복구(`save.gd`). 업적도 여기에 저장. 본문 뒤에 HMAC 서명 줄(`\n#sig:`)이 붙는다. 서명이 맞는 파일이 없으면 진행은 살리고 골드·소모품을 0으로 한다. 서명 없는 옛 저장은 개발 빌드에서만 받는다.
 - **골드 해킹 방지**: `Save.gold`는 게터/세터로 된 금고(난수 XOR + 검사값 + 장부 [번, 쓴, 산])다. 보통 변수처럼 쓰면 장부가 저절로 맞는다. 결제 골드는 `Save.credit_purchase(token, n)`만 쓴다(같은 토큰 두 번 지급 없음). 출시 빌드(`OS.is_debug_build()` false)는 디버그 인자를 모두 무시한다. 설계: `docs/plans/2026-12-08-play-release-iap-design.md`.
 - **몬스터 수천 마리에서도 느려지면 안 된다**: 몬스터는 SoA(Packed 배열) + 공간 해시 + MultiMesh. 매 프레임 몬스터 전체를 도는 코드, 객체마다 노드를 만드는 코드를 넣지 않는다. 새 기능 뒤에는 `--stress=3000` 성능을 확인한다(현재 Mac M1 Pro에서 80fps 이상, sim 5ms 이하).
@@ -32,6 +32,7 @@ tools/balance_stages.sh "1 6 12" 1 /tmp/balst      # 스테이지 곡선: 스테
 godot --headless --path godot -s res://tests/test_gear.gd   # 장비/대장간 로직 테스트 (RESULT fails=0)
 godot --headless --path godot -s res://tests/test_save_guard.gd   # 저장 서명, 골드 금고, 영수증 확인, 결제 처리 테스트
 godot --headless --path godot -s res://tests/test_spirit_day.gd   # 정령 하루 사용 횟수(무료 3판 + 정령의 부름)
+godot --headless --path godot -s res://tests/test_ads.gd   # 광고 골드(하루 1번, 편수 다 봐야 지급, 가짜 광고)
 cd godot && godot --headless --export-debug "Android Debug" ../build/DungeonChampion-debug.apk
 tools/android_install.sh --no-build                # 연결된 폰에 설치 + 실행 (입력은 안 보냄)
 tools/android_release.sh                           # 플레이 업로드용 서명 AAB (키는 ~/keys, 저장소 밖). iap.gd LICENSE_KEY가 비면 멈춘다
@@ -43,7 +44,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 - 진행: `--auto`(타이틀 건너뜀), `--bot`(자동 회피/줍기, 기술·궁극기 자동 사용), `--god`, `--evo`(무기 Lv8 + 진화 조건), `--ult`(궁극기 쿨타임 0), `--autopick`(진화 카드), `--time=초`, `--stage=1~36`, `--boss=0~5`(그 보스의 스테이지), `--die-at=프레임`, `--hp=퍼센트`(체력 고정, 저체력 화면 확인), `--goblin`(보물 고블린 3초), `--altar`(저주 제단 2초, 봇이면 바로 시험), `--walk`, `--meet`(정령 만남 3초), `--spirit-tired`(정령 하루 횟수 다 씀 + 옆에 정령의 부름), `--epic`(유니크 획득 연출 3초), `--statview`(2초 뒤 강화 창, 점수 +6), `--aimview[=N]`(2초 뒤 첫(N번째 칸) 방향 기술 조준 표시), `--castview=N`(N번째 칸 기술을 준비될 때마다 시전), `--mid`(중간 보스 3초), `--relic`(유물 지급), `--skills`(기술 잠금 해제), `--spirit-lv=N`(정령 레벨, 메모리에만)
 - 선택: `--char=warrior|mage|elf|paladin|necromancer`, `--spirit=fire|water|wind|earth`, `--weapon=id`, `--witem=w_war_6b`(무기 아이템)
 - 메뉴: `--attend=N`(연속 출석 N일 상태, 메모리에만), `--bagview`(판 2초 뒤 장비·아이템 창), `--menu=chars|stages|weapons|spirits|settings|gear|forge|daily|items|gshop`, `--uniques`(희귀 장비 전부, 메모리에만), `--lang=ko|en|ja|zh_CN`, `--shop`, `--ach`, `--mythic`(가방에 신화 장비, 메모리에만), `--loadout=0~6`(그 스테이지쯤 있을 장비·무기 등급, 메모리에만. `main.LOADOUTS`)
-- 결제: `--iap-mock`(가짜 결제, 개발 빌드만), `--shop-tab=N`(상점 탭, 5 = 골드 충전)
+- 결제: `--iap-mock`(가짜 결제, 개발 빌드만), `--ads-mock`(가짜 광고 3초, 개발 빌드만), `--shop-tab=N`(상점 탭, 5 = 골드 충전)
 - 점검: `--ui-audit`(`--shot` 순간에 화면 밖으로 나간 Control을 `UIOVER`로 출력하고 끝낸다, 스크롤 안은 제외)
 - 측정: `--log`(1분마다 지표, 종료 때 PERF), `--stress=N`, `--quit-after=초`, `--shot=경로 --shot-after=초`, `--shot-dir=폴더 --shot-every=초`
 - 비교: `--no-class`(직업 무기 끔), `--no-grow`(강화 점수 끔), `--no-ult`, `--no-skill`(직업 기술 끔), `--skill-off=id,id`
@@ -74,6 +75,7 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 | `relics.gd` (`Relics`) | 유물(판 중 줍는 특수 아이템, 직업마다 3종, Lv1~8). 정의 `Data.RELICS`. 종류마다 움직임(`mode`)이 다르다: 회전, 부메랑, 내려찍기, 포물선, 유도, 장판, 씨앗, 급강하, 낙하, 방패, 파동, 추적, 영혼, 가시 |
 | `spirit.gd` | 정령 4종: 발현(소환/대기 주기), 레벨 기술 5단계, 모습 3단계(`body_scale`), 만남 정령 그림(`set_meet`). 만남(행운 20 이상, `Data.spirit_meet_p`)/대화/계약은 `main._update_meet`, `ui.spirit_talk`, 성장은 `main.spirit_xp`/`_spirit_grow`, `Save.add_spirit_xp` |
 | `iap.gd` (`Iap`) | 골드 인앱 결제(`addons/GodotGooglePlayBilling` 3.3.0, 결제 라이브러리 9.1). 상품 `PRODUCTS`, 영수증 확인 `verify`(SHA1withRSA, `LICENSE_KEY`), `handle_purchase`(확인 → 지급 → 저장 → 소모). 상점 탭 `SHOP_GOLD`(5), 결과는 `changed` 신호 → `main._on_iap` |
+| `ads.gd` (`Ads`) | 광고 보고 골드(AdMob 보상형, `addons/admob` Poing 5.1). 묶음 `TIERS`(편수·골드), 하루 1번 `Save.ad_ready/credit_ad`(`ad_day`), 이어 보기(`tier`, `seen`), 동의(UMP) → 초기화 → 미리 불러오기, 개발 빌드는 테스트 광고 `UNIT_TEST`, 진짜 단위 `UNIT_ANDROID`, 결과는 `changed` → `main._on_iap`. 설정 "광고 개인정보 옵션"(`privacy_needed`) |
 | `ui.gd` | HUD(체력바 `HpBar`: 색 `hp_color`, 잃은 체력 띠), 카드, 모든 메뉴. 글자 크기는 `fs()`로 키운다. 메뉴는 다 만든 뒤 `_fit_screen`이 화면보다 넓으면 정해 둔 폭보다 넓어진 버튼 글자를 줄이고, 폭을 정하는 긴 글을 줄바꿈하거나 … 로 줄인다(다른 언어·긴 이름 대비, 한국어 화면은 그대로). 새 화면 뒤에는 `tools/ui_audit.sh`를 4개 언어로 돌린다. 메뉴 ScrollContainer는 모두 `_input`의 끌어서 스크롤이 처리한다(새 목록도 그냥 ScrollContainer를 쓰면 된다). 메뉴는 누를 때마다 다시 그리므로 튀지 않게: 배경 `MenuBg`는 시간·불씨를 이어 쓰고(static), 같은 화면(`menu_key`, 기본은 제목)이면 스크롤 위치를 지키고(`_keep_scroll`), 반복 트윈은 `_sync_loop`로 시계에 맞추고, 안내 문구 `_msg`는 레이아웃 밖 위쪽 띠(2.4초 뒤 사라짐)라 화면이 밀리지 않는다. 상점 카드 `_store_row`, 무기고(무기 + 장비 장착, `weapon_screen`, 고른 칸 키 `we:/w:/e:/u:`): 왼쪽 장착 인형(디아블로식, 내 전신 그림 `main._doll_tex` 둘레에 부위별 칸 `ARMORY_POS`) + 가운데 창고 + 오른쪽 자세히. 칸 `_wtile`·창고 띠 `CapStrip`. 예전 장비 화면 `gear_screen2`/`main._open_gear`는 메뉴에서 빠졌다 |
 | `rewards.gd` (`Rewards`) | 끝없는 보상 공식: 출석(`attend_reward`, 연속 이정표 `streak_reward`, 칭호 `title`), 연속 플레이(`play_reward`), 단계 업적 13그룹(`ACH_GROUPS`, `tier_goal`, `check_tiers`, id `g:<그룹>:<단계>`). 출석 계산은 `Save.attend_step`(보호권, 시계 되돌림), 판 끝 `Save.play_mark`. 설계 `docs/plans/2026-12-08-attendance-achievements-design.md` |
 | `save.gd`, `achievements.gd` | 원자적 저장, 가방/대장간, 무기 아이템 가방·장착·합성·상점(`wbag`, `wequip`, `wshop`), 스테이지 진행(`stage_clear`, `sel_stage`), 정령 계약, 업적, 소모품(`items`), 일일 임무(`daily`), 출석(`attend`), 직업 숙련도(`mastery`), 첫 클리어(`first_clear`). 보상은 `Save.grant` |
@@ -170,7 +172,8 @@ tools/android_release.sh                           # 플레이 업로드용 서�
   - 골드(2026-12-09): 판 중 골드는 상자에서만 나오고 튄 동전은 12초 안에 주워야 한다(사용자: "모으기가 생각보다 어려워야"). 처치·보스 동전, 생존 시간 골드는 없앴다. 봇 승리 한 판: 1스테이지 190~540G, 6스테이지 1,350~1,720G, 12스테이지 2,130~2,420G(예전 1스테이지 2~5천G). 가격은 1.5~2배로 올림. 설계 `docs/plans/2026-12-09-gold-economy.md`. 직접 플레이로 속도 확인 필요.
   - 패키지 ID가 임시(`dev.monsterhunter.test`). 사용자가 `com.<개발자명>.dungeonchampion` 형식으로 정함, 개발자명을 받으면 두 프리셋 모두 바꾼다(폰에는 새 앱으로 설치됨).
   - 출시 서명 키: `~/keys/dungeonchampion-release.keystore`(별칭 dungeonchampion), 비밀번호는 `~/keys/dungeonchampion-release.env`. 저장소에 넣지 않는다.
-  - 구글 플레이 출시 진행 중(2026-12-08): gradle 빌드 + 안드로이드 빌드 템플릿(`godot/android/build`, 대상 API 36, 16KB 정렬 OK), 출시 프리셋은 AAB. 골드 인앱 결제 4종 + 저장 서명 완료. 남은 일은 `docs/release_play.md`(개발자 계정 인증 대기 중, 패키지 ID 미정, 라이선스 공개키 → `iap.gd LICENSE_KEY`, 비공개 테스트 12명 × 14일, 개인정보처리방침 주소).
+  - 구글 플레이 출시 진행 중(2026-12-08): gradle 빌드 + 안드로이드 빌드 템플릿(`godot/android/build`, 대상 API 36, 16KB 정렬 OK), 출시 프리셋은 AAB. 골드 인앱 결제 4종 + 저장 서명 완료. 남은 일은 `docs/release_play.md`(개발자 계정 인증 대기 중, 패키지 ID 미정, 라이선스 공개키 → `iap.gd LICENSE_KEY`, 비공개 테스트 12명 × 14일).
   - iOS: 기기 테스트 못 함(Xcode `devicectl` 없음). iOS 내보내기 설정 필요.
   - 유료 상점(나중), Game Center/Play Games 연동은 선택(로컬 기록이 기준).
+  - 골드 충전(2026-12-18 사용자 결정): 인앱 결제와 **보상형 광고 보기**를 둘 다 둔다(2026-12-21 게임 쪽 완료, 테스트 광고. AdMob 앱 ID·광고 단위 ID 넣음. 개인정보처리방침 `site/privacy.html` → https://chaels7.github.io/dungeonChampion/privacy.html. 남은 것: AdMob 유럽 동의 메시지 게시, 지급 정보, `chaels7.github.io` 저장소에 app-ads.txt, 플레이 콘솔 광고 신고). 광고는 하루 1번만, 골드 묶음마다 보는 광고 **개수**가 다르다(광고 길이는 광고 회사가 정하므로 개수로 나눔. 예: 1편 100G, 2편 연속 250G, 3편 연속 450G, 다 봐야 지급). 하면 광고 SDK가 3장 오프라인 예외(통신은 결제·광고만)에 들어가고, 개인정보처리방침·광고 포함 표시·동의 화면(UMP)이 필요하다.
   - 지인 테스트 배포: 새 APK는 `gh release create vX.Y.Z build/DungeonChampion.apk`(파일 이름 유지).

@@ -70,6 +70,8 @@ static var items := {}
 static var daily := {}
 ## 정령 하루 사용: {date, used} (무료 Data.SPIRIT_DAILY판, 넘으면 정령의 부름을 쓴다)
 static var spirit_day := {}
+## 광고 보고 골드 받은 마지막 날(Save.today). 하루 1번 (Ads)
+static var ad_day := ""
 ## 출석 {last: 날짜, days: 받은 날 수}
 static var attend := {}
 ## 직업 숙련도 {직업: {lv, xp}}
@@ -136,6 +138,21 @@ static func credit_purchase(token: String, amount: int) -> bool:
 	iap_tokens.append(token)
 	if iap_tokens.size() > 300:
 		iap_tokens = iap_tokens.slice(iap_tokens.size() - 300)
+	return true
+
+
+## 오늘 광고 골드를 받을 수 있나. 날짜 문자열(YYYY-MM-DD)은 크기 비교가 되므로 시계를 되돌려도 다시 받지 못한다
+static func ad_ready() -> bool:
+	return today() > ad_day
+
+
+## 광고를 끝까지 보고 받은 골드. 장부에서는 번 골드다. 오늘 이미 받았으면 false
+static func credit_ad(amount: int) -> bool:
+	if amount <= 0 or not ad_ready():
+		return false
+	var l := _vault_get()
+	_vault_set(l[0] + amount, l[1] + amount, l[2], l[3])
+	ad_day = today()
 	return true
 
 
@@ -288,6 +305,7 @@ static func _apply(d: Dictionary) -> void:
 	daily = dl if dl is Dictionary and dl.get("list") is Array and dl.get("got") is Array and dl.get("prog") is Dictionary else {}
 	var sdy: Variant = d.get("spirit_day", {})
 	spirit_day = sdy if sdy is Dictionary else {}
+	ad_day = str(d.get("ad_day", ""))
 	var at: Variant = d.get("attend", {})
 	attend = at if at is Dictionary else {}
 	mastery = {}
@@ -369,7 +387,7 @@ static func save_data() -> bool:
 		"sel_char": sel_char, "sel_spirit": sel_spirit, "chars": chars, "spirits": spirits, "spirit_xp": spirit_xp, "settings": settings,
 		"gearsets": _all_gearsets(), "wbag": wbag, "wequip": wequip, "wshop": wshop, "wshop_day": wshop_day,
 		"stage_clear": stage_clear, "sel_stage": sel_stage,
-		"items": items, "daily": daily, "spirit_day": spirit_day, "attend": attend, "mastery": mastery, "first_clear": first_clear,
+		"items": items, "daily": daily, "spirit_day": spirit_day, "ad_day": ad_day, "attend": attend, "mastery": mastery, "first_clear": first_clear,
 		"ubags": _all_ubags(), "gshop": gshop, "hero_name": hero_name, "start_char": start_char,
 	}
 	var f := FileAccess.open(TMP, FileAccess.WRITE)
