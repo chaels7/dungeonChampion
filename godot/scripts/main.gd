@@ -683,6 +683,9 @@ func _ready() -> void:
 			shot_at = float(a.substr(13))
 		elif a.begins_with("--quit-after="):
 			quit_at = float(a.substr(13))
+	if dbg_char != "" and Data.char_def(dbg_char).has("id"):  # 확인용: 메인 화면도 그 직업으로 (메모리에만)
+		Save.sel_char = dbg_char
+		Save.use_class(dbg_char)
 	if dbg_spirit != "" and dbg_spirit_lv > 0:  # 확인용: 그 정령을 이 레벨로 (메모리에만)
 		Save.spirits[dbg_spirit] = clampi(dbg_spirit_lv, 1, Data.SPIRIT_MAX)
 		Save.spirit_xp[dbg_spirit] = 2500
