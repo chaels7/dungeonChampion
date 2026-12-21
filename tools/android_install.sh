@@ -5,7 +5,7 @@ set -e
 ROOT="${0:A:h:h}"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$SDK/platform-tools/adb"
-PKG="dev.monsterhunter.test"   # export_presets.cfg의 package/unique_name (임시 ID)
+PKG="com.woonaji.dungeonchampion"   # export_presets.cfg의 package/unique_name
 APK="$ROOT/build/DungeonChampion-debug.apk"
 
 if [[ "$1" != "--no-build" ]]; then

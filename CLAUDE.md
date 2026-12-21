@@ -35,7 +35,7 @@ godot --headless --path godot -s res://tests/test_spirit_day.gd   # 정령 하�
 godot --headless --path godot -s res://tests/test_ads.gd   # 광고 골드(하루 1번, 편수 다 봐야 지급, 가짜 광고)
 cd godot && godot --headless --export-debug "Android Debug" ../build/DungeonChampion-debug.apk
 tools/android_install.sh --no-build                # 연결된 폰에 설치 + 실행 (입력은 안 보냄)
-tools/android_release.sh                           # 플레이 업로드용 서명 AAB (키는 ~/keys, 저장소 밖). iap.gd LICENSE_KEY가 비면 멈춘다
+tools/android_release.sh                           # 플레이 업로드용 서명 AAB (키는 ~/keys, 저장소 밖). iap.gd LICENSE_KEY가 비면 멈춘다(첫 업로드만 --no-license)
 ```
 
 ### 디버그 인자 (`godot --path godot -- <인자>`)
@@ -170,10 +170,10 @@ tools/android_release.sh                           # 플레이 업로드용 서�
 - 남은 일:
   - 마법사가 봇 기준 가장 쉽다. 직접 플레이 후 더 낮출지 결정.
   - 골드(2026-12-09): 판 중 골드는 상자에서만 나오고 튄 동전은 12초 안에 주워야 한다(사용자: "모으기가 생각보다 어려워야"). 처치·보스 동전, 생존 시간 골드는 없앴다. 봇 승리 한 판: 1스테이지 190~540G, 6스테이지 1,350~1,720G, 12스테이지 2,130~2,420G(예전 1스테이지 2~5천G). 가격은 1.5~2배로 올림. 설계 `docs/plans/2026-12-09-gold-economy.md`. 직접 플레이로 속도 확인 필요.
-  - 패키지 ID가 임시(`dev.monsterhunter.test`). 사용자가 `com.<개발자명>.dungeonchampion` 형식으로 정함, 개발자명을 받으면 두 프리셋 모두 바꾼다(폰에는 새 앱으로 설치됨).
+  - 패키지 ID `com.woonaji.dungeonchampion`(2026-12-21 확정, 두 프리셋 모두. 예전 `dev.monsterhunter.test`로 깐 폰에는 새 앱으로 설치되고 저장은 넘어오지 않는다). 플레이에 올린 뒤에는 바꿀 수 없다.
   - 출시 서명 키: `~/keys/dungeonchampion-release.keystore`(별칭 dungeonchampion), 비밀번호는 `~/keys/dungeonchampion-release.env`. 저장소에 넣지 않는다.
   - 구글 플레이 출시 진행 중(2026-12-08): gradle 빌드 + 안드로이드 빌드 템플릿(`godot/android/build`, 대상 API 36, 16KB 정렬 OK), 출시 프리셋은 AAB. 골드 인앱 결제 4종 + 저장 서명 완료. 남은 일은 `docs/release_play.md`(개발자 계정 인증 대기 중, 패키지 ID 미정, 라이선스 공개키 → `iap.gd LICENSE_KEY`, 비공개 테스트 12명 × 14일).
   - iOS: 기기 테스트 못 함(Xcode `devicectl` 없음). iOS 내보내기 설정 필요.
   - 유료 상점(나중), Game Center/Play Games 연동은 선택(로컬 기록이 기준).
-  - 골드 충전(2026-12-18 사용자 결정): 인앱 결제와 **보상형 광고 보기**를 둘 다 둔다(2026-12-21 게임 쪽 완료, 테스트 광고. AdMob 앱 ID·광고 단위 ID 넣음. 개인정보처리방침 `site/privacy.html` → https://chaels7.github.io/dungeonChampion/privacy.html. 남은 것: AdMob 유럽 동의 메시지 게시, 지급 정보, `chaels7.github.io` 저장소에 app-ads.txt, 플레이 콘솔 광고 신고). 광고는 하루 1번만, 골드 묶음마다 보는 광고 **개수**가 다르다(광고 길이는 광고 회사가 정하므로 개수로 나눔. 예: 1편 100G, 2편 연속 250G, 3편 연속 450G, 다 봐야 지급). 하면 광고 SDK가 3장 오프라인 예외(통신은 결제·광고만)에 들어가고, 개인정보처리방침·광고 포함 표시·동의 화면(UMP)이 필요하다.
+  - 골드 충전(2026-12-18 사용자 결정): 인앱 결제와 **보상형 광고 보기**를 둘 다 둔다(2026-12-21 게임 쪽 완료, 테스트 광고. AdMob 앱 ID·광고 단위 ID 넣음. 개인정보처리방침 `site/privacy.html` → https://chaels7.github.io/dungeonChampion/privacy.html. AdMob 유럽 동의 메시지·지급 정보 완료(2026-12-21, 사용자). app-ads.txt는 별도 공개 저장소 `chaels7/chaels7.github.io`(https://chaels7.github.io/app-ads.txt, 맨 위 주소는 설치 페이지로 넘김). 남은 것: 플레이 콘솔 개발자 웹사이트에 `https://chaels7.github.io` 적기, 광고 포함 신고, 출시 후 AdMob에서 스토어 연결). 광고는 하루 1번만, 골드 묶음마다 보는 광고 **개수**가 다르다(광고 길이는 광고 회사가 정하므로 개수로 나눔. 예: 1편 100G, 2편 연속 250G, 3편 연속 450G, 다 봐야 지급). 하면 광고 SDK가 3장 오프라인 예외(통신은 결제·광고만)에 들어가고, 개인정보처리방침·광고 포함 표시·동의 화면(UMP)이 필요하다.
   - 지인 테스트 배포: 새 APK는 `gh release create vX.Y.Z build/DungeonChampion.apk`(파일 이름 유지).

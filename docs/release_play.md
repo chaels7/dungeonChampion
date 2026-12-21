@@ -7,6 +7,8 @@
 - ✅ 결제 플러그인 GodotGooglePlayBilling 3.3.0 (`godot/addons`), 골드 충전 탭, 가짜 결제 모드
 - ✅ 저장 서명, 골드 금고, 출시 빌드 디버그 인자 차단, 테스트 `tests/test_save_guard.gd`
 - ⬜ 스토어 자료: 4개 언어 짧은 설명(80자)·자세한 설명(4000자), 휴대폰 스크린샷 2~8장, 대표 이미지 1024×500(`tools/prepare_store.py`), 아이콘 512
+- ✅ app-ads.txt: https://chaels7.github.io/app-ads.txt (저장소 `chaels7/chaels7.github.io`). 스토어 등록 정보의 **개발자 웹사이트**를 `https://chaels7.github.io`로 적어야 AdMob이 찾는다.
+- ✅ 서비스 약관: https://chaels7.github.io/dungeonChampion/terms.html (`site/terms.html`, 한국어 + 영어).
 - ✅ 개인정보처리방침: https://chaels7.github.io/dungeonChampion/privacy.html (`site/privacy.html`, 한국어 + 영어). 내용: 게임은 개인정보를 모으지 않음, 광고는 AdMob(광고 ID·기기 정보), 결제는 구글 플레이가 처리, 저장은 기기 안에만.
 - ⬜ 비공개 테스트에 참여할 테스터 12명 이상의 구글 계정(지메일) 모으기
 

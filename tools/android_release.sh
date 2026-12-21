@@ -7,6 +7,9 @@ ENV_FILE=${DC_KEY_ENV:-$HOME/keys/dungeonchampion-release.env}
 set -a; source "$ENV_FILE"; set +a
 cd "${0:A:h}/../godot"
 # 결제 영수증 공개키가 없으면 출시 빌드는 구매 골드를 지급하지 못한다
-grep -q '^const LICENSE_KEY := ""' scripts/iap.gd && { echo "scripts/iap.gd의 LICENSE_KEY가 비어 있습니다(플레이 콘솔 > 수익 창출 설정 > 라이선스)"; exit 1; }
+# --no-license: 첫 업로드(결제 상품을 만들기 전, 내부 테스트)만 키 없이 만든다. 이 빌드에서 산 골드는 지급되지 않는다
+if [[ "$1" != "--no-license" ]]; then
+  grep -q '^const LICENSE_KEY := ""' scripts/iap.gd && { echo "scripts/iap.gd의 LICENSE_KEY가 비어 있습니다(플레이 콘솔 > 수익 창출 설정 > 라이선스). 첫 업로드만은 --no-license"; exit 1; }
+fi
 godot --headless --export-release "Android Release" ../build/DungeonChampion-release.aab
 jarsigner -verify ../build/DungeonChampion-release.aab | tail -1
