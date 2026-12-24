@@ -11,6 +11,7 @@ LIST=(
 "create|--menu=create --shot-after=2" "shop|--shop --shot-after=2" "goldshop|--shop --shop-tab=5 --iap-mock --shot-after=2" "ach|--ach --shot-after=2"
 "attend|--attend=6 --shot-after=2" "hud|--auto --god --shot-after=4" "stat|--auto --god --statview --shot-after=4" "bag|--auto --god --bagview --shot-after=4"
 "meet|--auto --god --meet --shot-after=6" "skillcard|--auto --god --lv=8 --shot-after=4" "epic|--auto --god --epic --shot-after=5"
+"codex|--menu=codex --shot-after=2" "challenge|--menu=challenge --shot-after=2" "cards|--menu=cards --shot-after=2"
 "dead|--auto --die-at=120 --shot-after=9" "spirittired|--auto --god --spirit-tired --shot-after=4" "altar|--auto --god --altar --shot-after=4"
 )
 run() { local res=$1 k=${2%%|*} a=${2#*|}; godot --path godot --resolution $res -- ${=a} $EXTRA --ui-audit --shot=$PWD/$OUT/${k}_$res.png --quit-after=40 2>&1 | grep -E 'UIOVER|UIAUDIT' | sed "s/^/$k $res: /" > $OUT/${k}_$res.log; }

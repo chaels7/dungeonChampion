@@ -136,6 +136,8 @@ var spirit_gate_told := false
 ## 하루 횟수를 다 써서 정령 없이 시작한 판(정령의 부름을 주우면 돌아온다)
 var spirit_tired := ""
 var dbg_menu := ""
+var dbg_mode := ""
+var stuck_t := 0.0
 var dbg_loadout := -1
 ## 진행 단계별 예상 장비 [무기 등급, 변종, 장비 등급, 영구 강화 레벨]. 밸런스 측정(--loadout=N, tools/balance_stages.sh)용
 const LOADOUTS := [[1, false, 0, 0], [2, false, 1, 1], [3, true, 2, 2], [3, true, 3, 3], [4, true, 3, 4], [4, true, 4, 5], [5, true, 4, 5], [6, true, 5, 99]]
@@ -296,6 +298,14 @@ var elite_timer := 60.0
 var boss_done := false
 ## 현재 스테이지(1부터)
 var stage := 1
+## 판 종류: "" 보통, "daily" 오늘의 던전, "tower" 끝없는 탑 (meta.gd). next_mode는 start()가 한 번 쓰고 비운다
+var run_mode := ""
+var next_mode := ""
+var mode_k := {}
+var mode_stage := 0
+var mode_floor := 0
+## 이번 실행에서 도감에 이미 적은 몬스터 종류 (처치마다 딕셔너리를 뒤지지 않게)
+var codex_m := PackedByteArray()
 ## 보스 기술에 맞아 느려진 남은 시간
 var pslow_t := 0.0
 var xp_step := 0
@@ -516,6 +526,8 @@ func _ready() -> void:
 	ui = Ui.new()
 	add_child(ui)
 	ui.setup(atlas)
+	# 왼쪽 아래 성능 글자(fps, 몬스터 수)는 개발 빌드에서만. --clean이면 개발 빌드에서도 숨긴다(스토어 스크린샷)
+	ui.dbg_label.visible = OS.is_debug_build()
 	ui.on_pause = _pause
 	ui.on_bag = _open_loadout
 	ui.on_stat = _open_stat
@@ -560,6 +572,8 @@ func _ready() -> void:
 			iap_mock = true
 		elif a == "--ads-mock":
 			ads_mock = true
+		elif a == "--clean":
+			ui.dbg_label.visible = false
 		elif a == "--ach":
 			open_ach_at_start = true
 		elif a == "--god":
@@ -628,6 +642,8 @@ func _ready() -> void:
 			dbg_spirit_lv = int(a.substr(12))
 		elif a.begins_with("--menu="):
 			dbg_menu = a.substr(7)
+		elif a.begins_with("--mode="):
+			dbg_mode = a.substr(7)
 		elif a == "--uniques":  # 확인용: 가방에 희귀 장비 전부 (메모리에만)
 			# 무기(변종 포함), 이름 장비, 융합 재료도 조금씩
 			for w in Data.witems("warrior"):
@@ -729,6 +745,16 @@ func _ready() -> void:
 				_open_weapons(Save.sel_char)
 			"forge": _open_forge()
 			"daily": _open_daily()
+			"codex": _open_codex(0)
+			"challenge":
+				Save.stage_clear = maxi(Save.stage_clear, 5)
+				_open_challenge()
+			"cards":  # 확인용: 판 끝 보상 카드
+				var dc := Meta.roll_cards(6, true, 0.0)
+				var dv: Array = []
+				for c in dc:
+					dv.append({"grade": tr(Meta.CARD_GRADES[int(c["grade"])]), "color": Meta.CARD_COLORS[int(c["grade"])], "text": Data.reward_text(c["r"]), "icon": _card_icon(c["r"])})
+				ui.reward_cards(dv, 2 if autopick else 1, func(_i: int) -> String: return "", _show_title, autopick)
 			"items": _open_shop(1)
 			"gshop": _open_shop(2)
 			"wshop": _open_shop(3)
@@ -813,6 +839,7 @@ func _show_title() -> void:
 		"spirit_icon": ("icon_spirit_" + sd["id"]) if atlas.has_frame("icon_spirit_" + sd["id"]) else "",
 		"spirit_unknown": Save.spirits.is_empty(),
 		"gold": Save.gold, "ach": str(Ach.unlocked_count()),
+		"codex": "%d%%" % (Meta.codex_count() * 100 / maxi(1, Meta.codex_total())), "challenge_ready": Meta.dd_open() and not Meta.dd_done(),
 		"title": Rewards.title(int(Save.attend.get("best", 0))), "streak": int(Save.attend.get("streak", 0)),
 		"hero_atlas": _menu_hero(cd)[0], "hero_frames": _menu_hero(cd)[1], "hero_ms": HERO_MS["idle"], "hero_art": _menu_art(cd["id"]), "n_heroes": _unlocked_heroes().size(),
 	}, {
@@ -825,6 +852,7 @@ func _show_title() -> void:
 		"weapons": func(): _open_weapons(Save.sel_char),
 		"settings": func(): _open_settings(_show_title),
 		"daily": func(): _open_daily(),
+		"codex": func(): _open_codex(0), "challenge": _open_challenge,
 	})
 
 
@@ -1046,6 +1074,9 @@ func _open_stages(view: int = -1) -> void:
 		detail += "\n" + tr("목표: 몬스터 %d마리 처치 → 보스 %s") % [int(st["kills"]), tr(Data.BOSS_NAMES[b])]
 		detail += "\n" + tr("몬스터 체력 ×%.1f, 공격력 ×%.1f") % [float(st["hp"]), float(st["dmg"])]
 		detail += "\n" + tr("등장: %s") % ", ".join(mons)
+		var chn := int(st["chapter"])
+		var sn := Meta.star_next(chn)
+		detail += "\n" + tr("이 장의 별 %d / 18") % Meta.chapter_stars(chn) + ("   " + tr("%d개 보상: %s") % [int(sn["need"]), sn["text"]] if not sn.is_empty() else "")
 		var mt := Data.mods_text(k + 1)
 		if mt != "":
 			detail += "\n" + tr("변이: %s") % mt
@@ -1061,7 +1092,7 @@ func _open_stages(view: int = -1) -> void:
 		if not Save.first_clear.has(k + 1):
 			sk += "\n[color=#ffcf50]%s[/color] %s" % [tr("첫 클리어 보상"), Data.reward_text(Data.first_clear_reward(k + 1))]
 		rows.append({
-			"name": "%d. %s%s" % [k + 1, tr(st["name"]), "  ✓" if cleared else ""], "locked": k >= open_n, "sel": k + 1 == Save.sel_stage,
+			"name": "%d. %s%s" % [k + 1, tr(st["name"]), "  ★%d" % Meta.star_count(k + 1) if cleared else ""], "locked": k >= open_n, "sel": k + 1 == Save.sel_stage,
 			"cost": 0, "icon": icon, "color": col, "sub": tr(st["desc"]), "detail": detail, "skills": sk,
 		})
 	ui.char_select(rows, view, Save.gold, true, "",
@@ -2261,6 +2292,17 @@ func start(weapon: String) -> void:
 	ui.hide_banner()
 	dying_t = 0.0
 	cele_t = 0.0
+	if next_mode == "" and dbg_mode != "":  # --mode=daily|tower (확인용)
+		_set_mode(dbg_mode)
+		dbg_mode = ""
+	run_mode = next_mode
+	next_mode = ""
+	if run_mode == "":
+		mode_k = {}
+	if codex_m.size() != Data.MON_SPRITE.size():
+		codex_m.resize(Data.MON_SPRITE.size())
+		for t in codex_m.size():
+			codex_m[t] = 1 if Meta.has_seen("m", str(t)) else 0
 	char_id = dbg_char if dbg_char != "" else Save.sel_char
 	spirit_id = dbg_spirit if dbg_spirit != "" else Save.sel_spirit
 	var cdef := Data.char_def(char_id)
@@ -2301,6 +2343,8 @@ func start(weapon: String) -> void:
 	if not dbg_no_ult and skills.ult != "" and Save.use_consumable("ult_scroll") > 0:
 		skills.ult_charges += 1
 		run_notes.append(tr("궁극 두루마리 사용: 궁극기 +1회"))
+	if not dbg_no_ult and skills.ult != "" and int(mode_k.get("ult", 0)) > 0:
+		skills.ult_charges += int(mode_k["ult"])
 	if Save.use_consumable("luck_charm") > 0:
 		run_luck = 25.0
 		run_notes.append(tr("행운의 부적 사용: 행운 +25"))
@@ -2418,6 +2462,8 @@ func start(weapon: String) -> void:
 	stage = clampi(dbg_stage if dbg_stage > 0 else Save.sel_stage, 1, Data.STAGES.size())
 	if dbg_boss >= 0 and dbg_stage <= 0:
 		stage = clampi(dbg_boss + 1, 1, Data.STAGES.size())
+	if run_mode != "":
+		stage = clampi(mode_stage, 1, Data.STAGES.size())
 	# 스테이지 바닥: 전용 타일(assets/floors/stage_N.png, docs/atlas/42)이 있으면 그것, 없으면 공용 바닥에 스테이지 색
 	var fpath := "res://assets/floors/stage_%d.png" % int(Data.STAGES[stage - 1]["place"])
 	if ResourceLoader.exists(fpath):
@@ -2493,6 +2539,7 @@ func _end_run(victory: bool) -> void:
 	# 승리 보너스: 뒤 스테이지일수록 크다 (스테이지 × 30G)
 	if victory:
 		run_gold += 30 * stage
+	run_gold = int(run_gold * mk("gold"))
 	if w_gold > 0.0:
 		run_gold += int(run_gold * w_gold)
 	if luck > 0.0:
@@ -2501,7 +2548,7 @@ func _end_run(victory: bool) -> void:
 	if actives.potions > 0:
 		Save.add_consumable("potion", actives.potions)
 		actives.potions = 0
-	if victory and not Save.first_clear.has(stage):
+	if victory and run_mode == "" and not Save.first_clear.has(stage):
 		Save.first_clear.append(stage)
 		run_notes.append(tr("첫 클리어 보상: %s") % Save.grant(Data.first_clear_reward(stage), char_id))
 	if victory:
@@ -2512,6 +2559,27 @@ func _end_run(victory: bool) -> void:
 		var pm := Save.play_mark(char_id, victory or time >= Rewards.PLAY_MIN_TIME)
 		if pm != "":
 			run_notes.append(pm)
+	# 별, 오늘의 던전, 탑, 도감 보상 (meta.gd)
+	var star_mask := -1
+	if victory:
+		match run_mode:
+			"":
+				star_mask = Meta.star_bits(true, php / maxf(1.0, max_hp), time, float(Data.STAGES[stage - 1]["boss_t"]))
+				var ns := Meta.add_stars(stage, star_mask)
+				if ns > 0:
+					run_notes.append(tr("새 별 %d개 획득") % ns)
+				for s in Meta.star_claims(char_id):
+					run_notes.append(s)
+			"daily":
+				var dr := Meta.dd_clear(stage, char_id)
+				if dr != "":
+					run_notes.append(tr("오늘의 던전 보상: %s") % dr)
+			"tower":
+				var tw := Meta.tower_clear(mode_floor, char_id)
+				if tw != "":
+					run_notes.append(tr("탑 %d층 돌파 보상: %s") % [mode_floor, tw])
+	for s in Meta.codex_claims(char_id):
+		run_notes.append(s)
 	Ach.check(_ach_ctx())
 	Save.reroll_gshop(luck)
 	_bank_run()
@@ -2538,26 +2606,183 @@ func _end_run(victory: bool) -> void:
 		extra = tr("장비 획득: %s") % ", ".join(un) + ("\n" + extra if extra != "" else "")
 	if run_overflow > 0:
 		extra = tr("가방이 가득 차 %d개를 팔았다 (+%dG)") % [run_overflow, run_overflow_g] + ("\n" + extra if extra != "" else "")
-	if victory and stage < Data.STAGES.size():
+	if victory and run_mode == "" and stage < Data.STAGES.size():
 		extra = tr("다음 스테이지가 열렸다: %s") % tr(Data.STAGES[stage]["name"]) + ("\n" + extra if extra != "" else "")
 	var stg: Dictionary = Data.STAGES[stage - 1]
-	var need := int(stg["kills"])
+	var need := kill_goal()
 	var prog := tr("보스 %s 처치!") % tr(Data.BOSS_NAMES[int(stg["boss"])]) if victory else (tr("보스 %s에게 쓰러짐") % tr(Data.BOSS_NAMES[int(stg["boss"])]) if boss_done else tr("목표 처치 %d / %d") % [mini(kills, need), need])
-	var summary := "STAGE %d  %s\n%s\n%s" % [stage, tr(stg["name"]), prog, tr("처치 %d   레벨 %d   골드 %dG") % [kills, plevel, run_gold]]
-	if victory:
-		var fast_t := float(stg["boss_t"])
-		var stars := 1 + (1 if php >= max_hp * 0.5 else 0) + (1 if time <= fast_t else 0)
-		var cleared := stage
-		ui.stage_clear({
-			"stage": stage, "name": stg["name"], "stars": stars, "time": time, "kills": kills, "level": plevel, "gold": run_gold,
-			"star_notes": [tr("보스 처치"), tr("체력 절반 이상"), tr("%d분 안에 클리어") % int(fast_t / 60.0)],
-			"extra": prog + ("\n" + extra if extra != "" else ""), "has_next": stage < Data.STAGES.size(),
-		}, func():
-			if dbg_stage > 0:
-				dbg_stage = cleared + 1
-			_confirm_stage(cleared), _show_title)
-	else:
-		ui.game_over(victory, time, kills, plevel, run_gold, _show_title, extra, summary)
+	var head := "STAGE %d" % stage
+	if run_mode == "daily":
+		head = tr("오늘의 던전")
+	elif run_mode == "tower":
+		head = tr("끝없는 탑 %d층") % mode_floor
+	var summary := "%s  %s\n%s\n%s" % [head, tr(stg["name"]), prog, tr("처치 %d   레벨 %d   골드 %dG") % [kills, plevel, run_gold]]
+	var cleared := stage
+	var mode := run_mode
+	var result := func():
+		if victory:
+			var fast_t := float(stg["boss_t"])
+			ui.stage_clear({
+				"stage": stage, "name": stg["name"], "mask": star_mask, "head": head if mode != "" else "", "time": time, "kills": kills, "level": plevel, "gold": run_gold,
+				"star_notes": [tr("보스 처치"), tr("체력 절반 이상"), tr("%d분 안에 클리어") % int(fast_t / 60.0)],
+				"extra": prog + ("\n" + extra if extra != "" else ""),
+				"has_next": mode == "tower" or (mode == "" and stage < Data.STAGES.size()),
+				"next_text": tr("다음 층 ▶") if mode == "tower" else "",
+			}, func():
+				if mode == "tower":
+					_start_tower()
+					return
+				if dbg_stage > 0:
+					dbg_stage = cleared + 1
+				_confirm_stage(cleared), _show_title)
+		else:
+			ui.game_over(victory, time, kills, plevel, run_gold, _show_title, extra, summary)
+	# 보상 카드: 뒤집힌 3장 중에서 고른다(승리 1장, 별 3개 2장, 오래 버틴 패배 1장)
+	var picks := Meta.card_picks(victory, Meta.bit_count(maxi(star_mask, 0)), time)
+	if picks <= 0:
+		result.call()
+		return
+	var cards := Meta.roll_cards(stage, victory, luck)
+	var view: Array = []
+	for c in cards:
+		var r: Dictionary = c["r"]
+		view.append({"grade": tr(Meta.CARD_GRADES[int(c["grade"])]), "color": Meta.CARD_COLORS[int(c["grade"])], "text": Data.reward_text(r),
+			"icon": _card_icon(r)})
+	ui.reward_cards(view, picks, func(i: int) -> String:
+		var got := Save.grant(cards[i]["r"], char_id)
+		Save.save_data()
+		if int(cards[i]["grade"]) >= 2:
+			sfx.level_up()
+		else:
+			sfx.chest()
+		return got, result, autopick)
+
+
+func _card_icon(r: Dictionary) -> String:
+	if r.has("weapon"):
+		return "icon_slash"
+	if r.has("item"):
+		var ic := {"potion": "icon_mana_potion_0", "luck_charm": "icon_luck_charm_0", "ult_scroll": "icon_ult_scroll_0"}
+		return ic.get(r["item"], "icon_chest")
+	return "icon_gold"
+
+
+## 다음 판의 종류를 정한다: "daily" 오늘의 던전, "tower" 끝없는 탑 다음 층
+func _set_mode(m: String) -> void:
+	next_mode = m
+	if m == "daily":
+		var dd := Meta.dd_today()
+		mode_stage = int(dd["stage"])
+		mode_floor = 0
+		mode_k = Meta.mode_k(dd["rules"])
+	elif m == "tower":
+		mode_floor = Meta.tower_floor()
+		mode_stage = Meta.tower_stage(mode_floor)
+		mode_k = Meta.tower_k(mode_floor)
+
+
+func _start_daily() -> void:
+	_set_mode("daily")
+	start("")
+
+
+func _start_tower() -> void:
+	_set_mode("tower")
+	start("")
+
+
+## 도전 화면: 오늘의 던전 + 끝없는 탑
+func _open_challenge() -> void:
+	state = State.TITLE
+	at_main = false
+	bgm.play("title")
+	var dd := Meta.dd_today()
+	var ds: Dictionary = Data.STAGES[int(dd["stage"]) - 1]
+	var rules: Array = []
+	for id in dd["rules"]:
+		rules.append({"name": tr(Meta.DD_RULES[id]["name"]), "desc": tr(Meta.DD_RULES[id]["desc"])})
+	var fl := Meta.tower_floor()
+	var tk := Meta.tower_k(fl)
+	var ts: Dictionary = Data.STAGES[Meta.tower_stage(fl) - 1]
+	ui.challenge_screen({
+		"dd": {"open": Meta.dd_open(), "lock": tr("1스테이지를 깨면 열린다"), "stage": "STAGE %d  %s" % [int(dd["stage"]), tr(ds["name"])],
+			"rules": rules, "reward": Data.reward_text(Meta.dd_reward(int(dd["stage"]))), "done": Meta.dd_done()},
+		"tower": {"open": Meta.tower_open(), "lock": tr("3스테이지를 깨면 열린다"), "floor": fl, "best": Meta.tower_best(),
+			"stage": tr(ts["name"]), "info": tr("몬스터 체력 ×%.2f, 공격력 ×%.2f, 처치 목표 절반") % [float(tk["hp"]), float(tk["dmg"])],
+			"reward": Data.reward_text(Meta.tower_reward(fl))},
+	}, {"dd": _start_daily, "tower": _start_tower, "back": _show_title})
+
+
+## 도감: 몬스터, 무기, 세트 장비, 유물. 무기·유물은 지금 직업 것을 보여 준다(개수는 전체)
+var codex_tab := 0
+func _open_codex(tab: int = -1, sel: String = "") -> void:
+	state = State.TITLE
+	at_main = false
+	bgm.play("title")
+	if tab >= 0:
+		codex_tab = tab
+	var note := Meta.codex_claims(Save.sel_char)
+	if not note.is_empty():
+		Save.save_data()
+	var kind: String = Meta.CODEX_KINDS[codex_tab]
+	var cells: Array = []
+	var sel_text := ""
+	for id in Meta.codex_all(kind, Save.sel_char if kind == "w" or kind == "r" else ""):
+		var known := Meta.has_seen(kind, id)
+		var icon := "icon_chest"
+		var col := Color.WHITE
+		var nm := ""
+		var desc := ""
+		var bcol := Color(0.6, 0.5, 0.35)
+		match kind:
+			"m":
+				var t := int(id)
+				icon = Data.MON_SPRITE[t] + "_idle_0"
+				col = Data.MON_TINT[t]
+				if t >= Data.BOSS_FIRST and t < Data.BOSS_FIRST + STAGE_ICONS.size() and atlas.has_frame(STAGE_ICONS[t - Data.BOSS_FIRST]):
+					icon = STAGE_ICONS[t - Data.BOSS_FIRST]
+					col = Color.WHITE
+					bcol = Color(1.0, 0.45, 0.35)
+				elif Data.is_mid(t):
+					bcol = Color(0.8, 0.45, 1.0)
+					desc = tr(Data.MIDBOSSES[t - Data.MID_FIRST]["desc"])
+				nm = tr(Data.mon_name(t))
+			"w":
+				var w := Data.witem(id)
+				var wi := _witem_icon(w)
+				icon = wi[0]
+				col = wi[1]
+				bcol = Data.WGRADE_COLORS[int(w["g"]) - 1]
+				nm = "[%s] %s" % [tr(Data.WGRADE_NAMES[int(w["g"]) - 1]), Data.wname(w)]
+			"u":
+				icon = ui.gicon(id)
+				col = ui.gicon_color(id)
+				bcol = Data.UNIQUE_COLOR
+				nm = Data.uname(id)
+				desc = tr(Data.GEAR_SETS[Data.unique(id)["set"]]["name"])
+			"r":
+				var rd: Dictionary = Data.RELICS[id]
+				icon = "relic_" + id if atlas.has_frame("relic_" + id) else "icon_chest"
+				col = Color.WHITE if atlas.has_frame("relic_" + id) else rd["color"]
+				bcol = rd["color"]
+				nm = tr(rd["name"])
+				desc = tr(rd["desc"])
+		if not atlas.has_frame(icon):
+			icon = "icon_chest"
+		cells.append({"key": id, "icon": icon, "icon_color": col if known else Color(0.02, 0.02, 0.03, 0.85), "bcol": bcol if known else Color(0.3, 0.28, 0.26)})
+		if id == sel:
+			sel_text = (nm + ("\n" + desc if desc != "" else "")) if known else tr("??? 아직 만나지 못했다")
+	var tabs: Array = []
+	for i in Meta.CODEX_KINDS.size():
+		tabs.append("%s %d/%d" % [tr(Meta.CODEX_NAMES[i]), Meta.codex_count(Meta.CODEX_KINDS[i]), Meta.codex_total(Meta.CODEX_KINDS[i])])
+	var tier := Meta.codex_tier()
+	var bonus := tr("도감 보너스: 공격력 +%d%%, 체력 +%d%%") % [roundi(Meta.CODEX_MIGHT * 100.0 * tier), roundi(Meta.CODEX_HP * 100.0 * tier)]
+	if tier < Meta.CODEX_TIERS:
+		bonus += "   " + tr("다음 %d%% 보상: %s") % [(tier + 1) * 10, Data.reward_text(Meta.codex_reward(tier + 1))]
+	ui.codex_screen({"tabs": tabs, "tab": codex_tab, "cells": cells, "sel": sel, "sel_text": sel_text,
+		"count": Meta.codex_count(), "total": Meta.codex_total(), "bonus": bonus, "msg": "\n".join(note),
+		"class_only": kind == "w" or kind == "r"},
+		{"tab": func(i: int): _open_codex(i), "pick": func(k: String): _open_codex(-1, k), "back": _show_title})
 
 
 # ---------- 저장, 업적 (모두 오프라인) ----------
@@ -2882,6 +3107,11 @@ func _recalc() -> void:
 		xp_mult *= fun.f_xp
 		luck += fun.f_luck
 		new_max *= fun.f_hp
+	# 도감 완성도 보너스(영구), 판 종류 규칙
+	might *= Meta.codex_might() * mk("might")
+	new_max *= Meta.codex_hp()
+	dmg_taken *= mk("taken")
+	xp_mult *= mk("xp")
 	if new_max > max_hp:
 		php += new_max - max_hp
 	max_hp = new_max
@@ -3440,6 +3670,10 @@ func _on_death(i: int) -> void:
 		return
 	var t := m.type[i]
 	var p := m.pos[i]
+	if codex_m[t] == 0:
+		codex_m[t] = 1
+		if Meta.seen("m", str(t)):
+			toast(tr("도감 등록: %s") % tr(Data.mon_name(t)), Color(0.7, 0.95, 1.0))
 	fx.on_kill()
 	if purging:
 		kills += 1
@@ -3566,7 +3800,7 @@ func _on_boss_death(t: int, p: Vector2) -> void:
 		victory_t = CELE_SEC
 		run_won = true
 		_start_celebration(p)
-		if stage > Save.stage_clear:
+		if run_mode == "" and stage > Save.stage_clear:
 			Save.stage_clear = stage
 			Save.sel_stage = mini(stage + 1, Data.STAGES.size())
 		Ach.unlock("stage_1")
@@ -4830,7 +5064,7 @@ const DIFF_DMG_K := 1.5
 ## 일반 몬스터 체력 배율. 후반 플레이어 성장이 직선보다 빨라서, 시간에 따라 가파르게 늘린다(5분 약 5배, 8분 약 15배, 10분 약 39배, 12분 약 95배).
 func hp_mult() -> float:
 	var late := maxf(0.0, time - DIFF_LATE_START) / 60.0
-	return (1.0 + time / 200.0 + pow(time / DIFF_HP_T, 3.0) + DIFF_LATE_K * late * late) * float(Data.STAGES[stage - 1]["hp"]) * events.hp_k() * stage_ease(STAGE_EASE_HP)
+	return (1.0 + time / 200.0 + pow(time / DIFF_HP_T, 3.0) + DIFF_LATE_K * late * late) * float(Data.STAGES[stage - 1]["hp"]) * events.hp_k() * stage_ease(STAGE_EASE_HP) * mk("hp")
 
 
 ## 뒤 스테이지 완화(2026-12-14): 판 중 레벨 폭주(경험치 곡선, 레벨당 능력치 감소)를 막은 만큼 뒤 스테이지 몬스터를 덜어 준다.
@@ -4850,12 +5084,22 @@ const BOSS_HP_K := 1.7
 ## 보스 체력 배율: 스테이지별 목표 체력(Data.BOSS_HP) ÷ 그 보스의 기본 체력
 func boss_hp_mult() -> float:
 	var b: int = Data.STAGES[stage - 1]["boss"]
-	return Data.BOSS_HP[stage - 1] / Data.MON_HP[Data.BOSS_FIRST + b] * BOSS_HP_K * stage_ease(STAGE_EASE_HP)
+	return Data.BOSS_HP[stage - 1] / Data.MON_HP[Data.BOSS_FIRST + b] * BOSS_HP_K * stage_ease(STAGE_EASE_HP) * mk("hp")
 
 
 ## 몬스터 공격력 배율 (접촉, 보스 탄환). 후반 체력과 회복이 늘어난 주인공에게도 위협이 되도록 시간에 비례해 늘린다.
 func dmg_mult() -> float:
-	return DIFF_DMG_K * (1.0 + time / DIFF_DMG_T) * float(Data.STAGES[stage - 1]["dmg"]) * stage_ease_dmg()
+	return DIFF_DMG_K * (1.0 + time / DIFF_DMG_T) * float(Data.STAGES[stage - 1]["dmg"]) * stage_ease_dmg() * mk("dmg")
+
+
+## 판 종류(오늘의 던전, 탑)가 곱하는 값. 보통 판은 모두 1
+func mk(key: String) -> float:
+	return float(mode_k.get(key, 1.0))
+
+
+## 보스가 나오는 처치 목표 (탑은 절반)
+func kill_goal() -> int:
+	return maxi(10, int(int(Data.STAGES[stage - 1]["kills"]) * mk("kills")))
 
 
 ## 보스 기술(서리, 독)에 맞으면 잠시 느려진다
@@ -4930,8 +5174,8 @@ const SPD_RAMP := 480.0
 
 
 func _director(dt: float) -> void:
-	monsters.set_speed_k(lerpf(SPD_START, SPD_END, clampf(time / SPD_RAMP, 0.0, 1.0)) * fun.speed_k())
-	var rate := Data.stage_mod(stage, "rate") * events.spawn_k() * fun.spawn_k()
+	monsters.set_speed_k(lerpf(SPD_START, SPD_END, clampf(time / SPD_RAMP, 0.0, 1.0)) * fun.speed_k() * mk("mspeed"))
+	var rate := Data.stage_mod(stage, "rate") * events.spawn_k() * fun.spawn_k() * mk("spawn")
 	var target := stress if stress > 0 else mini(Cfg.MAX_MONSTERS - 60, int((SPAWN_BASE + SPAWN_LIN * time + SPAWN_SQ * time * time) * rate))
 	var need := target - monsters.n
 	if need > 0:
@@ -4952,13 +5196,13 @@ func _director(dt: float) -> void:
 		monsters.spawn(elig[randi() % elig.size()], ppos + Vector2(cos(a), sin(a)) * (view_radius() + 10.0), hp_mult(), true)
 	var stg: Dictionary = Data.STAGES[stage - 1]
 	# 중간 보스: 처치 목표의 절반에서 한 번
-	if not midboss.done and stress <= 0 and kills >= int(stg["kills"]) / 2:
+	if not midboss.done and stress <= 0 and kills >= kill_goal() / 2:
 		var mt := Data.stage_mid(stage)
 		if mt >= 0:
 			midboss.spawn(mt)
 		else:
 			midboss.done = true
-	if not boss_done and not boss.active and (kills >= int(stg["kills"]) or time >= float(stg["boss_t"]) + Data.BOSS_LATE):
+	if not boss_done and not boss.active and (kills >= kill_goal() or time >= float(stg["boss_t"]) + Data.BOSS_LATE):
 		boss_done = true
 		boss.spawn(int(Data.STAGES[stage - 1]["boss"]))
 		_ult_ready_for_boss()
@@ -4983,6 +5227,19 @@ func _process(delta: float) -> void:
 	fps += (1.0 / maxf(delta, 0.001) - fps) * 0.05
 	var dt_c := minf(delta, 1.0 / 20.0)
 	ach_t += delta
+	# 안전망: 카드 화면(LEVELUP)인데 화면이 숨겨졌거나 고를 것이 없으면 영원히 멈춘다(드물게 겹칠 때). 1초 뒤 판을 이어 간다.
+	if state == State.LEVELUP and (not ui.overlay.visible or (ui.choice_count <= 0 and not ui.pick_cb.is_valid())):
+		stuck_t += delta
+		if stuck_t > 1.0:
+			if log_on:
+				print("  UNSTUCK t=%ds overlay=%s choices=%d asking=%s" % [int(time), ui.overlay.visible, ui.choice_count, actives.asking])
+			stuck_t = 0.0
+			ui.hide_overlay()
+			actives.asking = false
+			state = State.PLAYING
+			iframes = maxf(iframes, 1.0)
+	else:
+		stuck_t = 0.0
 	if state == State.PLAYING:
 		autosave_t += delta
 		if autosave_t >= 30.0:
@@ -5077,7 +5334,7 @@ func _process(delta: float) -> void:
 		if boss.active or boss_done:
 			ui.set_objective("", 0.0)
 		else:
-			var need := int(stg["kills"])
+			var need := kill_goal()
 			ui.set_objective(tr("목표: 처치 %d / %d → 보스") % [mini(kills, need), need], float(kills) / float(need))
 		ui.set_ult(TranslationServer.translate(Data.ULTS[skills.ult]["name"]) if skills.ult != "" else "", skills.ratio(), skills.is_ready(), skills.ult_t > 0.0, elapsed, skills.ult, skills.ult_cd, skills.ult_charges)
 		ui.set_skills(actives.defs, actives.cd, actives, elapsed)

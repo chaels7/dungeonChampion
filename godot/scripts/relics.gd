@@ -107,6 +107,7 @@ func grant_random() -> String:
 
 
 func give(kind: String) -> void:
+	Meta.seen("r", kind)
 	if level(kind) == 0:
 		order.append(kind)
 		angle[kind] = randf() * TAU

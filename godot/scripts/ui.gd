@@ -2286,6 +2286,7 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	row.add_child(lcol)
 	_tile(lcol, "무기고", "icon_slash", cb["weapons"])
 	_tile(lcol, "대장간", "icon_hammer", cb["gear"])
+	_tile(lcol, TranslationServer.translate("도감  (%s)") % info.get("codex", "0%"), "icon_ult_scroll_0", cb["codex"])
 	var spt := _tile(lcol, "???" if info.get("spirit_unknown", false) else "정령", "icon_spirit_wind", cb["spirits"])
 	spt.disabled = info.get("spirit_unknown", false)
 
@@ -2394,6 +2395,9 @@ func main_menu(info: Dictionary, cb: Dictionary) -> void:
 	if dn > 0:
 		_badge(db)
 	_tile(rcol, TranslationServer.translate("업적  (%s)") % info["ach"], "icon_kills", cb["ach"])
+	var cht := _tile(rcol, "도전", "icon_might", cb["challenge"])
+	if info.get("challenge_ready", false):
+		_badge(cht)
 
 	# 아래: 출정 버튼 (빛이 천천히 숨 쉰다)
 	var sb := _menu_btn(box, "게임 시작", cb["start"], true, 380)
@@ -3726,19 +3730,21 @@ func stage_clear(d: Dictionary, on_next: Callable, on_main: Callable) -> void:
 	var title: Label = box.get_child(0)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
 	title.add_theme_constant_override("outline_size", 10)
-	var sub := _label("STAGE %d  %s" % [int(d["stage"]), tr(d["name"])], 18, box)
+	var head: String = d.get("head", "")
+	var sub := _label("%s  %s" % [head if head != "" else "STAGE %d" % int(d["stage"]), tr(d["name"])], 18, box)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var mask: int = d.get("mask", -1)
 	# 별 3개: 하나씩 튀어나온다
 	var stars := HBoxContainer.new()
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
 	stars.add_theme_constant_override("separation", 18)
 	box.add_child(stars)
 	var notes: Array = d.get("star_notes", [])
-	for k in 3:
+	for k in (3 if mask >= 0 else 0):
 		var col := VBoxContainer.new()
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		stars.add_child(col)
-		var on: bool = k < int(d["stars"])
+		var on: bool = (mask >> k) & 1 == 1
 		var st := _label("★" if on else "☆", 40, col)
 		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		st.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25) if on else Color(0.45, 0.42, 0.4))
@@ -3791,7 +3797,7 @@ func stage_clear(d: Dictionary, on_next: Callable, on_main: Callable) -> void:
 	var acts: Array[Callable] = []
 	if d.get("has_next", false):
 		var bn := Button.new()
-		bn.text = tr("다음 스테이지 ▶")
+		bn.text = d["next_text"] if String(d.get("next_text", "")) != "" else tr("다음 스테이지 ▶")
 		bn.custom_minimum_size = Vector2(280, 58)
 		bn.focus_mode = Control.FOCUS_NONE
 		btns.add_child(bn)
@@ -3832,6 +3838,249 @@ func game_over(victory: bool, time: float, kills: int, level: int, gold: int, on
 	choice_count = 1
 	pick_cb = func(_i: int): on_restart.call()
 	b.pressed.connect(func(): pick(0))
+
+
+## 판 끝 보상 카드. cards: [{grade(이름), color, text, icon}], picks장을 고르면 나머지도 뒤집어 보여 준다.
+## on_pick(i)는 보상을 주고, 다 고른 뒤 "계속"이 on_done.
+func reward_cards(cards: Array, picks: int, on_pick: Callable, on_done: Callable, auto: bool = false) -> void:
+	hide_banner()
+	set_fade(0.0)
+	var box := _begin("보상 카드", 34, false)
+	box.add_theme_constant_override("separation", 16)
+	var hint := _label(tr("카드를 %d장 고르세요") % picks, 17, box)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+	var cont := Button.new()
+	cont.text = tr("계속")
+	cont.add_theme_font_size_override("font_size", fs(18))
+	cont.custom_minimum_size = Vector2(240, 54)
+	cont.focus_mode = Control.FOCUS_NONE
+	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cont.modulate.a = 0.0
+	cont.disabled = true
+	box.add_child(cont)
+	style_btn(cont, "primary")
+	choice_count = 0
+	pick_cb = func(_i: int): on_done.call()
+	cont.pressed.connect(func(): pick(0))
+	var size := Vector2(200, 250)
+	var btns: Array[Button] = []
+	var left := [picks]
+	var opened: Array[bool] = []
+	# 카드 한 장을 뒤집는다: 가로로 접혔다가 내용이 보이며 펴진다
+	var reveal := func(i: int, mine: bool):
+		var b := btns[i]
+		var c: Dictionary = cards[i]
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale:x", 0.0, 0.12)
+		tw.tween_callback(func():
+			var col: Color = c["color"]
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.1, 0.08, 0.1, 0.97).lerp(col, 0.14)
+			sb.border_color = col
+			sb.set_border_width_all(4 if mine else 2)
+			sb.set_corner_radius_all(10)
+			for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+				b.add_theme_stylebox_override(st, sb)
+			b.text = ""
+			var v := VBoxContainer.new()
+			v.set_anchors_preset(Control.PRESET_FULL_RECT)
+			v.offset_left = 10
+			v.offset_right = -10
+			v.alignment = BoxContainer.ALIGNMENT_CENTER
+			v.add_theme_constant_override("separation", 10)
+			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(v)
+			var gl := _label(c["grade"], 16, v)
+			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			gl.add_theme_color_override("font_color", col)
+			if atlas.has_frame(c.get("icon", "")):
+				var ic := TextureRect.new()
+				ic.texture = _atlas_tex(c["icon"])
+				ic.custom_minimum_size = Vector2(72, 72)
+				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				v.add_child(ic)
+			var tl := _label(c["text"], 15, v)
+			tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.custom_minimum_size = Vector2(size.x - 20.0, 0)
+			if mine:
+				var ml := _label(tr("획득!"), 13, v)
+				ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				ml.add_theme_color_override("font_color", Color(0.55, 1.0, 0.6))
+			else:
+				b.modulate = Color(1, 1, 1, 0.5))
+		tw.tween_property(b, "scale:x", 1.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in cards.size():
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = size
+		b.pivot_offset = size / 2.0
+		b.text = "?"
+		b.add_theme_font_size_override("font_size", fs(54))
+		b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.2, 0.13, 0.08, 0.97)
+		sb.border_color = Color(0.85, 0.65, 0.3)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			b.add_theme_stylebox_override(st, sb)
+		row.add_child(b)
+		btns.append(b)
+		opened.append(false)
+		# 들어올 때 하나씩 튀어나오고, 고르기 전에는 살짝 숨 쉰다
+		b.scale = Vector2(0.01, 0.01)
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.3).set_delay(0.15 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var ix := i
+		b.pressed.connect(func():
+			if opened[ix] or left[0] <= 0:
+				return
+			opened[ix] = true
+			left[0] -= 1
+			on_pick.call(ix)
+			reveal.call(ix, true)
+			if left[0] > 0:
+				hint.text = tr("카드를 %d장 고르세요") % left[0]
+				return
+			hint.text = tr("고르지 않은 카드")
+			var tw := cont.create_tween()
+			tw.tween_interval(0.55)
+			tw.tween_callback(func():
+				for k in btns.size():
+					if not opened[k]:
+						reveal.call(k, false)
+				cont.disabled = false
+				choice_count = 1)
+			tw.tween_property(cont, "modulate:a", 1.0, 0.3)
+			if auto:
+				tw.tween_interval(1.5)
+				tw.tween_callback(func(): pick(0)))
+	if auto:  # 자동 진행(--autopick): 앞에서부터 고른다
+		for i in mini(picks, btns.size()):
+			var ab := btns[i]
+			ab.create_tween().tween_callback(func(): ab.pressed.emit()).set_delay(1.0 + 0.5 * i)
+	_fade_in_overlay(0.4)
+
+
+## 도전 화면. d: {dd{open, lock, stage, rules[{name, desc}], reward, done}, tower{open, lock, floor, best, stage, info, reward}}
+func challenge_screen(d: Dictionary, cb: Dictionary) -> void:
+	var box := _begin("도전", 30)
+	box.add_theme_constant_override("separation", 10)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	var dd: Dictionary = d["dd"]
+	var tw: Dictionary = d["tower"]
+	for side in 2:
+		var x: Dictionary = dd if side == 0 else tw
+		var col := Color(1.0, 0.8, 0.35) if side == 0 else Color(0.65, 0.8, 1.0)
+		var pc := PanelContainer.new()
+		var sb := _frame_style()
+		sb.set_content_margin_all(14)
+		pc.add_theme_stylebox_override("panel", sb)
+		pc.custom_minimum_size = Vector2(430, 330)
+		row.add_child(pc)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		pc.add_child(v)
+		var t := _label(tr("오늘의 던전") if side == 0 else tr("끝없는 탑"), 22, v)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.add_theme_color_override("font_color", col)
+		var lines: Array = []
+		if not x["open"]:
+			lines.append([x["lock"], Color(0.7, 0.68, 0.65)])
+		elif side == 0:
+			lines.append([tr("매일 규칙이 바뀌는 특별한 판"), Color(0.8, 0.78, 0.72)])
+			lines.append([x["stage"], Color.WHITE])
+			for r in x["rules"]:
+				lines.append(["◆ %s: %s" % [r["name"], r["desc"]], Color(1.0, 0.9, 0.6)])
+			lines.append([tr("오늘 첫 클리어 보상: %s") % x["reward"] if not x["done"] else tr("오늘 보상을 받았다 (연습은 계속할 수 있다)"), Color(0.6, 1.0, 0.65)])
+		else:
+			lines.append([tr("층마다 더 강해진다. 어디까지 오를 수 있을까"), Color(0.8, 0.78, 0.72)])
+			lines.append([tr("도전: %d층   최고 기록: %d층") % [int(x["floor"]), int(x["best"])], Color.WHITE])
+			lines.append([x["stage"], Color(0.85, 0.9, 1.0)])
+			lines.append([x["info"], Color(1.0, 0.9, 0.6)])
+			lines.append([tr("돌파 보상: %s") % x["reward"], Color(0.6, 1.0, 0.65)])
+		for ln in lines:
+			var l := _label(ln[0], 14, v)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(400, 0)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.add_theme_color_override("font_color", ln[1])
+		var sp := Control.new()
+		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(sp)
+		var b := Button.new()
+		b.text = tr("도전 →")
+		b.add_theme_font_size_override("font_size", fs(18))
+		b.custom_minimum_size = Vector2(240, 52)
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.disabled = not x["open"]
+		b.set_meta("ui_snd", "ui_start")
+		var key := "dd" if side == 0 else "tower"
+		b.pressed.connect(func(): cb[key].call())
+		v.add_child(b)
+		style_btn(b, "primary")
+	_back_btn(cb["back"])
+
+
+## 도감. d: {tabs[글], tab, cells[{key, icon, icon_color, bcol}], sel, sel_text, count, total, bonus, msg, class_only}
+func codex_screen(d: Dictionary, cb: Dictionary) -> void:
+	menu_key = "codex%d" % int(d["tab"])
+	var box := _begin("도감", 28)
+	box.add_theme_constant_override("separation", 6)
+	_progress(box, float(d["count"]) / maxf(1.0, float(d["total"])), 520, "%d / %d  (%d%%)" % [int(d["count"]), int(d["total"]), int(d["count"]) * 100 / maxi(1, int(d["total"]))], Color(0.95, 0.75, 0.3))
+	var bl := _label(d["bonus"], 11, box)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bl.add_theme_color_override("font_color", Color(0.6, 1.0, 0.65))
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 4)
+	box.add_child(tabs)
+	for i in d["tabs"].size():
+		var tb := Button.new()
+		tb.text = d["tabs"][i]
+		tb.toggle_mode = true
+		tb.button_pressed = i == int(d["tab"])
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.custom_minimum_size = Vector2(170, 36)
+		tb.add_theme_font_size_override("font_size", 15)
+		var ix: int = i
+		tb.pressed.connect(func(): cb["tab"].call(ix))
+		tabs.add_child(tb)
+		style_btn(tb, "tab")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(840, 262)
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 11
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(grid)
+	for c in d["cells"]:
+		grid.add_child(_wtile(c, c["key"] == d["sel"], cb["pick"], 68.0))
+	var txt: String = d["sel_text"]
+	if txt == "":
+		txt = tr("칸을 누르면 이름이 보인다") + ("  " + tr("(무기·유물은 지금 직업 것만 보인다)") if d.get("class_only", false) else "")
+	var sl := _label(txt, 14, box)
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl.custom_minimum_size = Vector2(820, 44)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
+	if String(d.get("msg", "")) != "":
+		_msg(box, d["msg"])
+	_back_btn(cb["back"])
 
 
 ## rows: [{name, desc, done, prog}]

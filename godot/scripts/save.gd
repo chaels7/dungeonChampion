@@ -72,6 +72,8 @@ static var daily := {}
 static var spirit_day := {}
 ## 광고 보고 골드 받은 마지막 날(Save.today). 하루 1번 (Ads)
 static var ad_day := ""
+## 한 판 더 요소(별, 도감, 오늘의 던전, 탑). 구조는 meta.gd
+static var meta := {}
 ## 출석 {last: 날짜, days: 받은 날 수}
 static var attend := {}
 ## 직업 숙련도 {직업: {lv, xp}}
@@ -319,6 +321,8 @@ static func _apply(d: Dictionary) -> void:
 	if gsv is Array:
 		for v in gsv:
 			gshop.append(str(v) if not Data.unique(str(v)).is_empty() else "")
+	var mt: Variant = d.get("meta", {})
+	meta = mt if mt is Dictionary else {}
 	first_clear = []
 	var fc: Variant = d.get("first_clear", [])
 	if fc is Array:
@@ -387,7 +391,7 @@ static func save_data() -> bool:
 		"sel_char": sel_char, "sel_spirit": sel_spirit, "chars": chars, "spirits": spirits, "spirit_xp": spirit_xp, "settings": settings,
 		"gearsets": _all_gearsets(), "wbag": wbag, "wequip": wequip, "wshop": wshop, "wshop_day": wshop_day,
 		"stage_clear": stage_clear, "sel_stage": sel_stage,
-		"items": items, "daily": daily, "spirit_day": spirit_day, "ad_day": ad_day, "attend": attend, "mastery": mastery, "first_clear": first_clear,
+		"items": items, "daily": daily, "spirit_day": spirit_day, "ad_day": ad_day, "attend": attend, "mastery": mastery, "first_clear": first_clear, "meta": meta,
 		"ubags": _all_ubags(), "gshop": gshop, "hero_name": hero_name, "start_char": start_char,
 	}
 	var f := FileAccess.open(TMP, FileAccess.WRITE)
@@ -706,6 +710,7 @@ static func ucount(id: String) -> int:
 static func add_unique(id: String, n: int = 1) -> void:
 	if Data.unique(id).is_empty():
 		return
+	Meta.seen("u", id)
 	var owner := _owner_of(id, gear_cls if gear_cls != "" else sel_char)
 	if owner == gear_cls or gear_cls == "":
 		ubag[id] = ucount(id) + n
@@ -798,6 +803,7 @@ static func wcount(id: String) -> int:
 static func add_weapon(id: String, n: int = 1) -> void:
 	if Data.witem(id).is_empty():
 		return
+	Meta.seen("w", id)
 	wbag[id] = wcount(id) + n
 
 
