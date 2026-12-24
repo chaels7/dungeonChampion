@@ -99,12 +99,24 @@ var res_kind := ""
 var res := 0.0
 var res_max := Data.RES_MAX
 var res_gain := 1.0
-var mana_regen := 3.0
+var mana_regen := MANA_REGEN
+## 게이지 수급(2026-12-24 "쿨타임이 지나도 게이지가 없으면 못 써야"): 기술 셋을 쿨타임마다 쓰면 초당 약 5가 든다.
+## 기본 수급은 그 절반쯤이라 골라 써야 하고, 장비·무기(게이지 회복, 게이지 최대)·기의 그릇·기술 물약으로 늘린다.
+const MANA_REGEN := 2.4
+const STAMINA_MOVE := 3.0
+const STAMINA_STILL := 1.0
+## 처치로 얻는 양의 초당 한도 (투기, 신성력, 영혼). 정예는 한도와 따로
+const KILL_RATE := {"fury": 3.0, "holy": 2.6, "soul": 3.0}
+## 장비·무기의 게이지 최대 (main._recalc가 넣는다)
+var max_add := 0.0
 var potions := 0
 var fight_t := -99.0
 var fury_budget := 0.0
 var poor_t := 0.0
 var casts := 0
+## 측정(--log): 기술이 준비됐는데 자원이 모자라 못 쓴 시간 / 열린 기술이 있던 시간
+var starve_t := 0.0
+var open_t := 0.0
 var full := false
 var empowered := false
 var boost := 1.0
@@ -159,8 +171,8 @@ func reset(char_id: String) -> void:
 	heal_fx_t = 0.0
 	shield = 0.0
 	res_kind = Data.CLASS_RES.get(char_id, "")
-	res_max = Data.RES_MAX + 10.0 * Save.level("res")
-	mana_regen = 3.5 * (1.0 + 0.1 * Save.level("res"))
+	res_max = Data.RES_MAX + 10.0 * Save.level("res") + max_add
+	mana_regen = MANA_REGEN
 	res = res_max * 0.6 if res_kind == "mana" or res_kind == "stamina" else (res_max * 0.2 if res_kind == "soul" else 30.0)
 	full = false
 	empowered = false
@@ -171,6 +183,8 @@ func reset(char_id: String) -> void:
 	fury_budget = 0.0
 	poor_t = 0.0
 	casts = 0
+	starve_t = 0.0
+	open_t = 0.0
 	# 확인용: --sk=id,id,id 로 칸을 바로 고르고, --skills/--evo는 칸마다 무작위로 연다. --skevo는 모두 진화
 	for k in defs.size():
 		var forced: String = ""
@@ -334,6 +348,21 @@ func affordable(k: int) -> bool:
 	return res + 0.001 >= cost(k)
 
 
+## 쿨타임은 끝났는데 게이지가 모자라 못 쓰는 기술이 있다 (HUD 게이지가 붉게 깜빡인다)
+func starving() -> bool:
+	for k in cd.size():
+		if is_ready(k) and not affordable(k):
+			return true
+	return false
+
+
+## 게이지 최대치: 기본 + 기의 그릇 + 장비·무기
+func set_max(add: float) -> void:
+	max_add = add
+	res_max = Data.RES_MAX + 10.0 * Save.level("res") + add
+	res = minf(res, res_max)
+
+
 func gain(v: float) -> void:
 	res = minf(res_max, res + v * res_gain)
 
@@ -357,7 +386,10 @@ func on_kill(p: Vector2, elite: bool, i: int = -1) -> void:
 		"soul":
 			# 2026-12-09: 1스테이지 네크로맨서가 3~4분에 죽었다(기술을 40초에 한 번꼴로만 씀). 1.5 → 2.5, 반경 280 → 340
 			if (p - g.ppos).length_squared() < SOUL_R * SOUL_R or cursed:
-				gain((14.0 if elite else SOUL_KILL) * (2.0 if cursed else 1.0))
+				var sv := (14.0 if elite else minf(fury_budget, SOUL_KILL)) * (2.0 if cursed else 1.0)
+				if not elite:
+					fury_budget -= minf(fury_budget, SOUL_KILL)
+				gain(sv)
 	if i < 0:
 		return
 	var u: int = m.uid[i]
@@ -655,11 +687,11 @@ func _try_cast(k: int, by_hand: bool) -> bool:
 		return false
 	manual = by_hand
 	var need := cost(k)
-	if res < need and res_kind == "mana" and potions > 0:
+	if res < need and potions > 0:
 		potions -= 1
 		drink(Data.POTION_MANA)
 		if by_hand:
-			g.toast(TranslationServer.translate("마나 물약! (남은 %d)") % potions, Data.RESOURCES["mana"]["color"])
+			g.toast(TranslationServer.translate("기술 물약! (남은 %d)") % potions, Data.RESOURCES[res_kind]["color"])
 	if res < need:
 		if by_hand and t - poor_t > 1.0:
 			poor_t = t
@@ -869,16 +901,22 @@ func update(dt: float) -> void:
 		"mana":
 			gain(mana_regen * dt)
 		"stamina":
-			gain((4.5 if g.pmoving else 1.5) * dt)
+			gain((STAMINA_MOVE if g.pmoving else STAMINA_STILL) * dt)
+		"soul":
+			fury_budget = minf(6.0, fury_budget + float(KILL_RATE["soul"]) * dt)
 		"fury", "holy":
-			fury_budget = minf(3.0, fury_budget + 12.0 * dt)
+			fury_budget = minf(3.0, fury_budget + float(KILL_RATE[res_kind]) * dt)
 			if res_kind == "fury" and t - fight_t > 4.0:
 				res = maxf(0.0, res - 6.0 * dt)
 	_update_full(dt)
 	_update_hooks(dt)
+	if opened > 0 and res_kind != "":
+		open_t += dt
+		if starving():
+			starve_t += dt
 	if g.bot or bool(Save.settings.get("skill_auto", false)):
 		for k in cd.size():
-			if is_ready(k) and (affordable(k) or (res_kind == "mana" and potions > 0)) and _auto_ok(k):
+			if is_ready(k) and (affordable(k) or potions > 0) and _auto_ok(k):
 				try_cast(k, false)
 	guard_t -= dt
 	heal_fx_t -= dt

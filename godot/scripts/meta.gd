@@ -52,9 +52,9 @@ static func card_reward(grade: int, stage: int, rng: RandomNumberGenerator) -> D
 		1:
 			pool = [{"gold": 60 + 25 * s}, {"item": "fuse_stone", "n": 1}, {"item": "luck_charm", "n": 1}, {"item": "spirit_call", "n": 1}]
 		2:
-			pool = [{"gold": 150 + 50 * s}, {"item": "ult_scroll", "n": 1}, {"item": "fuse_star", "n": 1}, {"item": "fuse_ward", "n": 1}, {"weapon": 3}]
+			pool = [{"gold": 150 + 50 * s}, {"item": "ult_scroll", "n": 1}, {"item": "fuse_star", "n": 1}, {"item": "fuse_ward", "n": 1}, {"weapon": mini(3, Data.wgrade_cap(s))}]
 		_:
-			pool = [{"gold": 400 + 120 * s}, {"item": "fuse_fate", "n": 1}, {"weapon": 5 if s >= 13 else 4}]
+			pool = [{"gold": 400 + 120 * s}, {"item": "fuse_fate", "n": 1}, {"weapon": mini(5 if s >= 13 else 4, Data.wgrade_cap(s))}]
 	return pool[rng.randi() % pool.size()]
 
 

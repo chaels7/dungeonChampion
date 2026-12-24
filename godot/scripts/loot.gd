@@ -6,18 +6,19 @@ extends RefCounted
 
 const CAP := 40
 const PICK_R := 26.0
-## 마나 물약: 일반 처치 0.25%, 정예 40%, 보스 3개
-const POTION_NORMAL := 0.0025
-const POTION_ELITE := 0.4
+## 기술 물약(마나 직업): 일반 처치 0.1%, 정예 15%, 보스 3개 (2026-12-24 게이지가 늘 넘쳐서 줄임. 전: 0.25%, 40%)
+const POTION_NORMAL := 0.001
+const POTION_ELITE := 0.15
 ## 궁극의 결정: 일반 처치 0.008%, 정예 3%, 보스 1개
 const CRYSTAL_NORMAL := 0.00008
-## 회복 물약: 일반 처치 0.5%, 정예 50%, 보스 3개. 체력이 절반 아래면 일반 처치 확률 2.5배 (2026-12-13 너무 어렵다, 더 자주)
-const HEAL_NORMAL := 0.005
-const HEAL_ELITE := 0.5
+## 회복 물약: 일반 처치 0.3%, 정예 30%, 보스 3개. 체력이 절반 아래면 일반 처치 확률 2.5배
+## (2026-12-13 너무 어렵다 → 0.5%, 50%. 2026-12-24 너무 쉽다: 1스테이지 한 판에 40~60개를 주워 체력이 안 깎였다 → 0.3%, 30%)
+const HEAL_NORMAL := 0.003
+const HEAL_ELITE := 0.3
 const HEAL_LOW_K := 2.5
-## 마나가 아닌 직업의 기술 물약: 일반 0.1%, 정예 20%
-const RES_NORMAL := 0.001
-const RES_ELITE := 0.2
+## 마나가 아닌 직업의 기술 물약: 일반 0.06%, 정예 10%
+const RES_NORMAL := 0.0006
+const RES_ELITE := 0.1
 const CRYSTAL_ELITE := 0.03
 ## 정령의 부름(정령 하루 횟수 +1): 정예 4%, 보스 35%. 정령과 계약한 적이 있을 때만
 const CALL_ELITE := 0.04

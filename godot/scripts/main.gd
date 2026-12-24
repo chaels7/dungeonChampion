@@ -183,6 +183,8 @@ var dbg_relic := false
 var stats_now := {}
 ## 항마력: 보스 탄환·바닥 공격 피해 배율
 var res_mult := 1.0
+## 측정(--log): 판 중 가장 낮았던 체력 비율
+var hp_low := 1.0
 ## 유니크 획득 연출 동안 게임을 느리게 (초)
 var slowmo_t := 0.0
 var time := 0.0
@@ -2367,7 +2369,7 @@ func start(weapon: String) -> void:
 				if dbg_tired:
 					loot.drop("call", Vector2(40, 0))
 		Save.save_data()
-	if actives.res_kind == "mana":
+	if actives.res_kind != "":
 		actives.potions = Save.use_consumable("potion", Data.POTION_BELT)
 	if dbg_relic:
 		for rk in Data.relics_for(char_id):
@@ -2509,7 +2511,7 @@ func start(weapon: String) -> void:
 	ui.show_hud(true)
 	ui.hide_overlay()
 	if dbg_boss >= 0:
-		boss.spawn(dbg_boss)
+		boss.announce(dbg_boss)
 		boss_done = true
 	else:
 		toast("STAGE %d  %s" % [stage, TranslationServer.translate(Data.STAGES[stage - 1]["name"])], Color(1.0, 0.85, 0.5))
@@ -2518,6 +2520,10 @@ func start(weapon: String) -> void:
 func _end_run(victory: bool) -> void:
 	if log_on:
 		print("END victory=%s t=%ds lv=%d kills=%d gold=%d" % [victory, int(time), plevel, kills, run_gold])
+		var gsum := 0
+		for sl in Data.SLOTS:
+			gsum += int(equip.get(sl, 0))
+		print("GAUGE starve=%d%% casts=%d wg=%d gear=%.1f hplow=%d%%" % [roundi(100.0 * actives.starve_t / maxf(1.0, actives.open_t)), actives.casts, int(wpn.get("g", 0)), float(gsum) / Data.SLOTS.size(), roundi(hp_low * 100.0)])
 		if bot:
 			get_tree().quit()
 	state = State.DEAD
@@ -3082,7 +3088,8 @@ func _recalc() -> void:
 	stats_now["luck"] = float(stats_now["luck"]) + float(gs["luck"]) + float(wb.get("luck", 0.0))
 	luck += float(wb.get("luck", 0.0)) + float(se["luck"])
 	crit_chance += luck * 0.0005
-	actives.res_gain = (1.0 + float(wb.get("res_gain", 0.0))) * (1.0 + float(se["res_gain"]))
+	actives.res_gain = (1.0 + float(wb.get("res_gain", 0.0))) * (1.0 + float(se["res_gain"])) * (1.0 + 0.1 * Save.level("res"))
+	actives.set_max(float(wb.get("res_max", 0.0)))
 	might *= float(se["might"])
 	haste *= 1.0 + float(se["speed"])
 	crit_chance += float(se["crit"])
@@ -3778,14 +3785,16 @@ func _on_boss_death(t: int, p: Vector2) -> void:
 		fx.death_burst(p.x + (randf() - 0.5) * 80.0, p.y + (randf() - 0.5) * 80.0, BONE_COL if Data.MON_BONE[t] else BLOOD, true)
 	fx.add_hitstop(0.12)
 	sfx.play("boom", -2.0)
+	sfx.layer("boss_down", -1.0)
+	ui.screen_flash(Color(1.0, 0.95, 0.85), 0.5, 0.5)
 	_drop_gem(p, float(Data.MON_XP[t]))
 	_drop_chest(p + Vector2(-34, 0), _roll_tier(3))
-	_drop_chest(p + Vector2(34, 0), 4 if k >= 1 else _roll_tier(3))
+	_drop_chest(p + Vector2(34, 0), mini(4, Data.gear_cap(stage)) if k >= 1 else _roll_tier(3))
 	relics.drop(p + Vector2(0, 40))
 	_drop_weapon(true)
 	if k == int(Data.STAGES[stage - 1]["boss"]):
 		_roll_unique(true)
-		_give_unique(Data.roll_gear(char_id, maxi(2, Data.roll_shop_tier(stage, luck)), luck))
+		_give_unique(Data.roll_gear(char_id, mini(Data.gear_cap(stage), maxi(2, Data.roll_shop_tier(stage, luck))), luck))
 		_give_fuse(1 + (1 if randf() < 0.3 * Data.luck_mult(luck) else 0) + (int(Data.STAGES[stage - 1]["chapter"]) - 1))
 	spirit_xp(Data.SPIRIT_XP_BOSS * stage)
 	boss.active = false
@@ -4051,7 +4060,7 @@ func _drop_weapon(from_boss: bool) -> void:
 func _roll_unique(from_boss: bool) -> void:
 	var st: Dictionary = Data.STAGES[stage - 1]
 	var nm := 1 if int(st["chapter"]) >= 2 else 0
-	var ch: float = (Data.UNIQUE_BOSS[nm] if from_boss else Data.UNIQUE_ELITE[nm]) * Data.luck_mult(luck)
+	var ch: float = (Data.UNIQUE_BOSS[nm] if from_boss else Data.UNIQUE_ELITE[nm]) * Data.luck_mult(luck) * Data.unique_k(stage)
 	if randf() >= ch:
 		return
 	_give_unique(Data.uniques_of(int(st["place"]), char_id).pick_random()["id"])
@@ -4289,8 +4298,8 @@ func _roll_tier(min_tier: int) -> int:
 	for i in 4:
 		r -= w[i]
 		if r <= 0.0:
-			return i + 1
-	return 4
+			return mini(i + 1, Data.gear_cap(stage))
+	return Data.gear_cap(stage)
 
 
 func _drop_chest(p: Vector2, tier: int) -> void:
@@ -5204,9 +5213,8 @@ func _director(dt: float) -> void:
 			midboss.done = true
 	if not boss_done and not boss.active and (kills >= kill_goal() or time >= float(stg["boss_t"]) + Data.BOSS_LATE):
 		boss_done = true
-		boss.spawn(int(Data.STAGES[stage - 1]["boss"]))
+		boss.announce(int(Data.STAGES[stage - 1]["boss"]))
 		_ult_ready_for_boss()
-		vibrate(220)
 
 
 ## 지금 나올 수 있는 일반 몬스터: 스테이지 목록 중 등장 시간이 된 것. 목록의 앞 두 종은 처음부터 나온다.
@@ -5340,12 +5348,14 @@ func _process(delta: float) -> void:
 		ui.set_skills(actives.defs, actives.cd, actives, elapsed)
 		if actives.res_kind != "":
 			var rd: Dictionary = Data.RESOURCES[actives.res_kind]
-			var extra := ("  " + tr("물약 %d") % actives.potions) if actives.res_kind == "mana" and actives.potions > 0 else ""
-			ui.set_res(tr(rd["name"]), actives.res / actives.res_max, rd["color"], (tr("가득!") if actives.full else "%d/%d" % [int(actives.res), int(actives.res_max)]) + extra)
+			var extra := ("  " + tr("물약 %d") % actives.potions) if actives.potions > 0 else ""
+			ui.set_res(tr(rd["name"]), actives.res / actives.res_max, rd["color"], (tr("가득!") if actives.full else "%d/%d" % [int(actives.res), int(actives.res_max)]) + extra, actives.starving())
 		else:
 			ui.set_res("", 0.0, Color.WHITE, "")
 	ui.set_debug("%d fps | monsters %d | fx %d" % [roundi(fps), monsters.n, fx.n])
 
+	if log_on and state == State.PLAYING:
+		hp_low = minf(hp_low, php / maxf(1.0, max_hp))
 	if log_on and state == State.PLAYING and time >= log_next:
 		log_next += 60.0
 		var ws := ""

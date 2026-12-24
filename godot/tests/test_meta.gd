@@ -68,5 +68,16 @@ func _init() -> void:
 	# 저장 왕복(JSON은 숫자를 실수로 돌려준다)
 	Save.meta = JSON.parse_string(JSON.stringify(Save.meta))
 	ok(Meta.star_count(1) == 3 and Meta.tower_best() == 1 and Meta.codex_tier() == tiers and Meta.has_seen("u", u) and Meta.star_claimed(1, 0), "json round trip")
+	# 등급 상한: 초반 스테이지에서는 높은 등급이 나오지 않는다
+	ok(Data.gear_cap(1) == 1 and Data.gear_cap(3) == 2 and Data.gear_cap(6) == 3 and Data.gear_cap(12) == 4 and Data.wgrade_cap(1) == 2, "caps")
+	ok(Data.unique_k(1) == 0.0 and Data.unique_k(6) == 1.0, "no set items early")
+	for n in 400:
+		ok(Data.roll_wgrade(1, true, false, 200.0) <= 2 and Data.roll_wgrade(4, true, true, 200.0) <= 3, "wgrade cap")
+		ok(Data.roll_shop_tier(1, 200.0) <= 1 and Data.roll_shop_tier(0, 200.0) <= 1 and Data.roll_shop_tier(4, 200.0) <= 2, "gear tier cap")
+		for g in 4:
+			var cr := Meta.card_reward(g, 1 + n % 5, rng)
+			ok(int(cr.get("weapon", 0)) <= Data.wgrade_cap(1 + n % 5), "card weapon cap")
+	# 기술 게이지 옵션: 장비에 최대·회복이 있고 설명이 나온다
+	ok(Data._sp_text("res_max", 10.0) != "res_max" and Data._sp_text("res_gain", 0.1) != "", "gauge option text")
 	print("RESULT fails=%d" % fails)
 	quit()

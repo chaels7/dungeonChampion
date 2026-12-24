@@ -2027,5 +2027,17 @@
 "도전 →": "Go →",
 "도감": "Codex",
 "칸을 누르면 이름이 보인다": "Tap a tile to see its name",
-"(무기·유물은 지금 직업 것만 보인다)": "(weapons and relics: current hero only)"
+"(무기·유물은 지금 직업 것만 보인다)": "(weapons and relics: current hero only)",
+"기술 물약! (남은 %d)": "Skill potion! (%d left)",
+"기술 게이지 회복 +%d%%": "Skill gauge recovery +%d%%",
+"기술 게이지 최대 +%d": "Max skill gauge +%d",
+"기술 게이지 최대 +10, 게이지 회복 +10%": "Max skill gauge +10, gauge recovery +10%",
+"기술 물약": "Skill Potion",
+"물약 주머니에 넣어 간다(판마다 3개). 기술 게이지가 모자라면 자동으로 마신다": "Carried in your potion pouch (3 per run). Drunk automatically when your skill gauge runs short",
+"무덤의 지배자": "Ruler of the Tomb",
+"피에 굶주린 백정": "The Blood-Starved Butcher",
+"늪의 어미": "Mother of the Swamp",
+"얼어붙은 망자의 왕": "King of the Frozen Dead",
+"불타는 바위의 심장": "Heart of Burning Stone",
+"던전의 주인": "Master of the Dungeon"
 }

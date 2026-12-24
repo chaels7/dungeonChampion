@@ -79,6 +79,8 @@ func _init(game, s: EnemyShots) -> void:
 
 func reset() -> void:
 	active = false
+	intro_k = -1
+	roar_sfx = -1.0
 	state = 0
 	zones.clear()
 	_reset_special()
@@ -118,12 +120,88 @@ func on_touch(i: int) -> void:
 		g.fx_over.play("fx_heal", m.pos[i] - Vector2(0, 60), 60.0, 1.6, 0.0, 1.0, Color(1.0, 0.3, 0.3), 0.0, 0.0, 1, 1.0, true)
 
 
-func spawn(k: int) -> void:
+# ---------- 등장 연출 (2026-12-25 "보스 등장을 더 인상 깊게") ----------
+## 경고(INTRO_WARN초: 사이렌, 붉은 경고 띠, 착지 지점으로 조여드는 고리) → 착지(충격파, 번쩍임, 주변 몬스터 밀어냄)
+## → 포효(INTRO_ROAR초 동안 무적, 이름 카드). 화면 흔들림은 쓰지 않는다(CLAUDE.md 3장).
+const INTRO_WARN := 1.8
+const INTRO_ROAR := 1.6
+var intro_k := -1
+var intro_t := 0.0
+var intro_pos := Vector2.ZERO
+var intro_ring := 0.0
+var roar_sfx := -1.0
+
+
+## 보스를 예고한다. INTRO_WARN초 뒤 그 자리에 떨어진다
+func announce(k: int) -> void:
+	if active or intro_k >= 0:
+		return
+	intro_k = k
+	intro_t = INTRO_WARN
+	intro_ring = 0.0
+	var a := randf() * TAU
+	intro_pos = g.ppos + Vector2(cos(a), sin(a) * 0.6) * minf(g.view_radius() * 0.5, 230.0)
+	var nm: String = TranslationServer.translate(Data.BOSS_NAMES[k])
+	g.ui.boss_warning(TranslationServer.translate("경고! %s 출현") % nm, INTRO_WARN)
+	g.sfx.duck_bgm(INTRO_WARN)
+	g.sfx.skill("boss_alarm", "boss", -1.0)
+	g.sfx.layer("boss_rise", -3.0)
+	g.vibrate(220)
+
+
+func _update_intro(dt: float) -> void:
+	intro_t -= dt
+	intro_ring -= dt
+	if intro_ring <= 0.0:
+		intro_ring = 0.3
+		var col: Color = Data.BOSS_COLORS[intro_k]
+		g.skills.rings.add(intro_pos, 250.0, 30.0, 0.5, Color(1.0, 0.25, 0.2, 0.8), 5.0)
+		g.skills.rings.add(intro_pos, 60.0, 70.0, 0.3, Color(col.r, col.g, col.b, 0.5), 3.0)
+		g.fx_under.play("fx_spawn", intro_pos + Vector2(0, 20), 70.0, 2.0 + 3.0 * (1.0 - intro_t / INTRO_WARN), 0.0, 1.0, col, 0.0, 0.0, 1, 1.0, true)
+	if intro_t <= 0.0:
+		var k := intro_k
+		intro_k = -1
+		spawn(k, true)
+
+
+## 착지: 충격파 고리, 파편, 번쩍임, 주변 몬스터와 주인공을 밀어낸다. 포효하는 동안은 무적
+func _land(i: int, k: int) -> void:
+	var m: Monsters = g.monsters
+	var bp := m.pos[i]
+	var col: Color = Data.BOSS_COLORS[k]
+	inv_t = INTRO_ROAR
+	roar_sfx = 0.3
+	m.flash[i] = 0.45
+	_pose("skill", 130.0)
+	g.skills._aoe(bp, 210.0 * g.area, 1.0, 460.0)
+	var away: Vector2 = g.ppos - bp
+	if away.length() < 150.0:
+		g.ppos += (away.normalized() if away.length() > 0.1 else Vector2.RIGHT) * (150.0 - away.length())
+	g.skills.rings.add(bp, 20.0, 420.0, 0.55, Color(1.0, 1.0, 1.0, 0.9), 10.0)
+	g.skills.rings.add(bp, 20.0, 320.0, 0.75, Color(col.r, col.g, col.b, 0.85), 7.0, 0.08)
+	g.skills.rings.add(bp, 20.0, 240.0, 0.95, Color(1.0, 0.3, 0.2, 0.7), 5.0, 0.16)
+	g.fx_under.play("fx_ground_crack", bp + Vector2(0, 30), 90.0, 2.4, 0.0, 1.0, Color.WHITE, 3.0, 0.8, 1, 1.0, true)
+	g.fx_under.play("fx_spawn", bp + Vector2(0, 30), 70.0, 6.0, 0.0, 1.0, col, 0.0, 0.0, 1, 1.0, true)
+	g.fx_over.play("fx_hit_ring", bp - Vector2(0, 20), 60.0, 4.5, 0.0, 1.0, col, 0.0, 0.0, 1, 1.0, true)
+	g.fx_over.play("fx_boss_warn", g.ppos - Vector2(0, 150), 120.0, 1.5, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 4, 1.0, true)
+	for n in 10:
+		var ang := TAU * n / 10.0
+		g.fx.death_burst(bp.x + cos(ang) * 60.0, bp.y + 20.0 + sin(ang) * 34.0, Color(0.55, 0.5, 0.45), true)
+	g.iframes = maxf(g.iframes, 1.0)
+	g.fx.add_hitstop(0.14)
+	g.cam_punch(0.1)
+	g.vibrate(320)
+	g.sfx.skill("boss_land", "boom", 0.0)
+	g.ui.screen_flash(Color(1.0, 0.95, 0.9), 0.55, 0.35)
+	g.ui.boss_title(TranslationServer.translate(Data.BOSS_NAMES[k]), TranslationServer.translate(Data.BOSS_TITLES[k]), col, INTRO_ROAR + 0.7)
+
+
+func spawn(k: int, landed: bool = false) -> void:
 	var m: Monsters = g.monsters
 	if m.n >= Cfg.MAX_MONSTERS:
 		m.n -= 1
 	var a := randf() * TAU
-	m.spawn(Data.BOSS_FIRST + k, g.ppos + Vector2(cos(a), sin(a)) * g.view_radius() * 0.9, g.boss_hp_mult(), false)
+	m.spawn(Data.BOSS_FIRST + k, intro_pos if landed else g.ppos + Vector2(cos(a), sin(a)) * g.view_radius() * 0.9, g.boss_hp_mult(), false)
 	var i := m.n - 1
 	uid = m.uid[i]
 	max_hp = m.hp[i]
@@ -149,10 +227,7 @@ func spawn(k: int) -> void:
 	var nm: String = TranslationServer.translate(Data.BOSS_NAMES[k])
 	g.ui.show_boss(nm)
 	g.bgm.play("boss_%d" % k)
-	g.toast(TranslationServer.translate("경고! %s 출현") % nm, Color(1.0, 0.35, 0.3))
-	g.sfx.boss()
-	g.fx_over.play("fx_boss_warn", g.ppos - Vector2(0, 150), 120.0, 1.5, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 4, 1.0, true)
-	g.fx_under.play("fx_spawn", m.pos[i] + Vector2(0, 30), 70.0, 5.0, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 1, 1.0, true)
+	_land(i, k)
 
 
 ## 자세 애니메이션: 정식 그림이 있으면 그것, 없으면 임시로 빌린 보스 그림(색을 입혀)
@@ -224,7 +299,9 @@ func _phase_up(i: int, bp: Vector2) -> void:
 	g.skills.rings.add(bp, 40.0, 320.0, 0.6, Color(1.0, 0.4, 0.3), 8.0)
 	g.fx_over.play("fx_boss_warn", g.ppos - Vector2(0, 150), 120.0, 1.2, 0.0, 1.0, Color.WHITE, 0.0, 0.0, 2, 1.0, true)
 	g.sfx.boss()
+	g.sfx.layer("boss_phase", -2.0)
 	g.fx.add_hitstop(0.15)
+	g.ui.screen_flash(Color(1.0, 0.3, 0.2), 0.3, 0.4)
 	var nm: String = TranslationServer.translate(Data.BOSS_NAMES[kind])
 	g.toast((TranslationServer.translate("%s 2단계! 더 사나워졌다") if phase == 1 else TranslationServer.translate("%s 최종 단계! 모든 힘을 쏟는다")) % nm, Color(1.0, 0.35, 0.3))
 	for j in tm.size():
@@ -374,6 +451,13 @@ func _pool(p: Vector2, r: float, life: float, dmg: float, col: Color, slow: floa
 
 func update(dt: float) -> void:
 	_update_zones(dt)
+	if intro_k >= 0:
+		_update_intro(dt)
+	if roar_sfx >= 0.0 and active:
+		roar_sfx -= dt
+		if roar_sfx < 0.0:
+			g.sfx.skill("boss_roar_%d" % kind, "boss", 0.0)
+			g.sfx.duck_bgm(1.6)
 	if not active:
 		return
 	var i := find()

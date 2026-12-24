@@ -108,6 +108,7 @@ var ult_cnt: Label
 ## 기술 자원 바 (투기, 마나, 영혼)
 var rs_box: Control
 var rs_fill: ColorRect
+var rs_back: ColorRect
 var rs_label: Label
 ## 판 목표 (보스까지 처치 n/N)
 var obj_box: Control
@@ -489,6 +490,7 @@ func setup(a: AtlasData) -> void:
 	rs_box.visible = false
 	hud.add_child(rs_box)
 	var rsb := ColorRect.new()
+	rs_back = rsb
 	rsb.color = Color(0.06, 0.05, 0.1, 0.85)
 	rsb.size = Vector2(HP_W, 15)
 	rsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -497,7 +499,7 @@ func setup(a: AtlasData) -> void:
 	rs_fill.size = Vector2(0, 15)
 	rs_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rs_box.add_child(rs_fill)
-	rs_label = _label("", 10, rs_box)
+	rs_label = _label("", 11, rs_box)
 	rs_label.size = Vector2(HP_W, 15)
 	rs_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rs_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1596,10 +1598,13 @@ func set_objective(text: String, ratio: float) -> void:
 		obj_label.text = text
 
 
-func set_res(name: String, ratio: float, col: Color, text: String) -> void:
+func set_res(name: String, ratio: float, col: Color, text: String, poor: bool = false) -> void:
 	rs_box.visible = name != ""
 	if name == "":
 		return
+	# 게이지가 모자라 기술을 못 쓰는 동안 바탕이 붉게 고동친다
+	var pk := (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) if poor else 0.0
+	rs_back.color = Color(0.06 + 0.5 * pk, 0.05, 0.1, 0.85)
 	rs_fill.size.x = HP_W * clampf(ratio, 0.0, 1.0)
 	rs_fill.color = Color(col.r, col.g, col.b, 0.85)
 	var s := name + "  " + text
@@ -1683,14 +1688,148 @@ func toast(text: String, color: Color = Color.WHITE) -> void:
 	toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.5)
 
 
+var boss_show_ms := -100000
 func show_boss(name: String) -> void:
 	boss_name.text = name
-	boss_fill.size.x = 440.0
+	boss_fill.size.x = 0.0
+	boss_show_ms = Time.get_ticks_msec()
 	boss_box.visible = true
 
 
+## 등장 직후 1.2초 동안은 체력바가 왼쪽부터 차오른다
 func set_boss_hp(ratio: float) -> void:
-	boss_fill.size.x = 440.0 * ratio
+	var k := clampf(float(Time.get_ticks_msec() - boss_show_ms) / 1200.0, 0.0, 1.0)
+	boss_fill.size.x = 440.0 * ratio * (1.0 - (1.0 - k) * (1.0 - k))
+
+
+# ---------- 보스 등장 연출 (boss.announce → boss._land) ----------
+var boss_fx: Control
+func _boss_fx_new() -> Control:
+	if boss_fx and is_instance_valid(boss_fx):
+		boss_fx.queue_free()
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.size = get_viewport().get_visible_rect().size
+	hud.add_child(root)
+	boss_fx = root
+	return root
+
+
+func _fx_label(parent: Control, text: String, size: int, col: Color, outline: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", fs(size))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0.06, 0.0, 0.0))
+	l.add_theme_constant_override("outline_size", outline)
+	parent.add_child(l)
+	return l
+
+
+## 경고: 붉은 장막이 고동치고, 위아래 경고 띠가 서로 반대로 흐르고, 가운데 글자가 깜빡인다
+func boss_warning(text: String, dur: float) -> void:
+	var root := _boss_fx_new()
+	var vs := root.size
+	var veil := ColorRect.new()
+	veil.color = Color(0.7, 0.0, 0.0, 0.0)
+	veil.size = vs
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(veil)
+	var vt := veil.create_tween().set_loops()
+	vt.tween_property(veil, "color:a", 0.26, 0.22)
+	vt.tween_property(veil, "color:a", 0.04, 0.22)
+	for k in 2:
+		var band := ColorRect.new()
+		band.color = Color(0.78, 0.06, 0.05, 0.9)
+		band.size = Vector2(vs.x, 30)
+		band.position = Vector2(0, vs.y * (0.2 if k == 0 else 0.8) - 15.0)
+		band.pivot_offset = Vector2(vs.x * 0.5, 15)
+		band.clip_contents = true
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(band)
+		var wl := _fx_label(band, "WARNING  //  ".repeat(24), 15, Color(1.0, 0.9, 0.3), 4)
+		wl.position = Vector2(0.0 if k == 0 else -260.0, 3)
+		band.scale = Vector2(1.0, 0.0)
+		var bt := band.create_tween()
+		bt.tween_property(band, "scale:y", 1.0, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		wl.create_tween().tween_property(wl, "position:x", -260.0 if k == 0 else 0.0, dur + 0.3)
+	var c := _fx_label(root, text, 32, Color(1.0, 0.3, 0.22), 10)
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.size = Vector2(vs.x, 60)
+	c.position = Vector2(0, vs.y * 0.3)
+	c.pivot_offset = Vector2(vs.x * 0.5, 30)
+	c.scale = Vector2(1.6, 1.6)
+	var ct := c.create_tween()
+	ct.tween_property(c, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var cb := c.create_tween().set_loops()
+	cb.tween_property(c, "modulate:a", 0.45, 0.22)
+	cb.tween_property(c, "modulate:a", 1.0, 0.22)
+	var rt := root.create_tween()
+	rt.tween_interval(dur)
+	rt.tween_property(root, "modulate:a", 0.0, 0.18)
+	rt.tween_callback(root.queue_free)
+
+
+## 이름 카드: 위아래 검은 띠가 닫히고, 이름이 크게 내려찍히고, 밑줄이 양쪽으로 뻗는다
+func boss_title(name: String, sub: String, col: Color, dur: float) -> void:
+	var root := _boss_fx_new()
+	var vs := root.size
+	for k in 2:
+		var bar := ColorRect.new()
+		bar.color = Color(0.0, 0.0, 0.0, 0.7)
+		bar.size = Vector2(vs.x, 28)
+		bar.position = Vector2(0, -28.0 if k == 0 else vs.y)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(bar)
+		bar.create_tween().tween_property(bar, "position:y", 0.0 if k == 0 else vs.y - 28.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var y0 := vs.y * 0.64
+	var sl := _fx_label(root, sub, 16, Color(1.0, 1.0, 1.0, 0.92), 6)
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl.size = Vector2(vs.x, 26)
+	sl.position = Vector2(0, y0 - 34.0)
+	sl.modulate.a = 0.0
+	var st := sl.create_tween()
+	st.tween_interval(0.25)
+	st.tween_property(sl, "modulate:a", 1.0, 0.25)
+	var nl := _fx_label(root, name, 56, col, 12)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nl.size = Vector2(vs.x, 70)
+	nl.position = Vector2(0, y0 - 6.0)
+	nl.pivot_offset = Vector2(vs.x * 0.5, 35)
+	nl.scale = Vector2(2.6, 2.6)
+	nl.modulate.a = 0.0
+	var nt := nl.create_tween().set_parallel()
+	nt.tween_property(nl, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	nt.tween_property(nl, "modulate:a", 1.0, 0.1)
+	var line := ColorRect.new()
+	line.color = col
+	line.size = Vector2(vs.x * 0.5, 3)
+	line.position = Vector2(vs.x * 0.25, y0 + 62.0)
+	line.pivot_offset = Vector2(vs.x * 0.25, 1.5)
+	line.scale = Vector2(0.0, 1.0)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(line)
+	var lt := line.create_tween()
+	lt.tween_interval(0.15)
+	lt.tween_property(line, "scale:x", 1.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var rt := root.create_tween()
+	rt.tween_interval(dur)
+	rt.tween_property(root, "modulate:a", 0.0, 0.35)
+	rt.tween_callback(root.queue_free)
+
+
+## 화면 전체가 한 번 번쩍인다 (보스 착지·단계 전환·처치)
+func screen_flash(col: Color, alpha: float, dur: float) -> void:
+	var f := ColorRect.new()
+	f.color = Color(col.r, col.g, col.b, alpha)
+	f.size = get_viewport().get_visible_rect().size
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(f)
+	var t := f.create_tween()
+	t.tween_property(f, "color:a", 0.0, dur)
+	t.tween_callback(f.queue_free)
 
 
 func hide_boss() -> void:

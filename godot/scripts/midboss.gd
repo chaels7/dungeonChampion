@@ -56,6 +56,7 @@ func spawn(type_id: int) -> void:
 	if g.log_on:
 		print("  MID %s spawn at t=%ds hp=%d" % [d["name"], int(g.time), int(max_hp)])
 	g.sfx.boss()
+	g.sfx.layer("mid_warn", -2.0)
 	g.vibrate(150)
 	g.fx_under.play("fx_spawn", m.pos[i] + Vector2(0, 20), 70.0, 3.0, 0.0, 1.0, d["col"], 0.0, 0.0, 1, 1.0, true)
 
